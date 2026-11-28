@@ -20,21 +20,28 @@ final class ChatPage {
  static final List<String[]> LOG = new ArrayList<>();
  static ChatBrain.Reply pending;
  static String draft = "";
- private static LinearLayout top, msgs; private static ScrollView scroll; private static MainActivity act;
+ /** Weak, so a closed chat page and its Activity can be freed. The views are held by the window while the page is open. */
+ private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
+ private static LinearLayout top() { return topW == null ? null : topW.get(); }
+ private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
+ private static ScrollView scroll() { return scrollW == null ? null : scrollW.get(); }
+ /** Called when the Activity is destroyed. */
+ static void release() { topW = null; msgsW = null; scrollW = null; pending = null; }
+ private static void scrollDown() { ScrollView s = scroll(); if (s != null) s.post(() -> s.fullScroll(View.FOCUS_DOWN)); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
  static boolean read(MainActivity a) { return a.db.flag("chatRead", false); }
  static boolean write(MainActivity a) { return a.db.flag("chatWrite", false); }
 
  static void open(MainActivity a) {
-  pending = null; act = a; try { AiEngine.threadsPref = Integer.parseInt(a.db.pref("aiThreads", "0")); } catch (Exception ignored) { }
+  pending = null; try { AiEngine.threadsPref = Integer.parseInt(a.db.pref("aiThreads", "0")); } catch (Exception ignored) { }
   if (LOG.isEmpty() && a.db.flag("chatSave", false)) load(a);
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
    LinearLayout outer = Ui.col(a);
    outer.addView(Kit.bar(a, "Ask Hisab", ref, null, null));
-   top = Ui.col(a); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
-   scroll = new ScrollView(a); scroll.setVerticalScrollBarEnabled(false); msgs = Ui.col(a); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(10)); scroll.addView(msgs);
+   LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
+   ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(10)); scroll.addView(msgs);
    outer.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
    outer.addView(footer(a), new LinearLayout.LayoutParams(-1, -2));
    refresh(a); return outer;
@@ -62,6 +69,7 @@ final class ChatPage {
 
  /** Redraws the set-up area and the messages; the input bar stays untouched so typing is not lost. */
  static void refresh(MainActivity a) {
+  LinearLayout top = top(), msgs = msgs();
   if (top == null || msgs == null || top.getParent() == null) return;
   top.removeAllViews(); msgs.removeAllViews();
   boolean ok = ModelChat.setup(a, top, () -> refresh(a));
@@ -88,7 +96,7 @@ final class ChatPage {
    msgs.addView(card, Ui.lpm(-1, -2, 0, 4, 0, 8));
   }
   if (AiEngine.running) live(a);
-  scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+  scrollDown();
  }
 
  static void bubble(MainActivity a, String[] m) {
@@ -104,18 +112,18 @@ final class ChatPage {
   }
   LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.gravity = me ? Gravity.END : Gravity.START; lp.bottomMargin = Ui.dp(8);
   if (me) lp.leftMargin = Ui.dp(48); else lp.rightMargin = Ui.dp(32);
-  msgs.addView(b, lp);
+  msgs().addView(b, lp);
  }
 
  static void live(MainActivity a) {
   LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
   GradientDrawable g = new GradientDrawable(); g.setColor(Ui.surface); g.setCornerRadius(Ui.dp(18)); b.setBackground(g);
-  ModelChat.liveView = Ui.text(a, "...", 14.5f, Ui.ink, false); b.addView(ModelChat.liveView);
-  ModelChat.liveStat = Ui.text(a, "", 11.5f, Ui.muted, false); b.addView(ModelChat.liveStat, Ui.lpm(-1, -2, 0, 6, 0, 0));
+  TextView lv = Ui.text(a, "...", 14.5f, Ui.ink, false); b.addView(lv);
+  TextView ls = Ui.text(a, "", 11.5f, Ui.muted, false); b.addView(ls, Ui.lpm(-1, -2, 0, 6, 0, 0)); ModelChat.live(lv, ls);
   TextView stop = Ui.text(a, "Stop", 12, Ui.ink, true); stop.setPadding(0, Ui.dp(8), Ui.dp(12), 0); Ui.tap(stop, AiEngine::stop); b.addView(stop);
   ModelChat.paint();
-  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = Ui.dp(32); lp.bottomMargin = Ui.dp(8); msgs.addView(b, lp);
-  scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = Ui.dp(32); lp.bottomMargin = Ui.dp(8); msgs().addView(b, lp);
+  scrollDown();
  }
 
  /** Entry point for typed or spoken text. The first message asks whether to keep chat history. */

@@ -25,13 +25,19 @@ public class MainActivity extends Activity {
  final List<Layer> layers = new ArrayList<>();
  final Map<Integer, Consumer<Intent>> results = new HashMap<>();
  final Map<Integer, Runnable> cancels = new HashMap<>();
- View toastView; boolean launching;
+ View toastView; boolean launching; volatile boolean ready;
 
  static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); CrashLog.install(this);
-  db = new Store(this); db.seedBasics(); sealPhotosInBackground(); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Ui.initVib(this);
+  db = new Store(this);
+  StoreStart.run(this, db, () -> finishCreate(b));
+ }
+
+ /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
+ private void finishCreate(Bundle b) {
+  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
   else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
@@ -75,7 +81,7 @@ public class MainActivity extends Activity {
   root.post(() -> { if (lockLayer == null && !launching) openEntry(quick, null); else root.postDelayed(() -> { if (lockLayer == null) openEntry(quick, null); }, 1000); });
  }
 
- @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleQuick(i); }
+ @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (ready) handleQuick(i); }
 
  FrameLayout lockLayer;
 
@@ -102,7 +108,7 @@ public class MainActivity extends Activity {
   }
   lockLayer.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
   root.addView(lockLayer, new FrameLayout.LayoutParams(-1, -1));
-  if (Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); } }), 300);
+  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); } }); }, 300);
  }
 
  float textScale() { String s = db.pref("textScale", "Standard"); return s.equals("Compact") ? 0.9f : s.equals("Large") ? 1.14f : 1f; }
@@ -329,7 +335,7 @@ public class MainActivity extends Activity {
  }
 
  @Override public void onConfigurationChanged(Configuration c) {
-  super.onConfigurationChanged(c); applyTheme(); build();
+  super.onConfigurationChanged(c); if (ready) { applyTheme(); build(); }
  }
 
  void request(Intent i, Consumer<Intent> cb) { request(i, cb, null); }
@@ -340,7 +346,8 @@ public class MainActivity extends Activity {
   try { startActivityForResult(i, code); }
   catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); toast("Not available on this phone", null); }
  }
- @Override protected void onStop() { super.onStop(); try { DriveBackup.auto(this); } catch (Exception ignored) {} }
+ @Override protected void onDestroy() { ChatPage.release(); ModelChat.release(); ModelsPage.release(); super.onDestroy(); }
+ @Override protected void onStop() { super.onStop(); if (!ready) return; try { DriveBackup.auto(this); } catch (Exception ignored) {} }
  @Override protected void onActivityResult(int code, int res, Intent data) { super.onActivityResult(code, res, data); Consumer<Intent> cb = results.remove(code); Runnable onCancel = cancels.remove(code); if (res == RESULT_OK) { if (cb != null) cb.accept(data); } else if (onCancel != null) onCancel.run(); }
  /** Contact picker. No contacts permission is needed or requested. */
  void pickContact(BiConsumer<String, String> done) {
@@ -355,5 +362,5 @@ public class MainActivity extends Activity {
   });
  }
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);boolean yes=grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;if(code==71){db.setPref("smsEnabled",yes?"1":"0");closeAll();if(yes)BankSms.finishSetup(this);else BankSms.open(this);toast(yes?"Bank SMS enabled. Link an account":"SMS permission not granted",null);}else if(code==72){if(yes)BankSms.scan(this);else toast("Inbox access not granted",null);}else if(code==75){boolean sms=false;for(int i=0;i<permissions.length;i++)if(permissions[i].equals(android.Manifest.permission.RECEIVE_SMS)&&grants[i]==android.content.pm.PackageManager.PERMISSION_GRANTED)sms=true;if(sms){db.setPref("smsEnabled","1");toast("Live bank SMS is on",null);}else{db.setPref("smsLive","0");db.setPref("smsAutoLink","0");db.setPref("smsNotify","0");toast("SMS permission not granted. Live mode stays off",null);}closeAll();BankSms.open(this);}else if(code==73){toast(yes?"SMS reminders will be sent by your phone":"SMS permission not granted. Reminders arrive as notifications instead",null);}else if(code==6){toast(yes?"Mic is on. Tap the mic to speak":"Mic permission not granted",null);}}
- @Override protected void onResume() { super.onResume(); if(db!=null && root!=null){Privacy.apply(this); if(tabHost!=null && !launching){refresh(); root.postDelayed(() -> { if (!launching) NotifPrompt.maybeShow(this); }, 900);}} }
+ @Override protected void onResume() { super.onResume(); if(ready && db!=null && root!=null){Privacy.apply(this); if(tabHost!=null && !launching){refresh(); root.postDelayed(() -> { if (!launching) NotifPrompt.maybeShow(this); }, 900);}} }
 }

@@ -103,7 +103,7 @@ final class InsightsPage {
      if (v > 0) cell.setBackground(Ui.shape((alpha << 24) | (Ui.accent & 0xFFFFFF), 10)); day++; }
     gRow.addView(cell, Ui.weight(1)); cell.getLayoutParams().height = Ui.dp(34); }
    hc.addView(gRow); }
-  if (maxDay > 0) hc.addView(Ui.text(a, "Darker days saw more spending. Deepest: " + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
+  if (maxDay > 0) hc.addView(Ui.text(a, "Days shaded darker had more spending. Deepest: " + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
   c.addView(hc);
 
   // cash vs digital split

@@ -19,6 +19,7 @@ final class Bio {
   return false;
  }
 
+ @android.annotation.TargetApi(28)
  static void unlock(MainActivity a, Runnable ok) {
   if (!available(a)) return;
   try {

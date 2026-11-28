@@ -7,16 +7,18 @@ import android.widget.*;
 final class ModelsPage {
  private ModelsPage() {}
  static AiModels.Phone phone;
- static LinearLayout col;
+ private static java.lang.ref.WeakReference<LinearLayout> colW;
+ static void release() { colW = null; }
+ static LinearLayout col() { return colW == null ? null : colW.get(); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
- static void open(MainActivity a) { Kit.page(a, "Hisab AI models", null, null, c -> { col = c; build(a, c); }); }
+ static void open(MainActivity a) { Kit.page(a, "Hisab AI models", null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
 
  static void build(MainActivity a, LinearLayout c) {
   c.removeAllViews();
   LinearLayout intro = Ui.card(a);
   intro.addView(Ui.text(a, "Optional. Nothing is downloaded unless you tap Download.", 15, Ui.ink, true));
-  intro.addView(Ui.text(a, "Models come straight from huggingface.co to this phone, are checked against their published SHA-256, and stay on this phone. Hisab never sends your entries anywhere. Hisab itself stays about 5 MB.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  intro.addView(Ui.text(a, "Models come straight from huggingface.co to this phone, are checked against their published SHA-256, and stay on this phone. Hisab never sends your entries anywhere. Hisab itself is about 10 MB.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   intro.addView(Ui.text(a, "A downloaded model runs in Ask Hisab under \"All-model answers\" (needs the small AI engine, offered there). \"Hisab only answers\" never uses a model and answers only from your own data.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   c.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 10));
 
@@ -92,7 +94,7 @@ final class ModelsPage {
    Ui.tap(go, () -> {
     if (AiModels.busy()) { Toast.makeText(a, "One download at a time.", Toast.LENGTH_SHORT).show(); return; }
     Sheets.confirm(a, "Download " + m.name + "?", AiModels.mb(m.size - have) + " will be downloaded from huggingface.co. This uses your data plan if you are not on Wi-Fi. Models are not used yet.", "Download", () -> {
-     AiModels.start(a, m, () -> { }, err -> a.runOnUiThread(() -> { if (err != null && !"paused".equals(err)) Toast.makeText(a, err, Toast.LENGTH_LONG).show(); if (col != null) build(a, col); }));
+     AiModels.start(a, m, () -> { }, err -> a.runOnUiThread(() -> { if (err != null && !"paused".equals(err)) Toast.makeText(a, err, Toast.LENGTH_LONG).show(); LinearLayout cc = col(); if (cc != null) build(a, cc); }));
      build(a, c);
     });
    });
@@ -113,7 +115,7 @@ final class ModelsPage {
  static void tick(MainActivity a, LinearLayout c) {
   if (AiModels.active == null) return;
   H.postDelayed(() -> {
-   if (col != c || !c.isAttachedToWindow()) return;
+   if ((colW == null ? null : colW.get()) != c || !c.isAttachedToWindow()) return;
    AiModels.M m = AiModels.active; if (m == null) return;
    View card = c.findViewWithTag(m.id);
    if (card != null) {

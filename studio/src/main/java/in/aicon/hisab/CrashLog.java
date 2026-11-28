@@ -31,6 +31,16 @@ final class CrashLog {
   if (s.length() > 12000) s = s.substring(0, 12000);
   try (FileOutputStream o = new FileOutputStream(file(c))) { o.write(s.getBytes(StandardCharsets.UTF_8)); }
  }
+ static File notes(Context c) { return new File(c.getFilesDir(), "problems.log"); }
+ /** One line about a failure that was caught and skipped. Stays on the phone, kept to about 16 KB. Never throws. */
+ static void note(Context c, String where, Throwable e) {
+  try {
+   File f = notes(c); String old = f.exists() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : "";
+   if (old.length() > 16000) old = old.substring(old.length() - 8000);
+   String line = new java.util.Date() + " " + where + ": " + e.getClass().getSimpleName() + " " + e.getMessage() + "\n";
+   try (FileOutputStream o = new FileOutputStream(f)) { o.write((old + line).getBytes(StandardCharsets.UTF_8)); }
+  } catch (Throwable ignored) { }
+ }
  static String read(Context c) {
   try (FileInputStream i = new FileInputStream(file(c))) { ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] x = new byte[4096]; int n; while ((n = i.read(x)) > 0) b.write(x, 0, n); return b.toString("UTF-8"); } catch (IOException e) { return null; }
  }

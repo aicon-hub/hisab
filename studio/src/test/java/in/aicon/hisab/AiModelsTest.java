@@ -43,7 +43,7 @@ public class AiModelsTest {
  }
  @Test public void pageShowsTiersCheckAndModels() throws Exception {
   MainActivity a = ShotTest.start(false); ModelsPage.phone = null; ModelsPage.open(a);
-  android.widget.LinearLayout c = ModelsPage.col; assertNotNull(c);
+  android.widget.LinearLayout c = ModelsPage.col(); assertNotNull(c);
   assertNotNull(c.findViewWithTag("qwen05")); assertNotNull(c.findViewWithTag("qwen14"));
   ModelsPage.phone = ph(4, 8, true, 20_000_000_000L); ModelsPage.build(a, c);
   assertNotNull(c.findViewWithTag("qwen15")); ModelsPage.phone = null;

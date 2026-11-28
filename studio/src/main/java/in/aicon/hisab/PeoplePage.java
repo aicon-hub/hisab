@@ -84,7 +84,7 @@ final class PeoplePage {
      }
     }
    }
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(a, "PeoplePage.contactPhoto", e); }
   return null;
  }
 }

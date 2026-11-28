@@ -11,7 +11,9 @@ final class ModelChat {
  static final String SYSTEM = "You are a helpful assistant inside the Hisab money app. Answer like a normal AI chat, clearly and briefly. You cannot see the user's Hisab entries now, so never invent their numbers. If asked about their own data, tell them to switch on Read in the chat settings.";
  static final String SYSTEM_DATA = "You are the assistant inside the Hisab money app. The user allowed you to read their Hisab data. Use ONLY the facts below for anything about their money. The numbers in the facts are exact: copy them, never change, add up or invent numbers. If the facts do not answer the question, say what is missing. Answer briefly.\nFACTS FROM HISAB:\n";
  static final String SYSTEM_GROUND = "You are inside the Hisab money app. Below is the exact answer Hisab already worked out from the user's own entries. Say it to the user in one or two friendly sentences. Copy every number exactly as written. Never add, remove, change or calculate a number.";
- static TextView liveView, liveStat;
+ private static java.lang.ref.WeakReference<TextView> liveViewW, liveStatW;
+ static void live(TextView view, TextView stat) { liveViewW = new java.lang.ref.WeakReference<>(view); liveStatW = new java.lang.ref.WeakReference<>(stat); }
+ static void release() { liveViewW = null; liveStatW = null; }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
  static boolean ready(MainActivity a) { return AiEngine.installed(a) && current(a) != null; }
@@ -73,6 +75,7 @@ final class ModelChat {
  }
 
  static void paint() {
+  TextView liveView = liveViewW == null ? null : liveViewW.get(), liveStat = liveStatW == null ? null : liveStatW.get();
   if (liveView == null || liveStat == null) return;
   String t = AiEngine.live.toString(); liveView.setText(t.isEmpty() ? "..." : t);
   String s = AiEngine.running ? AiEngine.stage : "";
@@ -131,7 +134,7 @@ final class ModelChat {
     if (AiEngine.repeated) note += " Stopped early: the model began repeating itself.";
     if (AiEngine.capped) note += " Cut off at the length limit.";
     if (ground != null) {
-     if (ans.isEmpty() || !numbersOk(ans, ground)) { log.add(new String[]{"hisab", ground, "Hisab's own exact answer (the model's wording had a number that is not in your data, so it was not shown)." + note + used}); liveView = null; liveStat = null; rebuild.run(); return; }
+     if (ans.isEmpty() || !numbersOk(ans, ground)) { log.add(new String[]{"hisab", ground, "Hisab's own exact answer (the model's wording had a number that is not in your data, so it was not shown)." + note + used}); release(); rebuild.run(); return; }
      log.add(new String[]{"hisab", ans, "AI model wording of Hisab's exact answer, numbers checked. " + AiEngine.lastNote + note + used});
     } else if (!ans.isEmpty()) {
      if (facts != null && !numbersOk(ans, facts + " " + text)) note += " Warning: some numbers here are not from your Hisab data. Do not trust them.";
@@ -140,7 +143,7 @@ final class ModelChat {
     else if (err != null) log.add(new String[]{"hisab", err, ""});
     else log.add(new String[]{"hisab", "The model gave no answer.", ""});
     if (err != null && !ans.isEmpty()) log.add(new String[]{"hisab", "Stopped: " + err, ""});
-    liveView = null; liveStat = null; rebuild.run();
+    release(); rebuild.run();
    }));
   rebuild.run();
  }

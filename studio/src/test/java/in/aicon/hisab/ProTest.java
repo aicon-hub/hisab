@@ -103,10 +103,10 @@ public class ProTest {
  }
 
  @Test public void recurringPeriods() {
-  assertEquals("2026-02-07", Store.advance("2026-01-31", "weekly"));
-  assertEquals("2026-02-28", Store.advance("2026-01-31", "monthly"));
-  assertEquals("2027-01-31", Store.advance("2026-01-31", "yearly"));
-  assertEquals("2025-03-01", Store.advance("2024-03-01", "yearly"));
+  assertEquals("2026-02-07", Store.advance("2026-01-31", "weekly", 31));
+  assertEquals("2026-02-28", Store.advance("2026-01-31", "monthly", 31));
+  assertEquals("2027-01-31", Store.advance("2026-01-31", "yearly", 31));
+  assertEquals("2025-03-01", Store.advance("2024-03-01", "yearly", 1));
   Store db = fresh();
   Store.Rec r = new Store.Rec(); r.title = "Gym"; r.kind = "expense"; r.amount = 50000; r.account = db.accounts().get(0).id; r.period = "weekly"; r.next = "2026-11-24"; r.active = true;
   r.id = db.saveRec(r);

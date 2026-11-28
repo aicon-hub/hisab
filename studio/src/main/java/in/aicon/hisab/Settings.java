@@ -280,6 +280,7 @@ final class Settings {
    da.addView(item(a,"ledger","Trash bin",null,()->Trash.open(a)));da.addView(Ui.divider(a));
    da.addView(item(a,"lock","Encrypted backup",null,()->Backup.password(a,true)));da.addView(Ui.divider(a));
    da.addView(item(a,"download","Restore encrypted backup",null,()->Backup.password(a,false)));da.addView(Ui.divider(a));
+   if (Undo.available(a, System.currentTimeMillis())) { da.addView(item(a, "download", "Undo last import, clear or restore", null, "Brings back your entries, people and settings as they were before. Available for 24 hours.", () -> Sheets.confirm(a, "Undo last import, clear or restore", L.t("Brings back your entries, people and settings as they were before. Available for 24 hours."), "Undo", () -> Undo.undoNow(a)))); da.addView(Ui.divider(a)); }
    da.addView(item(a, "google", "Google Drive backup", DriveBackup.toggleValue(DriveBackup.enabled(db), DriveBackup.account(db)), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> DriveBackup.toggle(a)));
    da.addView(Ui.divider(a));
     da.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> Kit.page(a, "Touch and motion", null, null, vc -> { Privacy.toggle(a, vc, "Vibration on every tap", "haptics", true, () -> Ui.haptics = a.db.flag("haptics", true)); Privacy.toggle(a, vc, "Reduce motion", "reduceMotion", Ui.reduce, () -> Ui.reduce = a.db.flag("reduceMotion", false)); vc.addView(Ui.text(a, "Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", 13, Ui.muted, false)); vc.addView(Ui.text(a, "A light tick on every tap, key and switch, a firmer buzz when something is saved, and a double buzz for a wrong PIN. Uses the vibration motor directly as an alarm-type vibration, so it works even if the phone's own touch vibration is off. Silent mode may still mute it on some phones.", 13, Ui.muted, false)); })));
@@ -314,10 +315,10 @@ final class Settings {
    da.addView(Ui.divider(a));
    da.addView(item(a, "download", "Statement (PDF)", "Monthly or all-time, with charts", "Creates a PDF statement of your entries for a month or all time. You choose whether to include the pie chart and bar chart, and whether it uses colours or black and white.", () -> pickStatementMonth(a)));
    da.addView(Ui.divider(a));
-   da.addView(item(a, "trash", "Clear sample data", db.flag("sample", false) ? "Sample is on" : "Not in use", () -> Sheets.confirm(a, "Clear everything?", "This removes every entry, person, budget and goal on this phone, and starts you with empty cash and bank accounts.", "Clear", () -> { db.wipe(); db.seedBasics(); db.setPref("sample", "0"); a.closeAll(); a.refresh(); a.toast("Cleared", null); })));
+   da.addView(item(a, "trash", "Clear sample data", db.flag("sample", false) ? "Sample is on" : "Not in use", () -> Sheets.confirm(a, "Clear everything?", "This removes every entry, person, budget and goal on this phone, and starts you with empty cash and bank accounts.", "Clear", () -> Undo.run(a, "clear", () -> { db.wipe(); db.seedBasics(); db.setPref("sample", "0"); a.closeAll(); a.refresh(); Undo.offer(a, "Cleared"); }))));
    if (!db.flag("sample", false)) {
     da.addView(Ui.divider(a));
-    da.addView(item(a, "spark", "Load sample data", null, () -> Sheets.confirm(a, "Replace with sample data?", "Your current entries on this phone will be replaced.", "Replace", () -> { Sample.seed(db); a.closeAll(); a.refresh(); })));
+    da.addView(item(a, "spark", "Load sample data", null, () -> Sheets.confirm(a, "Replace with sample data?", "Your current entries on this phone will be replaced.", "Replace", () -> Undo.run(a, "sample", () -> { Sample.seed(db); a.closeAll(); a.refresh(); Undo.offer(a, "Sample data loaded"); }))));
    }
    c.addView(da);
    }
@@ -387,10 +388,10 @@ final class Settings {
     while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
     String text = buf.toString("UTF-8");
     if (AnyCsv.isHisabShape(CsvIo.parse(text))) {
-     Sheets.confirm(a, "Import entries?", "Accounts, categories and people named in the file are created when missing. Entries that already exist are skipped, so importing the same file twice adds nothing. Everything stays on this phone.", "Import", () -> {
+     Sheets.confirm(a, "Import entries?", "Accounts, categories and people named in the file are created when missing. Entries that already exist are skipped, so importing the same file twice adds nothing. Everything stays on this phone.", "Import", () -> Undo.run(a, "import", () -> {
       int[] r = CsvIo.importEntries(a.db, text);
-      a.closeAll(); a.refresh(); a.toast("Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : ""), null);
-     });
+      a.closeAll(); a.refresh(); Undo.offer(a, "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : ""));
+     }));
     } else {
      OcrParse.Result found = AnyCsv.detect(CsvIo.parse(text), java.time.LocalDate.now());
      if (found.count() == 0) a.toast("Could not find dated entries in that file", null);
@@ -415,8 +416,8 @@ final class Settings {
     String text = buf.toString("UTF-8");
     if (!SharedLedger.isSharedLedger(text)) { a.toast("That is not a Hisab shared ledger", null); return; }
     Sheets.confirm(a, "Import shared ledger?", "Accounts, categories and people named in the file are created when missing. Entries that already exist, tags included, are skipped, so sharing back and forth never duplicates. Everything stays on this phone.", "Import", () -> {
-     int[] r = SharedLedger.importEntries(a.db, text);
-     a.closeAll(); a.refresh(); a.toast("Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : ""), null);
+     Undo.run(a, "import", () -> { int[] r = SharedLedger.importEntries(a.db, text);
+     a.closeAll(); a.refresh(); Undo.offer(a, "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : "")); });
     });
    } catch (Exception e) { a.toast("That file could not be read", null); }
   });
