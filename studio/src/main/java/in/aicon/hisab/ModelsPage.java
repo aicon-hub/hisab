@@ -25,7 +25,7 @@ final class ModelsPage {
    me.addView(Ui.text(a, "Check my phone", 15, Ui.ink, true));
    me.addView(Ui.text(a, "Tap Allow and Hisab reads your phone's memory, processor, graphics chip and free storage to mark each model. It reads only what Android shows any app, on this phone only, and sends nothing.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
    TextView allow = Ui.button(a, "Allow and check", true); Ui.tap(allow, () -> {
-    allow.setText("Checking..."); new Thread(() -> { AiModels.Phone p = AiModels.check(a); a.runOnUiThread(() -> { phone = p; build(a, c); }); }).start();
+    allow.setText(L.t("Checking...")); new Thread(() -> { AiModels.Phone p = AiModels.check(a); a.runOnUiThread(() -> { phone = p; build(a, c); }); }).start();
    });
    me.addView(allow, Ui.lpm(-1, -2, 0, 10, 0, 0));
   } else {
@@ -45,9 +45,9 @@ final class ModelsPage {
   t.addView(Ui.text(a, "Which models for how much memory", 15, Ui.ink, true));
   StringBuilder sb = new StringBuilder();
   for (int tier : AiModels.TIERS) { sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
-  sb.append("Engine: llama.cpp (MIT licence, ggml authors). ");
-  sb.append("A phone can also download the models of the smaller tiers. A 4 GB phone: the first tier only. Below 4 GB, nothing is advised.");
-  t.addView(Ui.text(a, sb.toString(), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  t.addView(Ui.text(a, sb.toString().trim(), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  String engine = "Engine: llama.cpp (MIT licence, ggml authors). A phone can also download the models of the smaller tiers. A 4 GB phone: the first tier only. Below 4 GB, nothing is advised.";
+  t.addView(Ui.text(a, engine, 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   c.addView(t, Ui.lpm(-1, -2, 0, 4, 0, 8));
   tick(a, c);
  }
@@ -85,7 +85,7 @@ final class ModelsPage {
   }
   if (act) {
    TextView p = Ui.button(a, AiModels.phase.equals("Checking") ? "Checking file..." : "Pause", false);
-   if (!AiModels.phase.equals("Checking")) Ui.tap(p, () -> { AiModels.pause(); p.setText("Pausing..."); });
+   if (!AiModels.phase.equals("Checking")) Ui.tap(p, () -> { AiModels.pause(); p.setText(L.t("Pausing...")); });
    body.addView(p, Ui.lpm(-1, -2, 0, 8, 0, 0));
   } else {
    TextView go = Ui.button(a, have > 0 ? "Resume download" : "Download " + AiModels.mb(m.size), true);

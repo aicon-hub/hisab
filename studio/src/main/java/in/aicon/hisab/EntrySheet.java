@@ -68,7 +68,7 @@ final class EntrySheet {
     if (k.equals("<")) key = Ui.badge(a, "back", 56, 0, Ui.ink); else if (okKey) key = Ui.badge(a, "check", 56, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); else { TextView t = Ui.big(a, k.equals("-") ? "−" : k, 24, Ui.ink); t.setGravity(Gravity.CENTER); key = t; }
     if (!okKey) key.setBackground(Ui.shape(op || k.equals("<") ? Ui.surface2 : Ui.bg == Ui.surface ? Ui.surface2 : (Ui.dark ? Ui.surface2 : 0xFFF6F2EA), 20));
     if (key instanceof FrameLayout && !okKey) key.setBackground(Ui.shape(Ui.surface2, 20)); else if (okKey) key.setBackground(Ui.shape(Ui.dark ? Ui.accent : Ui.ink, 20));
-    key.setContentDescription(k.equals("<") ? "Delete digit" : okKey ? "Save" : k);
+    key.setContentDescription(L.t(k.equals("<") ? "Delete digit" : okKey ? "Save" : k));
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(56), 1); lp.setMargins(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); r.addView(key, lp);
     Ui.tap(key, () -> {
      String e = s.expr.toString();

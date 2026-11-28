@@ -47,6 +47,6 @@ final class L {
   add("Share month summary","മാസത്തിന്റെ കുറിപ്പ് പങ്കിടുക");add("Duplicate","പകർപ്പ് ഉണ്ടാക്കുക");add("Edit person","വ്യക്തിയെ തിരുത്തുക");add("Phone (optional)","ഫോൺ (നിർബന്ധമില്ല)");add("Repeats","ആവർത്തനം");add("Weekly","ആഴ്ചതോറും");add("Monthly","മാസത്തോറും");add("Yearly","വർഷത്തോറും");add("From account","ഏത് അക്കൗണ്ടിൽ നിന്ന്");add("No category","വിഭാഗമില്ല");add("Pause","നിർത്തിവയ്ക്കുക");add("Resume","വീണ്ടും തുടങ്ങുക");
   add("Lime","ലൈം");add("Sky","ആകാശനീല");add("Lilac","ലൈലാക്");add("Mint","മിന്റ്");add("Rose","റോസ്");add("Sand","മണൽനിറം");add("Peach","പീച്ച്");add("Teal","ടീൽ");add("Periwinkle","പെരിവിങ്കിൾ");add("Coral","പവിഴനിറം");add("Aqua","അക്വാ");add("Lavender","ലാവൻഡർ");add("Butter","ഇളംമഞ്ഞ");add("Sage","സേജ്");add("Apricot","ആപ്രിക്കോട്ട്");add("Ice","ഐസ്");add("Wallpaper","വാൾപേപ്പർ");
  }
- static String t(CharSequence input){if(input==null)return "";String s=input.toString();if(!isMl())return s;String exact=ML.get(s);if(exact!=null)return exact;for(Map.Entry<String,String> e:ML.entrySet())if(e.getKey().equalsIgnoreCase(s))return e.getValue();if(s.startsWith("Hello, "))return ML.get("Hello, ")+(s.substring(7).equals("You")?ML.get("You"):s.substring(7));return s;}
- static { L2.load(); }
+ static String t(CharSequence input){if(input==null)return "";String s=input.toString();if(!isMl())return s;String exact=ML.get(s);if(exact!=null)return exact;for(Map.Entry<String,String> e:ML.entrySet())if(e.getKey().equalsIgnoreCase(s))return e.getValue();String g=L3.guess(s);if(g==null)g=L3.weekChart(s);if(g!=null)return g;if(s.startsWith("Hello, "))return ML.get("Hello, ")+(s.substring(7).equals("You")?ML.get("You"):s.substring(7));return s;}
+ static { L2.load(); L3.load(); }
 }

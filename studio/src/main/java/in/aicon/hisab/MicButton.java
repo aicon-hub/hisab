@@ -25,7 +25,7 @@ final class MicButton extends FrameLayout {
   bars = new LinearLayout(a); bars.setOrientation(LinearLayout.HORIZONTAL); bars.setGravity(Gravity.CENTER); bars.setElevation(Ui.dp(5)); bars.setAlpha(0f);
   for (int i = 0; i < bar.length; i++) { bar[i] = new View(a); bar[i].setBackground(Ui.shape(Ui.onAccent, 2)); bars.addView(bar[i], Ui.lpm(Ui.dp(3.5f), Ui.dp(22), i == 0 ? 0 : 3, 0, 0, 0)); }
   addView(bars, new LayoutParams(Ui.dp(26), Ui.dp(26), Gravity.CENTER));
-  setClipChildren(false); setClipToPadding(false); setContentDescription("Say it"); setTag("micButton");
+  setClipChildren(false); setClipToPadding(false); setContentDescription(L.t("Say it")); setTag("micButton");
  }
 
  /** One frame of the listening animation; also used to draw a still picture for checks. */

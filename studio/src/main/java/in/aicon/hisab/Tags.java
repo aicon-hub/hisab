@@ -20,7 +20,7 @@ final class Tags {
   final List<TextView> chips = new java.util.ArrayList<>();
   final Runnable paint = () -> { List<String> cur = parse(f.getText().toString()); for (int i = 0; i < chips.size(); i++) { boolean on = cur.contains(opts.get(i).toLowerCase(java.util.Locale.US)); chips.get(i).setBackground(Ui.shape(on ? Ui.ink : Ui.surface2, 18)); chips.get(i).setTextColor(on ? Ui.bg : Ui.ink); } };
   for (String o : opts) {
-   TextView chip = Ui.text(a, o, 13, Ui.ink, true); chip.setPadding(Ui.dp(14), Ui.dp(8), Ui.dp(14), Ui.dp(8)); chip.setContentDescription("Tag " + o); chips.add(chip);
+   TextView chip = Ui.text(a, o, 13, Ui.ink, true); chip.setPadding(Ui.dp(14), Ui.dp(8), Ui.dp(14), Ui.dp(8)); chip.setContentDescription(L.t("Tag " + o)); chips.add(chip);
    row.addView(chip, Ui.lpm(-2, -2, 0, 0, 8, 0));
    Ui.tap(chip, () -> { List<String> cur = parse(f.getText().toString()); String k = o.toLowerCase(java.util.Locale.US); if (cur.contains(k)) cur.remove(k); else cur.add(k); f.setText(String.join(", ", cur)); f.setSelection(f.getText().length()); });
   }

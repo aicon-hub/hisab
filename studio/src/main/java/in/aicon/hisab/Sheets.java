@@ -53,7 +53,7 @@ final class Sheets {
    java.time.LocalDate d; try { d = java.time.LocalDate.parse(e.getText().toString().trim()); } catch (Exception x) { d = java.time.LocalDate.now(); }
    new android.app.DatePickerDialog(a, (p, y, m, day) -> e.setText(String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, day)), d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth()).show();
   });
-  e.setOnLongClickListener(v -> { e.setText(""); return true; });
+  e.setOnLongClickListener(v -> { e.setText(L.t("")); return true; });
  }
 
  /** Form with labelled fields. Calls back with the values, in order. */

@@ -42,7 +42,7 @@ final class HomePage {
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a);
    TextView chip = Ui.text(a, "\u21C4  " + Profiles.name(a, act) + "  \u00B7  tap to switch to " + Profiles.name(a, 1 - act), 12.5f, Ui.muted, true);
-   chip.setContentDescription("Switch profile"); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
+   chip.setContentDescription(L.t("Switch profile")); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
    Ui.tap(chip, () -> a.switchProfile(1 - Profiles.active(a)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
   }
@@ -66,7 +66,7 @@ final class HomePage {
   { AiPill ai = new AiPill(a, L.t("Hisab AI"), L.t("Ask about your money. Runs on this phone.")); Ui.tap(ai, () -> ChatPage.open(a)); c.addView(ai, Ui.lpm(-1, -2, 0, 10, 0, 0)); }
   LinearLayout kinds = Ui.row(a); kinds.setPadding(0, Ui.dp(12), 0, 0);
   String[][] ks = {{"expense", "up", "Spent"}, {"income", "download", "Income"}, {"lent", "lent", "Lent"}, {"borrowed", "borrowed", "Borrowed"}, {"transfer", "swap", "Move"}};
-  for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, Ui.muted, true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(k[2]); }
+  for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, Ui.muted, true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
   if (HomeCustom.on(db, "kinds")) c.addView(kinds);
 
   List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && LocalDate.parse(r.next).isBefore(today.plusDays(8))) due.add(r);
@@ -179,7 +179,7 @@ final class HomePage {
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
   t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, Ui.muted, false));
   r.addView(t, Ui.weight(1));
-  View av = Profile.avatar(a, 44); r.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44))); av.setContentDescription("Settings"); Ui.tap(av, () -> { a.settingsSection = ""; Settings.open(a); });
+  View av = Profile.avatar(a, 44); r.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44))); av.setContentDescription(L.t("Settings")); Ui.tap(av, () -> { a.settingsSection = ""; Settings.open(a); });
   return r;
  }
  static String greet(int hour) { return hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : hour >= 17 && hour < 21 ? "Good evening" : "Good night"; }
@@ -220,10 +220,10 @@ final class HomePage {
   animateHint(e);
   r.addView(e, Ui.weight(1));
   MicButton mic = new MicButton(a); r.addView(mic, Ui.lp(Ui.dp(50), Ui.dp(50)));
-  FrameLayout go = Ui.badge(a, "check", 42, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); r.addView(go, Ui.lp(Ui.dp(42), Ui.dp(42))); go.setContentDescription("Add typed entry");
+  FrameLayout go = Ui.badge(a, "check", 42, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); r.addView(go, Ui.lp(Ui.dp(42), Ui.dp(42))); go.setContentDescription(L.t("Add typed entry"));
   final boolean[] viaVoice = {false};
   Ui.tap(mic, () -> { if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 6); return; } mic.setListening(true); Voice.listen(a, v -> { viaVoice[0] = true; e.setText(v); e.setSelection(v.length()); }, on -> a.runOnUiThread(() -> mic.setListening(on))); });
-  Runnable submit = () -> { String s = e.getText().toString().trim(); if (s.isEmpty()) return; Store.Tx t = parse(a.db, s); if (t == null) { a.toast("Include an amount, like tea 40", null); return; } long id = a.db.save(t); if(id<0){a.toast("Entry could not be saved",null);return;} e.setText(""); View focus=a.getCurrentFocus();if(focus!=null)((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0); a.refresh(); if (viaVoice[0]) { viaVoice[0] = false; Speech.heard(a, t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); } else Speech.saved(a, "Added", t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); a.toast("Added " + Fmt.money(t.amount) + (a.db.categoryMap().get(t.cat) != null ? " · " + a.db.categoryMap().get(t.cat).name : ""), () -> { a.db.deleteTx(id); a.refresh(); }); };
+  Runnable submit = () -> { String s = e.getText().toString().trim(); if (s.isEmpty()) return; Store.Tx t = parse(a.db, s); if (t == null) { a.toast("Include an amount, like tea 40", null); return; } long id = a.db.save(t); if(id<0){a.toast("Entry could not be saved",null);return;} e.setText(L.t("")); View focus=a.getCurrentFocus();if(focus!=null)((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0); a.refresh(); if (viaVoice[0]) { viaVoice[0] = false; Speech.heard(a, t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); } else Speech.saved(a, "Added", t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); a.toast("Added " + Fmt.money(t.amount) + (a.db.categoryMap().get(t.cat) != null ? " · " + a.db.categoryMap().get(t.cat).name : ""), () -> { a.db.deleteTx(id); a.refresh(); }); };
   Ui.tap(go, submit); e.setOnEditorActionListener((v, id, ev) -> { if(id==EditorInfo.IME_ACTION_DONE || (ev!=null && ev.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER && ev.getAction()==android.view.KeyEvent.ACTION_DOWN)){submit.run();return true;}return false; });
   return r;
  }

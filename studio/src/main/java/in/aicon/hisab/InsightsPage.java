@@ -13,7 +13,7 @@ final class InsightsPage {
   c.addView(Kit.title(a, "Where it went", "Insights", true));
   YearMonth ym = a.insightMonth; String pieScope = db.pref("pieScope", "month"); boolean pieAll = pieScope.equals("all"), pieYear = pieScope.equals("year");
   LinearLayout nav = Ui.row(a); nav.setBackground(Ui.shape(Ui.surface, 26)); nav.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
-  FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink);
+  FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink); l.setContentDescription(L.t("Previous month")); r.setContentDescription(L.t("Next month"));
   nav.addView(l, Ui.lp(Ui.dp(38), Ui.dp(38))); TextView mt = Ui.big(a, Fmt.month(ym), 18, Ui.ink); mt.setGravity(Gravity.CENTER); nav.addView(mt, Ui.weight(1)); nav.addView(r, Ui.lp(Ui.dp(38), Ui.dp(38)));
   Ui.tap(l, () -> { a.insightMonth = ym.minusMonths(1); a.refresh(); }); Ui.tap(r, () -> { a.insightMonth = ym.plusMonths(1); a.refresh(); }); c.addView(nav);
 
@@ -47,7 +47,7 @@ final class InsightsPage {
   c.addView(Kit.sectionHead(a, "By category", null, null));
   { LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("pieScopeSwitch");
    String[][] opts = {{"month", "This month"}, {"year", "This year"}, {"all", "All time"}};
-   for (String[] o : opts) { boolean on = o[0].equals(pieScope); TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true); t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9)); if (on) t.setBackground(Ui.shape(Ui.accent, 18)); t.setContentDescription(o[1]); Ui.tap(t, () -> { db.setPref("pieScope", o[0]); a.refresh(); }); seg.addView(t, Ui.weight(1)); }
+   for (String[] o : opts) { boolean on = o[0].equals(pieScope); TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true); t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9)); if (on) t.setBackground(Ui.shape(Ui.accent, 18)); t.setContentDescription(L.t(o[1])); Ui.tap(t, () -> { db.setPref("pieScope", o[0]); a.refresh(); }); seg.addView(t, Ui.weight(1)); }
    c.addView(seg, Ui.lpm(-1, -2, 0, 0, 0, 12)); }
   final String pFrom = pieAll ? "0000-01-01" : pieYear ? ym.getYear() + "-01-01" : Fmt.from(ym), pTo = pieAll ? "9999-12-31" : pieYear ? ym.getYear() + "-12-31" : Fmt.to(ym);
   Map<Long, Long> pieCat = byCat; long pieOut = out;

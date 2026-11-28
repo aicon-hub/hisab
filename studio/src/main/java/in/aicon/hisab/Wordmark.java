@@ -7,7 +7,7 @@ import android.view.View;
 /** Original five-letter Hisab wordmark, drawn as paths. */
 final class Wordmark extends View {
  private final int color; private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
- Wordmark(Context c, int color) { super(c); this.color = color; setContentDescription("Hisab"); }
+ Wordmark(Context c, int color) { super(c); this.color = color; setContentDescription(L.t("Hisab")); }
  @Override protected void onDraw(Canvas c) {
   super.onDraw(c); c.save(); float scale = Math.min(getWidth() / 104f, getHeight() / 40f); c.translate(0, (getHeight() - 40 * scale) / 2); c.scale(scale, scale);
   p.setColor(color); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.4f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);

@@ -31,9 +31,9 @@ final class PinPad {
    LinearLayout r = Ui.row(a);
    for (String k : rk) {
     View key;
-    if (k.equals("del")) { key = Ui.badge(a, "back", 64, Ui.surface2, Ui.ink); key.setContentDescription("Delete digit"); key.setTag("pinKeyDel"); }
-    else if (k.equals("ok")) { key = Ui.badge(a, "check", 64, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); key.setContentDescription("Confirm PIN"); key.setTag("pinKeyOk"); }
-    else { TextView t = Ui.big(a, k, 26, Ui.ink); t.setGravity(Gravity.CENTER); t.setBackground(Ui.shape(Ui.surface2, 32)); t.setContentDescription(k); t.setTag("pinKey" + k); key = t; }
+    if (k.equals("del")) { key = Ui.badge(a, "back", 64, Ui.surface2, Ui.ink); key.setContentDescription(L.t("Delete digit")); key.setTag("pinKeyDel"); }
+    else if (k.equals("ok")) { key = Ui.badge(a, "check", 64, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); key.setContentDescription(L.t("Confirm PIN")); key.setTag("pinKeyOk"); }
+    else { TextView t = Ui.big(a, k, 26, Ui.ink); t.setGravity(Gravity.CENTER); t.setBackground(Ui.shape(Ui.surface2, 32)); t.setContentDescription(L.t(k)); t.setTag("pinKey" + k); key = t; }
     if (k.equals("del") || k.equals("ok")) key.setBackground(Ui.shape(k.equals("ok") ? (Ui.dark ? Ui.accent : Ui.ink) : Ui.surface2, 32));
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(64), 1); lp.setMargins(Ui.dp(7), Ui.dp(6), Ui.dp(7), Ui.dp(6)); r.addView(key, lp);
     Ui.tap(key, () -> press(k));
@@ -47,7 +47,7 @@ final class PinPad {
  static int width(MainActivity a) { return Math.min(Ui.dp(300), a.getResources().getDisplayMetrics().widthPixels - Ui.dp(72)); }
 
  void press(String k) {
-  msg.setText(" ");
+  msg.setText(L.t(" "));
   if (k.equals("del")) { if (buf.length() > 0) buf.setLength(buf.length() - 1); render(false); return; }
   if (k.equals("ok")) { confirm(); return; }
   if (buf.length() >= MAX) return;

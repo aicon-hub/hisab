@@ -59,7 +59,7 @@ final class ModelChat {
   if (AiEngine.warmError != null && !AiEngine.loading && !cur.id.equals(AiEngine.loadedId)) st.setText(AiEngine.warmError);
   else if (AiEngine.loading) st.setText("Loading " + cur.name + "... " + (System.currentTimeMillis() - AiEngine.tWarm) / 1000 + " s");
   else if (cur.id.equals(AiEngine.loadedId)) st.setText("Model loaded and ready" + (AiEngine.loadMs > 0 ? " (took " + String.format(java.util.Locale.US, "%.1f", AiEngine.loadMs / 1000.0) + " s)" : "") + ". It frees its memory 5 minutes after the last answer.");
-  else st.setText("Model not loaded. The first question loads it.");
+  else st.setText(L.t("Model not loaded. The first question loads it."));
  }
  static void pollStatus(MainActivity a, TextView st) { H.postDelayed(() -> { if (!st.isAttachedToWindow()) return; status(a, st); if (AiEngine.loading) pollStatus(a, st); }, 500); }
 

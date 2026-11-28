@@ -46,8 +46,8 @@ final class ChatPage {
   EditText in = Sheets.field(a, "Ask anything, or type an entry (tea 20)", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
   in.setTag("chatInput"); in.setMaxLines(4);
   MicButton mic = new MicButton(a);
-  android.widget.FrameLayout send = Ui.badge(a, "right", 42, Ui.accent, Ui.onAccent); send.setContentDescription("Send");
-  Runnable go = () -> { String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return; in.setText(""); draft = ""; submit(a, s); };
+  android.widget.FrameLayout send = Ui.badge(a, "right", 42, Ui.accent, Ui.onAccent); send.setContentDescription(L.t("Send"));
+  Runnable go = () -> { String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return; in.setText(L.t("")); draft = ""; submit(a, s); };
   Ui.tap(send, go);
   Ui.tap(mic, () -> {
    if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 6); return; }
@@ -81,6 +81,7 @@ final class ChatPage {
   if (!AiEngine.running && pending != null && !pending.act.isEmpty()) {
    LinearLayout card = Ui.card(a);
    card.addView(Ui.text(a, pending.text, 15, Ui.ink, true));
+   card.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE); card.setContentDescription(L.t("Confirm needed. ") + L.t(pending.text));
    TextView yes = Ui.button(a, "Confirm", true), no = Ui.button(a, "Cancel", false);
    Ui.tap(yes, () -> confirm(a)); Ui.tap(no, () -> { LOG.add(new String[]{"hisab", "Cancelled. Nothing was changed.", ""}); pending = null; save(a); refresh(a); });
    card.addView(yes, Ui.lpm(-1, -2, 0, 10, 0, 0)); card.addView(no, Ui.lpm(-1, -2, 0, 8, 0, 0));

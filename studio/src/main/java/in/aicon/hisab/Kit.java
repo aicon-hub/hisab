@@ -22,7 +22,7 @@ final class Kit {
   LinearLayout t = Ui.col(a); t.addView(Ui.text(a, sub, 13, Ui.muted, true)); TextView h = Ui.big(a, title, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, 0); t.addView(h); r.addView(t, Ui.weight(1));
   if (avatar) {
    View av = Profile.avatar(a,44);
-   r.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44))); av.setContentDescription("Settings"); Ui.tap(av, () -> { a.settingsSection = ""; Settings.open(a); });
+   r.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44))); av.setContentDescription(L.t("Settings")); Ui.tap(av, () -> { a.settingsSection = ""; Settings.open(a); });
   }
   return r;
  }
@@ -76,9 +76,9 @@ final class Kit {
  /** Top bar for pushed pages. */
  static View bar(MainActivity a, String title, MainActivity.Layer[] ref, String actionIcon, Runnable action) {
   LinearLayout r = Ui.row(a); r.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(6));
-  FrameLayout back = Ui.badge(a, "back", 42, Ui.surface, Ui.ink); r.addView(back, Ui.lp(Ui.dp(42), Ui.dp(42))); Ui.tap(back, () -> a.close(ref[0])); back.setContentDescription("Back");
+  FrameLayout back = Ui.badge(a, "back", 42, Ui.surface, Ui.ink); r.addView(back, Ui.lp(Ui.dp(42), Ui.dp(42))); Ui.tap(back, () -> a.close(ref[0])); back.setContentDescription(L.t("Back"));
   TextView t = Ui.big(a, title, 22, Ui.ink); t.setPadding(Ui.dp(14), 0, 0, 0); r.addView(t, Ui.weight(1));
-  if (actionIcon != null) { FrameLayout f = Ui.badge(a, actionIcon, 42, Ui.accent, Ui.onAccent); r.addView(f, Ui.lp(Ui.dp(42), Ui.dp(42))); Ui.tap(f, action); f.setContentDescription("Add"); }
+  if (actionIcon != null) { FrameLayout f = Ui.badge(a, actionIcon, 42, Ui.accent, Ui.onAccent); r.addView(f, Ui.lp(Ui.dp(42), Ui.dp(42))); Ui.tap(f, action); f.setContentDescription(L.t("Add")); }
   return r;
  }
 

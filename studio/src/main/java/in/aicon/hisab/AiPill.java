@@ -9,7 +9,7 @@ final class AiPill extends View {
  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final String label, sub;
  AiPill(Context c, String label, String sub) {
-  super(c); this.label = label; this.sub = sub; setContentDescription(label + ". " + sub); setClickable(true);
+  super(c); this.label = label; this.sub = sub; setContentDescription(L.t(label + ". " + sub)); setClickable(true);
   tp.setTypeface(Ui.bodyBold); tp.setTextSize(Ui.dp(15));
  }
  @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Ui.dp(52)); }

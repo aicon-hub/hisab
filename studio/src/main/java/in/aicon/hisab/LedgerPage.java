@@ -37,7 +37,7 @@ final class LedgerPage {
   c.addView(Kit.title(a, "Everything you have noted", "Ledger", true));
   YearMonth ym = a.ledgerMonth;
   LinearLayout nav = Ui.row(a); nav.setBackground(Ui.shape(Ui.surface, 26)); nav.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
-  FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink); l.setContentDescription("Previous month"); r.setContentDescription("Next month");
+  FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink); l.setContentDescription(L.t("Previous month")); r.setContentDescription(L.t("Next month"));
   nav.addView(l, Ui.lp(Ui.dp(38), Ui.dp(38))); TextView mt = Ui.big(a, Fmt.month(ym), 18, Ui.ink); mt.setGravity(Gravity.CENTER); nav.addView(mt, Ui.weight(1)); nav.addView(r, Ui.lp(Ui.dp(38), Ui.dp(38)));
   Ui.tap(l, () -> { a.ledgerMonth = ym.minusMonths(1); a.ledgerDay = 0; a.refresh(); }); Ui.tap(r, () -> { a.ledgerMonth = ym.plusMonths(1); a.ledgerDay = 0; a.refresh(); }); c.addView(nav);
   swipeMonth(a, mt, () -> { a.ledgerMonth = ym.plusMonths(1); a.ledgerDay = 0; a.refresh(); }, () -> { a.ledgerMonth = ym.minusMonths(1); a.ledgerDay = 0; a.refresh(); });
@@ -51,9 +51,9 @@ final class LedgerPage {
   // search + calendar toggle
   LinearLayout sr = Ui.row(a); sr.setBackground(Ui.outline(Ui.surface, Ui.line, 26, 1)); sr.setPadding(Ui.dp(16), Ui.dp(2), Ui.dp(8), Ui.dp(2));
   sr.addView(Ui.icon(a, "search", 20, Ui.muted)); EditText e = new EditText(a); e.setHint("Search notes, tags, amounts"); e.setHintTextColor(Ui.muted); e.setTextColor(Ui.ink); e.setTextSize(15); e.setTypeface(Ui.body); e.setBackground(null); e.setSingleLine(true); e.setText(a.ledgerQuery); e.setPadding(Ui.dp(10), Ui.dp(12), Ui.dp(10), Ui.dp(12)); sr.addView(e, Ui.weight(1));
-  if (!a.ledgerQuery.isEmpty()) { FrameLayout clr = Ui.badge(a, "close", 32, Ui.surface2, Ui.ink); clr.setContentDescription("Clear search"); clr.setTag("clearSearch"); Ui.tap(clr, () -> { a.ledgerQuery = ""; a.refresh(); }); sr.addView(clr, Ui.lpm(Ui.dp(32), Ui.dp(32), 0, 0, 6, 0)); }
-  FrameLayout cal = Ui.badge(a, "calendar", 38, a.ledgerCalendar ? Ui.accent : Ui.surface2, a.ledgerCalendar ? Ui.onAccent : Ui.ink); sr.addView(cal, Ui.lp(Ui.dp(38), Ui.dp(38))); cal.setContentDescription("Calendar view"); Ui.tap(cal, () -> { a.ledgerCalendar = !a.ledgerCalendar; a.refresh(); });
-  FrameLayout fb = Ui.badge(a, "filter", 38, filtersOn(a) ? Ui.accent : Ui.surface2, filtersOn(a) ? Ui.onAccent : Ui.ink); sr.addView(fb, Ui.lp(Ui.dp(38), Ui.dp(38))); fb.setContentDescription("More filters"); fb.setTag("filterBtn"); Ui.tap(fb, () -> filterSheet(a));
+  if (!a.ledgerQuery.isEmpty()) { FrameLayout clr = Ui.badge(a, "close", 32, Ui.surface2, Ui.ink); clr.setContentDescription(L.t("Clear search")); clr.setTag("clearSearch"); Ui.tap(clr, () -> { a.ledgerQuery = ""; a.refresh(); }); sr.addView(clr, Ui.lpm(Ui.dp(32), Ui.dp(32), 0, 0, 6, 0)); }
+  FrameLayout cal = Ui.badge(a, "calendar", 38, a.ledgerCalendar ? Ui.accent : Ui.surface2, a.ledgerCalendar ? Ui.onAccent : Ui.ink); sr.addView(cal, Ui.lp(Ui.dp(38), Ui.dp(38))); cal.setContentDescription(L.t("Calendar view")); Ui.tap(cal, () -> { a.ledgerCalendar = !a.ledgerCalendar; a.refresh(); });
+  FrameLayout fb = Ui.badge(a, "filter", 38, filtersOn(a) ? Ui.accent : Ui.surface2, filtersOn(a) ? Ui.onAccent : Ui.ink); sr.addView(fb, Ui.lp(Ui.dp(38), Ui.dp(38))); fb.setContentDescription(L.t("More filters")); fb.setTag("filterBtn"); Ui.tap(fb, () -> filterSheet(a));
   c.addView(sr, Ui.lpm(-1, -2, 0, 14, 0, 0));
   final boolean[] ignore = {true};
   e.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence x, int i, int j, int k) {} public void afterTextChanged(Editable ed) {} public void onTextChanged(CharSequence x, int i, int j, int k) { if (ignore[0]) { ignore[0] = false; if (x.toString().equals(a.ledgerQuery)) return; } a.ledgerQuery = x.toString(); a.tabHost.removeAllViews(); View v = LedgerPage.build(a); a.tabHost.addView(v); EditText ne = v.findViewWithTag("q"); if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); } } });

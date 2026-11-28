@@ -55,7 +55,7 @@ final class Ui {
    ink = 0xFFF2F0EA; muted = 0xFF8F919A; line = 0xFF282B33; pos = 0xFF4FDDA0; neg = 0xFFFF7B83; scrim = 0xB0000000;
   } else {
    bg = 0xFFF4F0E8; surface = 0xFFFFFFFF; surface2 = 0xFFECE7DC;
-   ink = 0xFF15161A; muted = 0xFF77736A; line = 0xFFE3DDCF; pos = 0xFF168A5C; neg = 0xFFD93C45; scrim = 0x8C101114;
+   ink = 0xFF15161A; muted = 0xFF625E56; line = 0xFFE3DDCF; pos = 0xFF0E6B44; neg = 0xFFB3202A; scrim = 0x8C101114;
   }
   Typeface inter = load(c, "inter", 400), interB = load(c, "inter", 650), lora = load(c, "lora", 500), loraB = load(c, "lora", 650), pop = load(c, "poppins", 400), popB = load(c, "poppins", 600);
   Typeface sys = Typeface.create("sans-serif", Typeface.NORMAL), sysB = Typeface.create("sans-serif-medium", Typeface.NORMAL);

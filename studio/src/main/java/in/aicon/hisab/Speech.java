@@ -87,7 +87,7 @@ final class Speech {
 
  /** Small "Read out" button in the app's usual style. */
  static android.widget.TextView button(MainActivity a, String label, Runnable what) {
-  android.widget.TextView t = Ui.button(a, label, false); t.setContentDescription(label); Ui.tap(t, what); if (DISABLED) t.setVisibility(android.view.View.GONE); return t;
+  android.widget.TextView t = Ui.button(a, label, false); t.setContentDescription(L.t(label)); Ui.tap(t, what); if (DISABLED) t.setVisibility(android.view.View.GONE); return t;
  }
 
 
