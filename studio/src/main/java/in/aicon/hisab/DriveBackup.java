@@ -62,16 +62,25 @@ final class DriveBackup {
  /** The backup password, kept on this phone only, sealed with the phone-held key. Older plain values still read and are sealed on the next save. */
  static String password(Context c) {
   String v = sec(c).getString("pw", ""); if (!v.startsWith("e1:")) return v;
-  try { return new String(PhotoVault.open(c, android.util.Base64.decode(v.substring(3), android.util.Base64.NO_WRAP)), "UTF-8"); } catch (Exception e) { return ""; }
+  try {
+   return new String(PhotoVault.open(c, android.util.Base64.decode(v.substring(3), android.util.Base64.NO_WRAP)), "UTF-8");
+  } catch (Exception e) {
+   return "";
+  }
  }
  static void setPassword(Store db, String pw) {
   String v = pw == null ? "" : pw;
-  try { if (!v.isEmpty()) v = "e1:" + android.util.Base64.encodeToString(PhotoVault.seal(db.ctx, v.getBytes("UTF-8")), android.util.Base64.NO_WRAP); } catch (Exception ignored) { }
+  try {
+   if (!v.isEmpty()) v = "e1:" + android.util.Base64.encodeToString(PhotoVault.seal(db.ctx, v.getBytes("UTF-8")), android.util.Base64.NO_WRAP);
+  } catch (Exception ignored) {
+  }
   sec(db.ctx).edit().putString("pw", v).apply();
  }
  /** Password hint saved with the encrypted backup file. It is readable by anyone who can open the file, so it must never be the password. */
  static String hint(Store db) { return db.pref("driveHint", ""); }
- static boolean isEncrypted(byte[] b) { return b != null && b.length > 8 && (java.util.Arrays.equals(DMAGIC, java.util.Arrays.copyOf(b, 8)) || java.util.Arrays.equals(DMAGIC2, java.util.Arrays.copyOf(b, 8))); }
+ static boolean isEncrypted(byte[] b) {
+  return b != null && b.length > 8 && (java.util.Arrays.equals(DMAGIC, java.util.Arrays.copyOf(b, 8)) || java.util.Arrays.equals(DMAGIC2, java.util.Arrays.copyOf(b, 8)));
+ }
  /** The hint stored in a backup file, or empty. */
  static String hintOf(byte[] b) {
   if (b == null || b.length < 10 || !java.util.Arrays.equals(DMAGIC2, java.util.Arrays.copyOf(b, 8))) return "";
@@ -82,7 +91,9 @@ final class DriveBackup {
   javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(pw, salt, 210000, 256);
   byte[] key = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); spec.clearPassword();
   javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-  c.init(enc ? javax.crypto.Cipher.ENCRYPT_MODE : javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"), new javax.crypto.spec.GCMParameterSpec(128, nonce)); c.updateAAD(DMAGIC); return c;
+  c.init(enc ? javax.crypto.Cipher.ENCRYPT_MODE : javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"), new javax.crypto.spec.GCMParameterSpec(128, nonce));
+  c.updateAAD(DMAGIC);
+  return c;
  }
  /** DMAGIC + salt(16) + nonce(12) + AES-256-GCM(zip). Key from PBKDF2-HMAC-SHA256, 210000 rounds. */
  static byte[] encrypt(byte[] zip, char[] pw) throws Exception { return encrypt(zip, pw, ""); }
@@ -92,11 +103,25 @@ final class DriveBackup {
   byte[] hb = hint == null ? new byte[0] : hint.trim().getBytes("UTF-8");
   if (hb.length > 200) throw new IOException("Hint too long");
   if (hb.length > 0) {
-   byte[] salt = new byte[16], nonce = new byte[12]; java.security.SecureRandom r = new java.security.SecureRandom(); r.nextBytes(salt); r.nextBytes(nonce);
+   byte[] salt = new byte[16], nonce = new byte[12];
+   java.security.SecureRandom r = new java.security.SecureRandom();
+   r.nextBytes(salt);
+   r.nextBytes(nonce);
    byte[] ct = cipher(pw, salt, nonce, true).doFinal(zip);
-   ByteArrayOutputStream o = new ByteArrayOutputStream(); o.write(DMAGIC2); o.write(hb.length >> 8); o.write(hb.length & 255); o.write(hb); o.write(salt); o.write(nonce); o.write(ct); return o.toByteArray();
+   ByteArrayOutputStream o = new ByteArrayOutputStream();
+   o.write(DMAGIC2);
+   o.write(hb.length >> 8);
+   o.write(hb.length & 255);
+   o.write(hb);
+   o.write(salt);
+   o.write(nonce);
+   o.write(ct);
+   return o.toByteArray();
   }
-  byte[] salt = new byte[16], nonce = new byte[12]; java.security.SecureRandom r = new java.security.SecureRandom(); r.nextBytes(salt); r.nextBytes(nonce);
+  byte[] salt = new byte[16], nonce = new byte[12];
+  java.security.SecureRandom r = new java.security.SecureRandom();
+  r.nextBytes(salt);
+  r.nextBytes(nonce);
   byte[] ct = cipher(pw, salt, nonce, true).doFinal(zip);
   ByteArrayOutputStream o = new ByteArrayOutputStream(); o.write(DMAGIC); o.write(salt); o.write(nonce); o.write(ct); return o.toByteArray();
  }
@@ -115,13 +140,19 @@ final class DriveBackup {
  /** Settings switch: turn encryption on (asks for a password twice) or off. Either way a fresh backup follows. */
  static void encryptSwitch(MainActivity a) {
   Store db = a.db;
-  if (encrypted(db)) { Sheets.confirm(a, "Stop encrypting the backup?", "The Google Drive copy will be saved without your password from now on. Restoring will need only your Google sign-in.", "Turn off", () -> { setPassword(db, ""); backupNow(a, true); a.refresh(); }); return; }
+  if (encrypted(db)) {
+   Sheets.confirm(a, "Stop encrypting the backup?", "The Google Drive copy will be saved without your password from now on. Restoring will need only your Google sign-in.", "Turn off", () -> { setPassword(db, ""); backupNow(a, true); a.refresh(); });
+   return;
+  }
   int pwType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
   int plain = android.text.InputType.TYPE_CLASS_TEXT;
   Sheets.form(a, "Encrypt my backup. If you forget the password, the backup cannot be opened and Hisab cannot recover it", new String[]{"Password (8+ characters)", "Repeat password", "Hint (optional). Never type the password here"}, new String[]{"", "", ""}, new int[]{pwType, pwType, plain}, "Encrypt", v -> {
    if (v[0].length() < 8 || !v[0].equals(v[1])) { a.toast("Use 8+ characters and matching passwords", null); return; }
    if (!v[2].trim().isEmpty() && v[2].toLowerCase().contains(v[0].toLowerCase())) { a.toast("The hint must not contain the password", null); return; }
-   db.setPref("driveHint", v[2].trim()); setPassword(db, v[0]); backupNow(a, false); a.toast("Backup will be encrypted. Keep the password: Hisab cannot recover it", null);
+   db.setPref("driveHint", v[2].trim());
+   setPassword(db, v[0]);
+   backupNow(a, false);
+   a.toast("Backup will be encrypted. Keep the password: Hisab cannot recover it", null);
   }, null);
  }
  static void imagesSwitch(MainActivity a) { Store db = a.db; db.setPref("driveImages", images(db) ? "0" : "1"); backupNow(a, true); a.refresh(); }
@@ -136,7 +167,9 @@ final class DriveBackup {
   }, null);
  }
 
- static GoogleSignInOptions options() { return new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestScopes(new Scope(SCOPE)).build(); }
+ static GoogleSignInOptions options() {
+  return new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestScopes(new Scope(SCOPE)).build();
+ }
 
  static void toggle(MainActivity a) {
   Store db = a.db;
@@ -300,7 +333,13 @@ final class DriveBackup {
   if (s == null || s.isEmpty()) return 0;
   String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"};
   for (String p : patterns) {
-   try { java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(p, java.util.Locale.US); f.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); java.util.Date d = f.parse(s); if (d != null) return d.getTime(); } catch (Exception ignored) {}
+   try {
+    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(p, java.util.Locale.US);
+    f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+    java.util.Date d = f.parse(s);
+    if (d != null) return d.getTime();
+   } catch (Exception ignored) {
+   }
   }
   return 0;
  }
@@ -334,7 +373,10 @@ static byte[] buildZip(Store db) throws Exception { return buildZip(db, true); }
   }
  }
 
- static boolean stored(String name) { String n = name.toLowerCase(java.util.Locale.US); return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".pdf") || n.endsWith(".webp"); }
+ static boolean stored(String name) {
+  String n = name.toLowerCase(java.util.Locale.US);
+  return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".pdf") || n.endsWith(".webp");
+ }
 
  static byte[] zipBuild(LinkedHashMap<String, byte[]> entries) throws IOException {
   ByteArrayOutputStream bos = new ByteArrayOutputStream();

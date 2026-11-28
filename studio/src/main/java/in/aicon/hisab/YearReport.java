@@ -15,7 +15,7 @@ final class YearReport {
    LinearLayout nav = Ui.row(a); nav.setBackground(Ui.shape(Ui.surface, 26)); nav.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
    FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink);
    nav.addView(l, Ui.lp(Ui.dp(38), Ui.dp(38))); TextView yt = Ui.big(a, "" + y, 18, Ui.ink); yt.setGravity(Gravity.CENTER); nav.addView(yt, Ui.weight(1)); nav.addView(r, Ui.lp(Ui.dp(38), Ui.dp(38)));
-   Ui.tap(l, () -> { a.reportYear = y - 1; a.closeAll(); open(a); }); Ui.tap(r, () -> { if (y < Year.now().getValue()) { a.reportYear = y + 1; a.closeAll(); open(a); } });
+   Ui.tap(l, () -> { a.reportYear = y - 1; a.swap(() -> open(a)); }); Ui.tap(r, () -> { if (y < Year.now().getValue()) { a.reportYear = y + 1; a.swap(() -> open(a)); } });
    c.addView(nav, Ui.lpm(-1, -2, 0, 8, 0, 12));
 
    long[] mi = new long[12], mo = new long[12]; Map<Long, Long> byCat = new HashMap<>();

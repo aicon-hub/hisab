@@ -27,7 +27,9 @@ final class ChatBrain {
   {"september", "sep", "സെപ്റ്റംബർ"}, {"october", "oct", "ഒക്ടോബർ"}, {"november", "nov", "നവംബർ"}, {"december", "dec", "ഡിസംബർ"}};
  // group key (matched against category names) then spoken variants
  private static final String[][] SYN = {
-  {"food", "food", "eat", "ate", "meal", "lunch", "dinner", "breakfast", "hotel", "restaurant", "snack", "tea", "coffee", "chaya", "chaaya", "bhakshanam", "bhakshan", "khana", "ഭക്ഷണ", "ചായ", "ഹോട്ടൽ", "കാപ്പി"},
+  {
+   "food", "food", "eat", "ate", "meal", "lunch", "dinner", "breakfast", "hotel", "restaurant", "snack", "tea", "coffee", "chaya", "chaaya", "bhakshanam", "bhakshan", "khana", "ഭക്ഷണ", "ചായ", "ഹോട്ടൽ", "കാപ്പി"
+  },
   {"travel", "travel", "trip", "yatra", "യാത്ര"},
   {"transport", "transport", "auto", "bus", "taxi", "cab", "fuel", "petrol", "diesel", "ഓട്ടോ", "ബസ്", "പെട്രോൾ"},
   {"grocer", "grocery", "groceries", "vegetable", "milk", "supermarket", "palachaka", "പലചരക്ക്", "പാൽ"},
@@ -39,10 +41,16 @@ final class ChatBrain {
   {"salary", "salary", "shambalam", "sambalam", "ശമ്പള"}};
 
  private static Reply cur;
- private static void step(int node, String text) { Reply r = cur; if (r != null) r.steps.add(new Object[]{node, text, (System.nanoTime() - r.t0) / 1000}); }
+ private static void step(int node, String text) {
+  Reply r = cur;
+  if (r != null) r.steps.add(new Object[]{node, text, (System.nanoTime() - r.t0) / 1000});
+ }
  private static void intent(Reply r, String what) { r.intent = what; step(2, "Understood: " + what); }
  // ------------------------------------------------------------------ helpers
- private static boolean ml(String s) { for (int i = 0; i < s.length(); i++) if (s.charAt(i) >= 0x0D00 && s.charAt(i) <= 0x0D7F) return true; return false; }
+ private static boolean ml(String s) {
+  for (int i = 0; i < s.length(); i++) if (s.charAt(i) >= 0x0D00 && s.charAt(i) <= 0x0D7F) return true;
+  return false;
+ }
  private static boolean has(String low, String... vs) {
   for (String v : vs) {
    if (v.isEmpty()) continue;
@@ -68,14 +76,66 @@ final class ChatBrain {
   Span s = new Span(); YearMonth ym = YearMonth.from(today);
   if (has(low, "yesterday", "innale", "ഇന്നലെ")) { s.from = s.to = today.minusDays(1); s.en = "yesterday"; s.ml = "ഇന്നലെ"; s.explicit = true; }
   else if (has(low, "today", "innu", "ഇന്ന്") && !has(low, "ഇന്ന് വരെ")) { s.from = s.to = today; s.en = "today"; s.ml = "ഇന്ന്"; s.explicit = true; }
-  else if (has(low, "last week", "previous week", "kazhinja aazhcha", "kazhinja week", "കഴിഞ്ഞ ആഴ്ച")) { LocalDate mon = today.minusDays(today.getDayOfWeek().getValue() - 1).minusDays(7); s.from = mon; s.to = mon.plusDays(6); s.en = "last week"; s.ml = "കഴിഞ്ഞ ആഴ്ച"; s.explicit = true; }
-  else if (has(low, "this week", "week", "ee aazhcha", "aazhcha", "ഈ ആഴ്ച", "ആഴ്ച")) { LocalDate mon = today.minusDays(today.getDayOfWeek().getValue() - 1); s.from = mon; s.to = today; s.en = "this week"; s.ml = "ഈ ആഴ്ച"; s.explicit = true; }
-  else if (has(low, "last month", "previous month", "kazhinja maasam", "kazhinja masam", "kazhinja month", "കഴിഞ്ഞ മാസം")) { YearMonth p = ym.minusMonths(1); s.from = p.atDay(1); s.to = p.atEndOfMonth(); s.en = "last month (" + Fmt.month(p) + ")"; s.ml = "കഴിഞ്ഞ മാസം"; s.explicit = true; }
-  else if (has(low, "last year", "previous year", "kazhinja varsham", "കഴിഞ്ഞ വർഷം")) { int y = today.getYear() - 1; s.from = LocalDate.of(y, 1, 1); s.to = LocalDate.of(y, 12, 31); s.en = "last year"; s.ml = "കഴിഞ്ഞ വർഷം"; s.explicit = true; }
-  else if (has(low, "this year", "year", "varsham", "ee varsham", "വർഷം")) { s.from = LocalDate.of(today.getYear(), 1, 1); s.to = today; s.en = "this year"; s.ml = "ഈ വർഷം"; s.explicit = true; }
-  else if (has(low, "all time", "overall", "ever", "total till now", "ഇതുവരെ", "ithuvare", "aake")) { s.from = LocalDate.of(2000, 1, 1); s.to = today; s.en = "so far"; s.ml = "ഇതുവരെ"; s.explicit = true; }
-  else if (has(low, "last 7 days", "past week", "last seven days")) { s.from = today.minusDays(6); s.to = today; s.en = "the last 7 days"; s.ml = "കഴിഞ്ഞ 7 ദിവസം"; s.explicit = true; }
-  else if (has(low, "last 30 days", "past month")) { s.from = today.minusDays(29); s.to = today; s.en = "the last 30 days"; s.ml = "കഴിഞ്ഞ 30 ദിവസം"; s.explicit = true; }
+  else if (has(low, "last week", "previous week", "kazhinja aazhcha", "kazhinja week", "കഴിഞ്ഞ ആഴ്ച")) {
+   LocalDate mon = today.minusDays(today.getDayOfWeek().getValue() - 1).minusDays(7);
+   s.from = mon;
+   s.to = mon.plusDays(6);
+   s.en = "last week";
+   s.ml = "കഴിഞ്ഞ ആഴ്ച";
+   s.explicit = true;
+  }
+  else if (has(low, "this week", "week", "ee aazhcha", "aazhcha", "ഈ ആഴ്ച", "ആഴ്ച")) {
+   LocalDate mon = today.minusDays(today.getDayOfWeek().getValue() - 1);
+   s.from = mon;
+   s.to = today;
+   s.en = "this week";
+   s.ml = "ഈ ആഴ്ച";
+   s.explicit = true;
+  }
+  else if (has(low, "last month", "previous month", "kazhinja maasam", "kazhinja masam", "kazhinja month", "കഴിഞ്ഞ മാസം")) {
+   YearMonth p = ym.minusMonths(1);
+   s.from = p.atDay(1);
+   s.to = p.atEndOfMonth();
+   s.en = "last month (" + Fmt.month(p) + ")";
+   s.ml = "കഴിഞ്ഞ മാസം";
+   s.explicit = true;
+  }
+  else if (has(low, "last year", "previous year", "kazhinja varsham", "കഴിഞ്ഞ വർഷം")) {
+   int y = today.getYear() - 1;
+   s.from = LocalDate.of(y, 1, 1);
+   s.to = LocalDate.of(y, 12, 31);
+   s.en = "last year";
+   s.ml = "കഴിഞ്ഞ വർഷം";
+   s.explicit = true;
+  }
+  else if (has(low, "this year", "year", "varsham", "ee varsham", "വർഷം")) {
+   s.from = LocalDate.of(today.getYear(), 1, 1);
+   s.to = today;
+   s.en = "this year";
+   s.ml = "ഈ വർഷം";
+   s.explicit = true;
+  }
+  else if (has(low, "all time", "overall", "ever", "total till now", "ഇതുവരെ", "ithuvare", "aake")) {
+   s.from = LocalDate.of(2000, 1, 1);
+   s.to = today;
+   s.en = "so far";
+   s.ml = "ഇതുവരെ";
+   s.explicit = true;
+  }
+  else if (has(low, "last 7 days", "past week", "last seven days")) {
+   s.from = today.minusDays(6);
+   s.to = today;
+   s.en = "the last 7 days";
+   s.ml = "കഴിഞ്ഞ 7 ദിവസം";
+   s.explicit = true;
+  }
+  else if (has(low, "last 30 days", "past month")) {
+   s.from = today.minusDays(29);
+   s.to = today;
+   s.en = "the last 30 days";
+   s.ml = "കഴിഞ്ഞ 30 ദിവസം";
+   s.explicit = true;
+  }
   else {
    for (int i = 0; i < 12; i++) {
     if (has(low, MONTHS[i][0], MONTHS[i][1].length() > 3 ? "" : (MONTHS[i][1].equals("may") ? "" : MONTHS[i][1] + " "), MONTHS[i][2]) || (low.endsWith(" " + MONTHS[i][1]) && !MONTHS[i][1].equals("may"))) {
@@ -123,7 +183,9 @@ final class ChatBrain {
    String first = n.split("\\s+")[0];
    boolean hit = has(low, n) || (first.length() >= 3 && has(low, first));
    if (!hit && !ml(n)) { for (String w : low.split("[^\\p{L}0-9]+")) if (w.length() >= 3 && ml(MlRoman.translit(w)) && false) hit = true; }
-   if (!hit && ml(n)) { for (String w : low.split("[^\\p{L}0-9]+")) if (w.length() >= 3 && !ml(w) && MlRoman.translit(w).equals(n.split("\\s+")[0])) hit = true; }
+   if (!hit && ml(n)) {
+    for (String w : low.split("[^\\p{L}0-9]+")) if (w.length() >= 3 && !ml(w) && MlRoman.translit(w).equals(n.split("\\s+")[0])) hit = true;
+   }
    if (hit && (best == null || n.length() > best.name.length())) best = p;
   }
   return best;
@@ -189,7 +251,10 @@ final class ChatBrain {
   long num = amountIn(low);
 
   if (has(low, "help", "what can you do", "commands", "examples", "sahayam", "സഹായം") && !has(low, "spent", "spend")) { r.text = help(m); return r; }
-  if (low.matches("^(hi|hello|hey|hai|namaste|namaskaram|നമസ്കാരം|ഹായ്|ഹലോ)\\W*$")) { r.text = t(m, "Hi! Ask me about your money, or type an entry like \"tea 20\". Say \"help\" for examples.", "ഹായ്! നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കൂ, അല്ലെങ്കിൽ \"ചായ 20\" പോലെ എഴുതൂ. ഉദാഹരണങ്ങൾക്ക് \"help\"."); return r; }
+  if (low.matches("^(hi|hello|hey|hai|namaste|namaskaram|നമസ്കാരം|ഹായ്|ഹലോ)\\W*$")) {
+   r.text = t(m, "Hi! Ask me about your money, or type an entry like \"tea 20\". Say \"help\" for examples.", "ഹായ്! നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കൂ, അല്ലെങ്കിൽ \"ചായ 20\" പോലെ എഴുതൂ. ഉദാഹരണങ്ങൾക്ക് \"help\".");
+   return r;
+  }
 
   // ---- delete the last entry
   if (has(low, "delete", "remove", "undo", "cancel", "erase", "kalayu", "kalayuka", "ozhivakku", "ozhivaakku", "ഒഴിവാക്ക", "കളയ", "ഡിലീറ്റ്", "നീക്ക") && last) {
@@ -202,7 +267,14 @@ final class ChatBrain {
   if (has(low, "change", "edit", "update", "correct", "fix", "make it", "maattu", "maattuka", "thiruthu", "മാറ്റ", "തിരുത്ത") && last && num > 0) {
    List<Store.Tx> rc = db.recent(1);
    if (rc.isEmpty()) { r.text = t(m, "There is no entry to change.", "മാറ്റാൻ എൻട്രിയില്ല."); return r; }
-   intent(r, "change the last entry"); step(5, "Read the last entry"); r.sources = new ArrayList<>(rc); Store.Tx x = rc.get(0); Store.Tx n = db.txById(x.id); n.amount = num; r.tx = n; r.act = "edit";
+   intent(r, "change the last entry");
+   step(5, "Read the last entry");
+   r.sources = new ArrayList<>(rc);
+   Store.Tx x = rc.get(0);
+   Store.Tx n = db.txById(x.id);
+   n.amount = num;
+   r.tx = n;
+   r.act = "edit";
    r.text = t(m, "Change the amount of the last entry?\n", "അവസാന എൻട്രിയുടെ തുക മാറ്റട്ടെ?\n") + line(db, x, cm) + "\n→ " + Fmt.money(num); return r;
   }
 
@@ -216,7 +288,11 @@ final class ChatBrain {
    if (x != null) {
     step(4, "Read amount " + Fmt.money(x.amount) + ", date " + x.day + ", note \"" + x.note + "\""); step(5, "Matched category and account");
     // Manglish words in the note: show them in Malayalam when the app is in Malayalam
-    if ("expense".equals(x.kind) && has(low, "salary", "shambalam", "sambalam", "income", "received", "ശമ്പള", "വരുമാന", "കിട്ടി")) { x.kind = "income"; x.cat = 0; for (Store.Cat ic : db.categories("income")) if (x.cat == 0 || ic.name.toLowerCase(Locale.ROOT).contains("salary") && (has(low, "salary", "shambalam", "sambalam", "ശമ്പള"))) x.cat = ic.id; }
+    if ("expense".equals(x.kind) && has(low, "salary", "shambalam", "sambalam", "income", "received", "ശമ്പള", "വരുമാന", "കിട്ടി")) {
+     x.kind = "income";
+     x.cat = 0;
+     for (Store.Cat ic : db.categories("income")) if (x.cat == 0 || ic.name.toLowerCase(Locale.ROOT).contains("salary") && (has(low, "salary", "shambalam", "sambalam", "ശമ്പള"))) x.cat = ic.id;
+    }
     r.tx = x; r.act = "add";
     Store.Cat c = cm.get(x.cat);
     r.text = t(m, "Add this?\n", "ഇത് ചേർക്കട്ടെ?\n") + ("income".equals(x.kind) ? "+" : "-") + Fmt.money(x.amount) + "  " + x.note + (c == null ? "" : " (" + c.name + ")") + "\n" + Fmt.shortDate(x.day);
@@ -242,7 +318,13 @@ final class ChatBrain {
     return r;
    }
    StringBuilder b = new StringBuilder(); long toGet = 0, toGive = 0;
-   for (Store.Person p : db.people()) { long n = db.net(p.id); if (n == 0) continue; if (n > 0) toGet += n; else toGive -= n; b.append("\n").append(p.name).append(": ").append(n > 0 ? t(m, "owes you ", "തരാനുണ്ട് ") : t(m, "you owe ", "കൊടുക്കാനുണ്ട് ")).append(Fmt.money(Math.abs(n))); }
+   for (Store.Person p : db.people()) {
+    long n = db.net(p.id);
+    if (n == 0) continue;
+    if (n > 0) toGet += n;
+    else toGive -= n;
+    b.append("\n").append(p.name).append(": ").append(n > 0 ? t(m, "owes you ", "തരാനുണ്ട് ") : t(m, "you owe ", "കൊടുക്കാനുണ്ട് ")).append(Fmt.money(Math.abs(n)));
+   }
    r.text = b.length() == 0 ? t(m, "Nobody owes anything right now.", "ഇപ്പോൾ ആർക്കും ആരോടും കടമില്ല.")
     : t(m, "To get back " + Fmt.money(toGet) + ", to give " + Fmt.money(toGive) + ".", "തിരികെ കിട്ടാൻ " + Fmt.money(toGet) + ", കൊടുക്കാൻ " + Fmt.money(toGive) + ".") + b;
    return r;
@@ -256,7 +338,8 @@ final class ChatBrain {
     long lim = db.effectiveLimit(e.getKey(), ym), sp2 = db.spentIn(e.getKey(), ym.atDay(1).toString(), ym.atEndOfMonth().toString());
     b.append("\n").append(c.name).append(": ").append(Fmt.money(sp2)).append(" / ").append(Fmt.money(lim)).append(sp2 > lim ? t(m, "  over", "  കവിഞ്ഞു") : "");
    }
-   r.text = b.length() == 0 ? t(m, "No budgets set yet.", "ബജറ്റുകളൊന്നും സജ്ജമാക്കിയിട്ടില്ല.") : t(m, "Budgets this month:", "ഈ മാസത്തെ ബജറ്റ്:") + b; return r;
+   r.text = b.length() == 0 ? t(m, "No budgets set yet.", "ബജറ്റുകളൊന്നും സജ്ജമാക്കിയിട്ടില്ല.") : t(m, "Budgets this month:", "ഈ മാസത്തെ ബജറ്റ്:") + b;
+   return r;
   }
   // ---- compare this vs last month
   if (has(low, "compare", "versus", "vs", "than last", "more than", "less than", "thaarathamyam", "താരതമ്യം")) {
@@ -271,8 +354,11 @@ final class ChatBrain {
   // ---- average
   if (has(low, "average", "avg", "per day", "daily", "a day", "ശരാശരി", "oru divasam", "divasam")) {
    intent(r, "daily average");
-   long tot = sum(tx, "expense", 0, null); for (Store.Tx x : tx) if ("expense".equals(x.kind)) r.sources.add(x); long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(sp.from, sp.to) + 1);
-   r.text = t(m, "About " + Fmt.money(tot / days) + " a day " + (sp.explicit ? when : "this month") + " (" + Fmt.money(tot) + " over " + days + " days).", "ഒരു ദിവസം ഏകദേശം " + Fmt.money(tot / days) + " (" + days + " ദിവസത്തിൽ " + Fmt.money(tot) + ")."); return r;
+   long tot = sum(tx, "expense", 0, null);
+   for (Store.Tx x : tx) if ("expense".equals(x.kind)) r.sources.add(x);
+   long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(sp.from, sp.to) + 1);
+   r.text = t(m, "About " + Fmt.money(tot / days) + " a day " + (sp.explicit ? when : "this month") + " (" + Fmt.money(tot) + " over " + days + " days).", "ഒരു ദിവസം ഏകദേശം " + Fmt.money(tot / days) + " (" + days + " ദിവസത്തിൽ " + Fmt.money(tot) + ").");
+   return r;
   }
   // ---- top categories / biggest expenses
   boolean top = has(low, "top", "biggest", "largest", "highest", "most", "maximum", "max", "ettavum", "ettavum kooduthal", "ഏറ്റവും", "കൂടുതൽ", "kooduthal");
@@ -284,7 +370,10 @@ final class ChatBrain {
     List<Map.Entry<Long, Long>> es = new ArrayList<>(by.entrySet()); es.sort((p, q) -> Long.compare(q.getValue(), p.getValue()));
     if (es.isEmpty()) { r.text = t(m, "No expenses " + when + ".", when + " ചെലവുകളൊന്നുമില്ല."); return r; }
     StringBuilder b = new StringBuilder(t(m, "Where the money went " + when + " (" + Fmt.money(tot) + "):", when + " പണം പോയത് (" + Fmt.money(tot) + "):"));
-    for (int i = 0; i < Math.min(5, es.size()); i++) { Store.Cat c = cm.get(es.get(i).getKey()); b.append("\n").append(c == null ? t(m, "No category", "വിഭാഗമില്ല") : c.name).append(": ").append(Fmt.money(es.get(i).getValue())).append("  ").append(tot == 0 ? 0 : es.get(i).getValue() * 100 / tot).append("%"); }
+    for (int i = 0; i < Math.min(5, es.size()); i++) {
+     Store.Cat c = cm.get(es.get(i).getKey());
+     b.append("\n").append(c == null ? t(m, "No category", "വിഭാഗമില്ല") : c.name).append(": ").append(Fmt.money(es.get(i).getValue())).append("  ").append(tot == 0 ? 0 : es.get(i).getValue() * 100 / tot).append("%");
+    }
     r.text = b.toString(); return r;
    }
    List<Store.Tx> ex = new ArrayList<>(); for (Store.Tx x : tx) if ("expense".equals(x.kind)) ex.add(x);
@@ -298,7 +387,9 @@ final class ChatBrain {
   if (last && !has(low, "month", "week", "year", "maasam", "aazhcha", "മാസം", "ആഴ്ച") || has(low, "recent", "latest", "history", "entries", "transactions", "പുതിയ")) {
    intent(r, "recent entries");
    int n = num > 0 && num <= 20 ? (int) (num / 100) : 5; if (n <= 0 || n > 20) n = 5;
-   String ds = digits(low); java.util.regex.Matcher mm = Pattern.compile("\\b([0-9]{1,2})\\b").matcher(ds); if (mm.find()) n = Math.max(1, Math.min(20, Integer.parseInt(mm.group(1))));
+   String ds = digits(low);
+   java.util.regex.Matcher mm = Pattern.compile("\\b([0-9]{1,2})\\b").matcher(ds);
+   if (mm.find()) n = Math.max(1, Math.min(20, Integer.parseInt(mm.group(1))));
    List<Store.Tx> rc = db.recent(n); r.sources.addAll(rc); step(5, "Read the last " + rc.size() + " entries");
    if (rc.isEmpty()) { r.text = t(m, "No entries yet.", "എൻട്രികളൊന്നുമില്ല."); return r; }
    StringBuilder b = new StringBuilder(t(m, "Last " + rc.size() + " entries:", "അവസാന " + rc.size() + " എൻട്രികൾ:"));
@@ -313,22 +404,34 @@ final class ChatBrain {
   if (has(low, "balance", "account", "accounts", "cash", "wallet", "bank", "how much money", "net worth", "ബാലൻസ്", "അക്കൗണ്ട്", "ബാങ്ക്", "കയ്യിൽ", "kayyil", "kaiyil") && !has(low, "spent", "spend", "left", "baki", "ബാക്കി")) {
    intent(r, "account balances");
    long total = 0; StringBuilder b = new StringBuilder(); List<Store.Acc> hit = new ArrayList<>();
-   for (Store.Acc a : db.accounts()) { long bal = db.balance(a); total += bal; String n = a.name == null ? "" : a.name.toLowerCase(Locale.ROOT); if (n.length() >= 2 && has(low, n)) hit.add(a); b.append("\n").append(a.name).append(": ").append(Fmt.money(bal)); }
-   if (hit.size() == 1) { r.text = t(m, hit.get(0).name + " has " + Fmt.money(db.balance(hit.get(0))) + ".", hit.get(0).name + "ൽ " + Fmt.money(db.balance(hit.get(0))) + " ഉണ്ട്."); return r; }
+   for (Store.Acc a : db.accounts()) {
+    long bal = db.balance(a);
+    total += bal;
+    String n = a.name == null ? "" : a.name.toLowerCase(Locale.ROOT);
+    if (n.length() >= 2 && has(low, n)) hit.add(a);
+    b.append("\n").append(a.name).append(": ").append(Fmt.money(bal));
+   }
+   if (hit.size() == 1) {
+    r.text = t(m, hit.get(0).name + " has " + Fmt.money(db.balance(hit.get(0))) + ".", hit.get(0).name + "ൽ " + Fmt.money(db.balance(hit.get(0))) + " ഉണ്ട്.");
+    return r;
+   }
    r.text = t(m, "You have " + Fmt.money(total) + " across your accounts:", "എല്ലാ അക്കൗണ്ടിലുമായി " + Fmt.money(total) + " ഉണ്ട്:") + b; return r;
   }
   // ---- net / left / savings
   if (has(low, "left", "remaining", "net", "saving", "savings", "saved", "surplus", "baki", "baaki", "migham", "ബാക്കി", "മിച്ചം", "സമ്പാദ്യം")) {
    intent(r, "money left");
-   long inc = sum(tx, "income", 0, null), exp = sum(tx, "expense", 0, null); for (Store.Tx x : tx) if ("income".equals(x.kind) || "expense".equals(x.kind)) r.sources.add(x);
-   r.text = t(m, "Income " + Fmt.money(inc) + ", spent " + Fmt.money(exp) + " " + when + ". Left: " + Fmt.money(inc - exp) + ".", when + " വരവ് " + Fmt.money(inc) + ", ചെലവ് " + Fmt.money(exp) + ". ബാക്കി: " + Fmt.money(inc - exp) + "."); return r;
+   long inc = sum(tx, "income", 0, null), exp = sum(tx, "expense", 0, null);
+   for (Store.Tx x : tx) if ("income".equals(x.kind) || "expense".equals(x.kind)) r.sources.add(x);
+   r.text = t(m, "Income " + Fmt.money(inc) + ", spent " + Fmt.money(exp) + " " + when + ". Left: " + Fmt.money(inc - exp) + ".", when + " വരവ് " + Fmt.money(inc) + ", ചെലവ് " + Fmt.money(exp) + ". ബാക്കി: " + Fmt.money(inc - exp) + ".");
+   return r;
   }
   // ---- income
   if (has(low, "income", "earn", "earned", "salary", "received", "paid me", "varavu", "varumanam", "sambalam", "shambalam", "വരവ്", "വരുമാന", "ശമ്പള", "കിട്ടി")) {
    intent(r, "income");
    Store.Cat c = category(db, low, "income"); long v = sum(tx, "income", c == null ? 0 : c.id, null);
    for (Store.Tx x : tx) if ("income".equals(x.kind) && (c == null || x.cat == c.id)) r.sources.add(x);
-   r.text = t(m, "Income " + when + (c == null ? "" : " from " + c.name) + ": " + Fmt.money(v) + ".", when + " വരവ്" + (c == null ? "" : " (" + c.name + ")") + ": " + Fmt.money(v) + "."); return r;
+   r.text = t(m, "Income " + when + (c == null ? "" : " from " + c.name) + ": " + Fmt.money(v) + ".", when + " വരവ്" + (c == null ? "" : " (" + c.name + ")") + ": " + Fmt.money(v) + ".");
+   return r;
   }
   // ---- spending (default), with optional category / person / note filter
   boolean spendWord = has(low, "spend", "spent", "spending", "expense", "expenses", "cost", "paid", "pay", "bought", "kharch", "chilavu", "chelavu", "selavu", "chilav", "ചെലവ്", "ചിലവ്", "ചെലവായ", "ചിലവായ", "ചെലവഴി", "kodutthu", "koduthu", "കൊടുത്ത");
@@ -336,14 +439,20 @@ final class ChatBrain {
   String key = c == null ? noteKey(low, db, tx) : null;
   if (c == null && key == null) c = category(db, low, "expense", true);
   if (spendWord || c != null || key != null || sp.explicit || question) {
-   intent(r, "spending" + (c != null ? " on " + c.name : key != null ? " on \"" + key + "\"" : "") + ", " + sp.en); if (c != null || key != null) step(4, "Matched " + (c != null ? "category " + c.name : "note word \"" + key + "\""));
+   intent(r, "spending" + (c != null ? " on " + c.name : key != null ? " on \"" + key + "\"" : "") + ", " + sp.en);
+   if (c != null || key != null) step(4, "Matched " + (c != null ? "category " + c.name : "note word \"" + key + "\""));
    long v = sum(tx, "expense", c == null ? 0 : c.id, key); int cnt = 0;
    for (Store.Tx x : tx) if ("expense".equals(x.kind) && (c == null || x.cat == c.id) && (key == null || (x.note != null && x.note.toLowerCase(Locale.ROOT).contains(key)))) cnt++;
    String what = c != null ? c.name : key != null ? "\"" + key + "\"" : "";
    for (Store.Tx x : tx) if ("expense".equals(x.kind) && (c == null || x.cat == c.id) && (key == null || (x.note != null && x.note.toLowerCase(Locale.ROOT).contains(key)))) r.sources.add(x);
-   if (v == 0 && cnt == 0) { r.text = t(m, "Nothing spent" + (what.isEmpty() ? "" : " on " + what) + " " + when + ".", when + (what.isEmpty() ? "" : " " + what + " ന്") + " ചെലവൊന്നുമില്ല."); return r; }
+   if (v == 0 && cnt == 0) {
+    r.text = t(m, "Nothing spent" + (what.isEmpty() ? "" : " on " + what) + " " + when + ".", when + (what.isEmpty() ? "" : " " + what + " ന്") + " ചെലവൊന്നുമില്ല.");
+    return r;
+   }
    r.text = t(m, "Spent " + Fmt.money(v) + (what.isEmpty() ? "" : " on " + what) + " " + when + " (" + cnt + (cnt == 1 ? " entry" : " entries") + ").", when + (what.isEmpty() ? "" : " " + what) + " ചെലവ് " + Fmt.money(v) + " (" + cnt + " എൻട്രി).");
-   if (c == null && key == null && v > 0) { r.text += t(m, " Ask \"top categories\" to see where it went.", " എവിടെയാണ് പോയതെന്നറിയാൻ \"top categories\" ചോദിക്കൂ."); }
+   if (c == null && key == null && v > 0) {
+    r.text += t(m, " Ask \"top categories\" to see where it went.", " എവിടെയാണ് പോയതെന്നറിയാൻ \"top categories\" ചോദിക്കൂ.");
+   }
    return r;
   }
   r.text = t(m, "I did not understand that. ", "എനിക്ക് മനസ്സിലായില്ല. ") + help(m); return r;

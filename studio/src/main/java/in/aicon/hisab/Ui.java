@@ -186,7 +186,7 @@ final class Ui {
  }
 
  static void tap(View v, Runnable r) {
-  v.setClickable(true); v.setAccessibilityDelegate(SPEAK);
+  v.setClickable(true); v.setAccessibilityDelegate(SPEAK); TouchPad.ensure(v);
   v.setOnClickListener(x -> r.run());
   v.setOnTouchListener((x, e) -> {
    int a = e.getActionMasked();

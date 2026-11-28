@@ -69,14 +69,37 @@ final class LedgerPage {
   String q = a.ledgerQuery.trim().toLowerCase(Locale.ROOT); long amt = amountQuery(q); List<Store.Tx> shown = new ArrayList<>();
   for (Store.Tx t : month) { if (!match(a.ledgerFilter, t)) continue; if (a.ledgerCat != 0 && t.cat != a.ledgerCat) continue; if (a.ledgerMin > 0 && t.amount < a.ledgerMin) continue; if (a.ledgerMax > 0 && t.amount > a.ledgerMax) continue; if (a.ledgerDay > 0 && LocalDate.parse(t.day).getDayOfMonth() != a.ledgerDay) continue; if (!q.isEmpty()) { Store.Cat ct = cats.get(t.cat); Store.Person p = people.get(t.person); String hay = (t.note + " " + (t.tags == null ? "" : t.tags) + " " + (ct == null ? "" : ct.name) + " " + (p == null ? "" : p.name) + " " + Kit.kindName(t.kind)).toLowerCase(Locale.ROOT); if (!hay.contains(q) && (amt < 0 || t.amount != amt)) continue; } shown.add(t); }
   if (shown.isEmpty()) { LinearLayout em = Ui.card(a); em.addView(Kit.empty(a, "search", "No entries here", q.isEmpty() ? "Nothing in this month for this filter." : "Nothing matches your search.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null))); c.addView(em, Ui.lpm(-1, -2, 0, 16, 0, 0)); }
-  String day = ""; LinearLayout card = null;
+  addRows(a, c, shown, cats, accs, people, q);
+  return sv[0];
+ }
+ static final int PAGE = 150;
+
+ /** Adds the entry rows, one page at a time, so a month with thousands of rows opens quickly. */
+ static void addRows(MainActivity a, LinearLayout c, List<Store.Tx> shown, Map<Long, Store.Cat> cats, Map<Long, Store.Acc> accs, Map<Long, Store.Person> people, String q) {
+  String key = a.ledgerMonth + "|" + a.ledgerFilter + "|" + a.ledgerCat + "|" + a.ledgerMin + "|" + a.ledgerMax + "|" + a.ledgerDay + "|" + q + "|" + a.ledgerFrom + "|" + a.ledgerTo;
+  if (!key.equals(a.ledgerKey)) { a.ledgerKey = key; a.ledgerShow = PAGE; }
+  Map<String, Long> dayOut = new HashMap<>();
+  for (Store.Tx x : shown) if (x.kind.equals("expense")) dayOut.merge(x.day, x.amount, Long::sum);
+  String day = ""; LinearLayout card = null; int n = 0;
   for (Store.Tx t : shown) {
-   if (!t.day.equals(day)) { day = t.day; long dayOut = 0; for (Store.Tx x : shown) if (x.day.equals(t.day) && x.kind.equals("expense")) dayOut += x.amount;
-    LinearLayout hd = Ui.row(a); hd.setPadding(Ui.dp(4), Ui.dp(22), Ui.dp(4), Ui.dp(10)); hd.addView(Ui.text(a, Fmt.dayLabel(t.day), 14, Ui.ink, true), Ui.weight(1)); if (dayOut > 0) hd.addView(Ui.text(a, "-" + Fmt.money(dayOut), 13, Ui.muted, true)); c.addView(hd);
-    card = Ui.card(a); card.setPadding(Ui.dp(16), Ui.dp(4), Ui.dp(16), Ui.dp(4)); c.addView(card); } else card.addView(Ui.divider(a));
+   if (n++ >= a.ledgerShow) break;
+   if (!t.day.equals(day)) {
+    day = t.day; long out = dayOut.getOrDefault(day, 0L);
+    LinearLayout hd = Ui.row(a); hd.setPadding(Ui.dp(4), Ui.dp(22), Ui.dp(4), Ui.dp(10));
+    hd.addView(Ui.text(a, Fmt.dayLabel(t.day), 14, Ui.ink, true), Ui.weight(1));
+    if (out > 0) hd.addView(Ui.text(a, "-" + Fmt.money(out), 13, Ui.muted, true));
+    c.addView(hd);
+    card = Ui.card(a); card.setPadding(Ui.dp(16), Ui.dp(4), Ui.dp(16), Ui.dp(4)); c.addView(card);
+   } else card.addView(Ui.divider(a));
    card.addView(Kit.txRow(a, t, cats, accs, people, false));
   }
-  return sv[0];
+  if (shown.size() > a.ledgerShow) addMore(a, c, shown.size());
+ }
+
+ static void addMore(MainActivity a, LinearLayout c, int total) {
+  c.addView(Ui.text(a, "Showing " + a.ledgerShow + " of " + total, 13, Ui.muted, false), Ui.lpm(-1, -2, 4, 16, 0, 0));
+  TextView more = Ui.button(a, "Show more entries", false); c.addView(more, Ui.lpm(-1, -2, 0, 8, 0, 0));
+  Ui.tap(more, () -> { a.ledgerShow += PAGE; a.refresh(); });
  }
  /** A plain amount typed in search, in minor units; -1 when the query is not a plain amount. */
  static long amountQuery(String q) {
@@ -96,12 +119,12 @@ final class LedgerPage {
    labels.add("Any category"); icons.add("other");
    for (Store.Cat x : all) { labels.add(x.name); icons.add(x.icon); }
    int sel = 0; for (int i = 0; i < all.size(); i++) if (all.get(i).id == a.ledgerCat) sel = i + 1;
-   Sheets.pick(a, "Category", labels, icons, sel, i -> { a.ledgerCat = i == 0 ? 0 : all.get(i - 1).id; a.closeAll(); filterSheet(a); });
+   Sheets.pick(a, "Category", labels, icons, sel, i -> { a.ledgerCat = i == 0 ? 0 : all.get(i - 1).id; a.swap(() -> filterSheet(a)); });
   });
   TextView from = Ui.button(a, a.ledgerFrom.isEmpty() ? "From any date" : "From " + a.ledgerFrom, false); c.addView(from, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(from, () -> DateSheet.show(a, a.ledgerFrom.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerFrom), d -> { a.ledgerFrom = d.toString(); a.closeAll(); filterSheet(a); }));
+  Ui.tap(from, () -> DateSheet.show(a, a.ledgerFrom.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerFrom), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
   TextView to = Ui.button(a, a.ledgerTo.isEmpty() ? "To any date" : "To " + a.ledgerTo, false); c.addView(to, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(to, () -> DateSheet.show(a, a.ledgerTo.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerTo), d -> { a.ledgerTo = d.toString(); a.closeAll(); filterSheet(a); }));
+  Ui.tap(to, () -> DateSheet.show(a, a.ledgerTo.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerTo), d -> { a.ledgerTo = d.toString(); a.swap(() -> filterSheet(a)); }));
   EditText min = Sheets.field(a, "At least (amount, optional)", a.ledgerMin > 0 ? "" + (a.ledgerMin / 100.0) : "", Sheets.NUMBER); c.addView(min, Ui.lpm(-1, -2, 0, 8, 0, 0));
   EditText max = Sheets.field(a, "At most (amount, optional)", a.ledgerMax > 0 ? "" + (a.ledgerMax / 100.0) : "", Sheets.NUMBER); c.addView(max, Ui.lpm(-1, -2, 0, 8, 0, 0));
   TextView apply = Ui.button(a, "Apply", true); c.addView(apply, Ui.lpm(-1, -2, 0, 12, 0, 0));

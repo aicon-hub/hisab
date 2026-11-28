@@ -9,7 +9,7 @@
 
 A separate **Hisab Preview** app is available for checking the new look and the brief animated logo launch. It leaves the installed Hisab and its data alone. Google sign-in is off in this visual build. Use sample data; **do not uninstall the existing Hisab**. The original package and all cloud code remain in the normal source build. No stable release has been replaced.
 
-See [preview changes and verification](PREVIEW-0.3.0.md). The previous 0.2.3-dev feature/state notes below remain historical context, not a claim that the side build can access your existing records or Google ledger.
+See [preview changes and verification](docs/old/PREVIEW-0.3.0.md). The previous 0.2.3-dev feature/state notes below remain historical context, not a claim that the side build can access your existing records or Google ledger.
 
 ## What feels different
 
@@ -102,7 +102,7 @@ Google's Android OAuth client is tied to a package and signing certificate. A di
 
 ## Verification & readiness
 
-At 0.2.3-dev: 128 distinct framework-simulation methods across 18 classes passed in bounded groups, including 42 UI methods. Signature and packaged permissions were checked; native renders were inspected. See [VERIFICATION.md](VERIFICATION.md) and [STATUS.md](STATUS.md) for scope.
+At 0.2.3-dev: 128 distinct framework-simulation methods across 18 classes passed in bounded groups, including 42 UI methods. Signature and packaged permissions were checked; native renders were inspected. See [VERIFICATION.md](docs/old/VERIFICATION.md) and [STATUS.md](docs/old/STATUS.md) for scope.
 
 Still pending on a real phone: install/Play Protect, Google sign-in and own-Drive round trip, account switch/revoke/reset recovery, Contacts/photo pickers, upgrade/data retention, keyboard/insets, reviewed-message handoff, notification/reboot/background behaviour and performance. There is no claim of a phone QA pass, store acceptance, or reproducible release.
 

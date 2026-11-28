@@ -80,11 +80,11 @@ final class Attach {
    if (bmp != null) iv.setImageBitmap(bmp);
    col.addView(iv, new LinearLayout.LayoutParams(-1, Ui.dp(220)));
    TextView rm = Ui.text(a, "Remove", 13, Ui.neg, true); rm.setPadding(0, Ui.dp(6), 0, Ui.dp(4)); col.addView(rm);
-   Ui.tap(rm, () -> { new File(att.path).delete(); a.db.removeAttach(att.id); a.closeAll(); view(a, t); });
+   Ui.tap(rm, () -> { new File(att.path).delete(); a.db.removeAttach(att.id); a.swap(() -> view(a, t)); });
    c.addView(col);
   }
   TextView add = Ui.button(a, "Add bill or photo", true); c.addView(add, Ui.lpm(-1, -2, 0, 12, 0, 0));
-  Ui.tap(add, () -> add(a, t.id, () -> { a.closeAll(); view(a, t); }));
+  Ui.tap(add, () -> add(a, t.id, () -> { a.swap(() -> view(a, t)); }));
   Sheets.show(a, c);
  }
 }

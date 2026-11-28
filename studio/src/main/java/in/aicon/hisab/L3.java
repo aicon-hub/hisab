@@ -39,6 +39,7 @@ final class L3 {
   {"Where it went in (\\d+)", "$1-ൽ എവിടേക്ക് പോയി"},
   {"Income " + AMT + " · Spent " + AMT + " · Kept " + AMT, "വരുമാനം $1 · ചെലവ് $2 · ബാക്കി $3"},
   {"Automatic uploads wait at least (\\d+) minutes between each other and stop after (\\d+) a day\\. Anything blocked goes up the next time Hisab opens or closes\\. Back up now is never limited\\.", "ഓട്ടോമാറ്റിക് അപ്‌ലോഡുകൾ തമ്മിൽ കുറഞ്ഞത് $1 മിനിറ്റ് ഇടവേള എടുക്കും, ദിവസം $2 എണ്ണത്തിന് ശേഷം നിർത്തും. തടഞ്ഞവ അടുത്ത തവണ ഹിസാബ് തുറക്കുമ്പോഴോ അടയ്ക്കുമ്പോഴോ പോകും. \"ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക\" ഒരിക്കലും പരിമിതപ്പെടുത്തില്ല."},
+  {"Showing (\\d+) of (\\d+)", "$2 എണ്ണത്തിൽ $1 കാണിക്കുന്നു"},
   {"(\\d+) notes", "$1 കുറിപ്പുകൾ"},
   {"(\\d+) days", "$1 ദിവസം"},
   {"(\\d+) entries", "$1 എൻട്രികൾ"},
@@ -202,6 +203,7 @@ final class L3 {
   L.add("Which models for how much memory", "എത്ര മെമ്മറിക്ക് ഏത് മോഡലുകൾ");
   L.add("You spend the most on Saturdays.", "ശനിയാഴ്ചകളിലാണ് നിങ്ങൾ ഏറ്റവും കൂടുതൽ ചെലവാക്കുന്നത്.");
   L.add("Your entries stay on this phone. If you want, Hisab can also keep a private backup in the hidden app folder of your own Google Drive, so a new phone can restore everything.", "നിങ്ങളുടെ എൻട്രികൾ ഈ ഫോണിൽ തന്നെ നിൽക്കും. വേണമെങ്കിൽ പുതിയ ഫോണിൽ എല്ലാം തിരികെ കിട്ടാൻ നിങ്ങളുടെ സ്വന്തം ഗൂഗിൾ ഡ്രൈവിലെ മറഞ്ഞിരിക്കുന്ന ആപ്പ് ഫോൾഡറിൽ ഹിസാബിന് ഒരു സ്വകാര്യ ബാക്കപ്പും സൂക്ഷിക്കാം.");
+  L.add("Show more entries", "കൂടുതൽ എൻട്രികൾ കാണിക്കുക");
   L.add("Reduce motion", "ചലനം കുറയ്ക്കുക");
   L.add("Vibration and reduce motion", "വൈബ്രേഷനും ചലനം കുറയ്ക്കലും");
   L.add("Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", "സ്ലൈഡ്, ഫേഡ്, ചാർട്ട് ആനിമേഷനുകൾ ഓഫാക്കും. മെമ്മറി കുറഞ്ഞ ഫോണുകളിൽ ആദ്യം തന്നെ ഓണായിരിക്കും. ആനിമേഷൻ ഒഴിവാക്കാനുള്ള ആൻഡ്രോയിഡ് ക്രമീകരണവും പിന്തുടരും.");

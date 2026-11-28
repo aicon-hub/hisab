@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
  Store db;
  FrameLayout root, tabHost, layerHost;
  LinearLayout dock;
- int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
+ int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
  String ledgerFilter = "all", ledgerQuery = "", ledgerFrom = "", ledgerTo = ""; int ledgerDay = 0; long ledgerCat = 0, ledgerMin = 0, ledgerMax = 0; boolean ledgerCalendar = false; String settingsSection = ""; int reportYear = java.time.Year.now().getValue();
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
   l.holder.addView(l.panel, pp);
   l.content = build.get(); l.panel.addView(l.content, sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1));
   layerHost.addView(l.holder); layers.add(l);
-  if (Ui.motion(root)) {
+  if (motionOn()) {
    if (sheet) { scrim.setAlpha(0); scrim.animate().alpha(1).setDuration(200).start(); l.panel.setTranslationY(Ui.dp(500)); l.panel.animate().translationY(0).setDuration(320).setInterpolator(new DecelerateInterpolator(2f)).start(); }
    else if (Motion.fresh()) { final View pn = l.panel, ct = l.content; pn.setAlpha(0f); pn.post(() -> { l.morph = Motion.morphIn(pn, layerHost.getWidth(), layerHost.getHeight(), null); Motion.stagger(ct, 120); }); }
    else { l.panel.setTranslationX(Ui.dp(120)); l.panel.setAlpha(0); l.panel.animate().translationX(0).alpha(1).setDuration(260).setInterpolator(new DecelerateInterpolator(2f)).start(); Motion.stagger(l.content, 60); }
@@ -246,8 +246,8 @@ public class MainActivity extends Activity {
  void close(Layer l) {
   if (!layers.remove(l)) return;
   Runnable end = () -> { layerHost.removeView(l.holder); if (l.onClose != null) l.onClose.run(); };
-  if (Ui.motion(root) && !l.sheet && l.morph != null) Motion.morphOut(l.panel, layerHost.getWidth(), layerHost.getHeight(), l.morph, end);
-  else if (Ui.motion(root)) { l.holder.setAlpha(1); l.panel.animate().translationY(l.sheet ? Ui.dp(500) : 0).translationX(l.sheet ? 0 : Ui.dp(120)).alpha(l.sheet ? 1 : 0).setDuration(200).withEndAction(end).start(); l.holder.animate().alpha(0).setDuration(200).start(); }
+  if (motionOn() && !l.sheet && l.morph != null) Motion.morphOut(l.panel, layerHost.getWidth(), layerHost.getHeight(), l.morph, end);
+  else if (motionOn()) { l.holder.setAlpha(1); l.panel.animate().translationY(l.sheet ? Ui.dp(500) : 0).translationX(l.sheet ? 0 : Ui.dp(120)).alpha(l.sheet ? 1 : 0).setDuration(200).withEndAction(end).start(); l.holder.animate().alpha(0).setDuration(200).start(); }
   else end.run();
   View f = getCurrentFocus(); if (f != null) ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(), 0);
  }
@@ -259,6 +259,13 @@ public class MainActivity extends Activity {
   Runnable go = () -> { Profiles.setActive(this, idx); getIntent().putExtra("profileFade", true); closeAll(); recreate(); };
   if (Ui.motion(root)) root.animate().alpha(0f).scaleX(.96f).scaleY(.96f).setDuration(190).setInterpolator(new AccelerateInterpolator(1.4f)).withEndAction(go).start(); else go.run();
  }
+
+ /** True while a screen is swapped for another one, so nothing slides out and back in. */
+ boolean instant;
+ boolean motionOn() { return !instant && Ui.motion(root); }
+
+ /** Replaces the open screens with another one in place: no close animation, no extra Back step. */
+ void swap(Runnable show) { instant = true; try { closeAll(); show.run(); } finally { instant = false; } }
 
  void closeAll() { for (Layer l : new ArrayList<>(layers)) close(l); }
 

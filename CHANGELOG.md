@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.42 (test build, Stage 4 part 2)
+- Entry list opens one page of 150 rows at a time with "Show more entries". A month with 1,800 rows opened in about 5.5 s in the test; now about 1.3 s.
+- Screens that closed and reopened themselves (Year report, Trips, Wishlist, Filter, Statement, Attachments, Bank SMS setup, Income sources) now swap in place. No slide out and back, no extra Back step.
+- Small tap targets get a 48dp touch area without moving anything.
+- Long methods in Settings, Drive backup, Bank SMS and AI chat split into one statement per line. No behaviour change.
+- Old loose files at the top of the repo moved to docs/old. Nothing deleted.
+- Experimental R8 size build (off by default, HISAB_R8=1). Not tested on a phone.
+
+
 ## 1.0.41 (test build, Stage 4 part 1)
 - Database indexes on account, category, person, live-by-day and attachments (DB version 4, added on upgrade).
 - Reduce motion switch in Settings > Touch and motion. On by default for low-memory phones.

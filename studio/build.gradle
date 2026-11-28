@@ -13,8 +13,8 @@ android {
   minSdk 26
   targetSdk 35
   ndk { abiFilters 'arm64-v8a' }
-  versionCode 64
-  versionName '1.0.41-pro'
+  versionCode 65
+  versionName '1.0.42-pro'
  }
  signingConfigs {
   release {
@@ -22,7 +22,13 @@ android {
    if (path) { storeFile file(path); storePassword hisabSign('storePassword'); keyAlias hisabSign('keyAlias') ?: 'hisab'; keyPassword hisabSign('keyPassword') ?: hisabSign('storePassword') }
   }
  }
- buildTypes { release { if (hisabSign('storeFile')) signingConfig signingConfigs.release } }
+ buildTypes {
+  release {
+   if (hisabSign('storeFile')) signingConfig signingConfigs.release
+   // Experimental size build: HISAB_R8=1. Off by default. Untested on a phone.
+   if (System.getenv('HISAB_R8') == '1') { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro' }
+  }
+ }
  testOptions { unitTests.includeAndroidResources = true; unitTests.all { systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"; maxHeapSize = "512m"; forkEvery = 1 } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

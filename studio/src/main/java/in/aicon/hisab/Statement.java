@@ -84,7 +84,7 @@ final class Statement {
    c.addView(r);
   }
   TextView make = Ui.button(a, "Create PDF", true); c.addView(make, Ui.lpm(-1, -2, 0, 16, 0, 0));
-  Ui.tap(make, () -> { a.closeAll(); share(a, ym == null ? collectAll(a.db) : collect(a.db, ym), ym == null ? "Hisab statement - all time" : "Hisab statement " + Fmt.month(ym), o); });
+  Ui.tap(make, () -> { a.swap(() -> share(a, ym == null ? collectAll(a.db) : collect(a.db, ym), ym == null ? "Hisab statement - all time" : "Hisab statement " + Fmt.month(ym), o)); });
   Sheets.show(a, c);
  }
 

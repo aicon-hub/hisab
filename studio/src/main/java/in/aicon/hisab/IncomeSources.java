@@ -45,7 +45,7 @@ final class IncomeSources {
 
  static void open(MainActivity a, int period) {
   Store db = a.db;
-  Kit.page(a, "Income sources", "calendar", () -> Sheets.pick(a, "Period", Arrays.asList(PERIODS), null, period, i -> { a.closeAll(); open(a, i); }), c -> {
+  Kit.page(a, "Income sources", "calendar", () -> Sheets.pick(a, "Period", Arrays.asList(PERIODS), null, period, i -> { a.swap(() -> open(a, i)); }), c -> {
    Result r = collect(db, period, LocalDate.now());
    LinearLayout hero = Ui.col(a); hero.setBackground(Ui.shape(Ui.accent, 30)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
    hero.addView(Ui.text(a, "Income, " + PERIODS[period].toLowerCase(Locale.ROOT), 13, Ui.onAccentSub, true));
