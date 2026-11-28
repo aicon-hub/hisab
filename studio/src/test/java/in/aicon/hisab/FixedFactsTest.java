@@ -18,6 +18,16 @@ public class FixedFactsTest {
   a.db.setPref("chatRead","1");a.db.setPref("chatWrite","1");String on=FixedFacts.answer(a,"what can you do");
   assertFalse(on.contains("It is OFF"));assertTrue(on.contains("Confirm card"));
  }
+ @Test public void dutyBulkDeleteAndWhyGetBuiltInAnswers(){
+  assertTrue(FixedFacts.answer(a,"What is your duty on hisab").contains("What Hisab AI can do"));
+  String del=FixedFacts.answer(a,"Delete all my food related data"); assertNotNull(del); assertTrue(del.contains("Nothing was changed")); assertTrue(del.contains("delete last entry"));
+  String why=FixedFacts.answer(a,"Why"); assertNotNull(why); assertTrue(why.contains("limit of the app")); assertFalse(why.contains("sorry"));
+  assertNull("last-entry delete still goes to the normal path",FixedFacts.answer(a,"delete all of the last entry"));
+ }
+ @Test public void chatAnswersBulkDeleteWithoutTheModel(){
+  ChatPage.LOG.clear(); ChatPage.run(a,"Delete all my food related data");
+  String[] last=ChatPage.LOG.get(ChatPage.LOG.size()-1); assertTrue(last[1].contains("Nothing was changed")); assertEquals(FixedFacts.NOTE,last[2]);
+ }
  @Test public void normalMoneyQuestionsAreNotIntercepted(){
   for(String q:new String[]{"how much did I spend on food","add tea 40","what is the capital of France","balance in cash"})assertNull(q,FixedFacts.answer(a,q));
  }

@@ -19,7 +19,7 @@ final class Store extends Sql {
  static final String[] KINDS = {"expense", "income", "transfer", "lent", "borrowed"};
  final Context ctx;
 
- Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 4); ctx = c.getApplicationContext(); }
+ Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 5); ctx = c.getApplicationContext(); }
 
  @Override void onCreate(Db d) {
   d.execSQL("CREATE TABLE prefs(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
@@ -39,6 +39,7 @@ final class Store extends Sql {
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_account ON tx(account)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_cat ON tx(cat)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_person ON tx(person)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_dest ON tx(dest)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_live_day ON tx(deleted, day)");
   d.execSQL("CREATE INDEX IF NOT EXISTS attach_tx ON attach(tx)");
  }
@@ -70,13 +71,10 @@ final class Store extends Sql {
  Acc account(long id) { for (Acc a : accounts()) if (a.id == id) return a; return null; }
  long balance(Acc a) {
   long b = a.opening;
-  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind,amount,account,dest FROM tx WHERE deleted=0 AND (account=? OR dest=?)", new String[]{"" + a.id, "" + a.id})) {
-   while (c.moveToNext()) {
-    String k = c.getString(0); long amt = c.getLong(1); boolean from = c.getLong(2) == a.id, to = c.getLong(3) == a.id;
-    if (k.equals("transfer")) { if (from) b -= amt; if (to) b += amt; }
-    else if (from) b += sign(k) * amt;
-   }
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind,SUM(amount) FROM tx WHERE deleted=0 AND account=? GROUP BY kind", new String[]{"" + a.id})) {
+   while (c.moveToNext()) { String k = c.getString(0); long sum = c.getLong(1); b += k.equals("transfer") ? -sum : sign(k) * sum; }
   }
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM tx WHERE deleted=0 AND kind='transfer' AND dest=?", new String[]{"" + a.id})) { if (c.moveToFirst()) b += c.getLong(0); }
   return b;
  }
  static int sign(String k) { return (k.equals("income") || k.equals("borrowed") || k.equals("repay_in")) ? 1 : -1; }
@@ -107,7 +105,7 @@ final class Store extends Sql {
  /** Positive: they owe you. Negative: you owe them. */
  long net(long personId) {
   long n = 0;
-  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind,amount FROM tx WHERE deleted=0 AND person=?", new String[]{"" + personId})) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind,SUM(amount) FROM tx WHERE deleted=0 AND person=? GROUP BY kind", new String[]{"" + personId})) {
    while (c.moveToNext()) { String k = c.getString(0); long a = c.getLong(1); switch (k) { case "lent": n += a; break; case "repay_in": n -= a; break; case "borrowed": n -= a; break; case "repay_out": n += a; break; default: } }
   }
   return n;
@@ -119,6 +117,44 @@ final class Store extends Sql {
   List<Tx> l = new ArrayList<>();
   try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted=0 AND day>=? AND day<=? ORDER BY day DESC, id DESC", new String[]{from, to})) { while (c.moveToNext()) l.add(tx(c)); }
   return l;
+ }
+ /** Spending per category between two days, summed by the database, not loaded row by row. */
+ Map<Long, Long> expenseByCat(String from, String to) {
+  Map<Long, Long> m = new HashMap<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT cat,SUM(amount) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=? GROUP BY cat", new String[]{from, to})) { while (c.moveToNext()) m.put(c.getLong(0), c.getLong(1)); }
+  return m;
+ }
+ long expenseSum(String from, String to) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=?", new String[]{from, to})) { return c.moveToFirst() ? c.getLong(0) : 0; }
+ }
+ /** Spare change if every expense rounded up to the next step. */
+ long roundUpPot(long step) {
+  if (step <= 0) return 0;
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(?-(amount%?)),0) FROM tx WHERE deleted=0 AND kind='expense' AND (amount%?)>0", new String[]{"" + step, "" + step, "" + step})) { return c.moveToFirst() ? c.getLong(0) : 0; }
+ }
+ /** A WHERE clause with its arguments, so lists can be filtered and paged by the database. */
+ static final class Filter { final StringBuilder sql = new StringBuilder("deleted=0"); final List<String> args = new ArrayList<>(); Filter and(String clause, String... a) { sql.append(" AND ").append(clause); args.addAll(Arrays.asList(a)); return this; } String[] argv() { return args.toArray(new String[0]); } }
+ long count(Filter f) { try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM tx WHERE " + f.sql, f.argv())) { return c.moveToFirst() ? c.getLong(0) : 0; } }
+ List<Tx> page(Filter f, int limit) {
+  List<Tx> l = new ArrayList<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE " + f.sql + " ORDER BY day DESC, id DESC LIMIT " + limit, f.argv())) { while (c.moveToNext()) l.add(tx(c)); }
+  return l;
+ }
+ /** Spending per day for the days on the shown page, using the same filter. */
+ Map<String, Long> dayExpense(Filter f, List<Tx> shown) {
+  Map<String, Long> m = new HashMap<>(); if (shown.isEmpty()) return m;
+  List<String> a = new ArrayList<>(f.args); a.add(shown.get(shown.size() - 1).day); a.add(shown.get(0).day);
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT day,SUM(amount) FROM tx WHERE " + f.sql + " AND kind='expense' AND day>=? AND day<=? GROUP BY day", a.toArray(new String[0]))) { while (c.moveToNext()) m.put(c.getString(0), c.getLong(1)); }
+  return m;
+ }
+ long sumKind(String kind, String from, String to) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM tx WHERE deleted=0 AND kind=? AND day>=? AND day<=?", new String[]{kind, from, to})) { return c.moveToFirst() ? c.getLong(0) : 0; }
+ }
+ /** Spending by day of the month across a range, for the calendar view. */
+ Map<Integer, Long> spendByDay(String from, String to) {
+  Map<Integer, Long> m = new HashMap<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT CAST(substr(day,9,2) AS INTEGER),SUM(amount) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=? GROUP BY 1", new String[]{from, to})) { while (c.moveToNext()) m.put((int) c.getLong(0), c.getLong(1)); }
+  return m;
  }
  List<Tx> txsOfPerson(long person) {
   List<Tx> l = new ArrayList<>();

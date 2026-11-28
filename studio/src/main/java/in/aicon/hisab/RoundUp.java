@@ -10,7 +10,7 @@ final class RoundUp {
  static long pot(Store db) {
   long step = step(db); if (step == 0) return 0;
   long pot = 0;
-  for (Store.Tx t : db.txs("0000-01-01", "9999-12-31")) if (t.kind.equals("expense")) { long rem = t.amount % step; if (rem > 0) pot += step - rem; }
+  pot += db.roundUpPot(step);
   return pot;
  }
 }

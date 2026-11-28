@@ -43,8 +43,8 @@ final class LedgerPage {
   swipeMonth(a, mt, () -> { a.ledgerMonth = ym.plusMonths(1); a.ledgerDay = 0; a.refresh(); }, () -> { a.ledgerMonth = ym.minusMonths(1); a.ledgerDay = 0; a.refresh(); });
 
   boolean ranged = !a.ledgerFrom.isEmpty() || !a.ledgerTo.isEmpty();
-  List<Store.Tx> month = db.txs(ranged ? (a.ledgerFrom.isEmpty() ? "0000-01-01" : a.ledgerFrom) : Fmt.from(ym), ranged ? (a.ledgerTo.isEmpty() ? "9999-12-31" : a.ledgerTo) : Fmt.to(ym)); long in = 0, out = 0; Map<Integer, Long> spend = new HashMap<>();
-  for (Store.Tx t : month) { if (t.kind.equals("income")) in += t.amount; if (t.kind.equals("expense")) { out += t.amount; spend.merge(LocalDate.parse(t.day).getDayOfMonth(), t.amount, Long::sum); } }
+  String lf = ranged ? (a.ledgerFrom.isEmpty() ? "0000-01-01" : a.ledgerFrom) : Fmt.from(ym), lt = ranged ? (a.ledgerTo.isEmpty() ? "9999-12-31" : a.ledgerTo) : Fmt.to(ym);
+  long in = db.sumKind("income", lf, lt), out = db.expenseSum(lf, lt); Map<Integer, Long> spend = a.ledgerCalendar ? db.spendByDay(lf, lt) : new HashMap<>();
   LinearLayout sum = Ui.row(a); sum.setPadding(Ui.dp(4), Ui.dp(16), Ui.dp(4), Ui.dp(4));
   sum.addView(kv(a, "Income", Fmt.money(in), Ui.pos), Ui.weight(1)); sum.addView(kv(a, "Spent", Fmt.money(out), Ui.ink), Ui.weight(1)); sum.addView(kv(a, "Net", Fmt.money(in - out), in - out < 0 ? Ui.neg : Ui.ink), Ui.weight(1)); c.addView(sum);
 
@@ -66,23 +66,19 @@ final class LedgerPage {
   if (a.ledgerCalendar) { LinearLayout cc = Ui.card(a); Charts.Heat h = new Charts.Heat(a, ym, spend, a.ledgerDay, d -> { a.ledgerDay = a.ledgerDay == d ? 0 : d; a.refresh(); }); cc.addView(h, new LinearLayout.LayoutParams(-1, -2)); cc.addView(Ui.text(a, a.ledgerDay > 0 ? "Showing day " + a.ledgerDay + ". Tap it again to clear." : "Darker days are where you spent more. Tap a day.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0)); c.addView(cc, Ui.lpm(-1, -2, 0, 14, 0, 0)); }
 
   Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
-  String q = a.ledgerQuery.trim().toLowerCase(Locale.ROOT); long amt = amountQuery(q); List<Store.Tx> shown = new ArrayList<>();
-  for (Store.Tx t : month) { if (!match(a.ledgerFilter, t)) continue; if (a.ledgerCat != 0 && t.cat != a.ledgerCat) continue; if (a.ledgerMin > 0 && t.amount < a.ledgerMin) continue; if (a.ledgerMax > 0 && t.amount > a.ledgerMax) continue; if (a.ledgerDay > 0 && LocalDate.parse(t.day).getDayOfMonth() != a.ledgerDay) continue; if (!q.isEmpty()) { Store.Cat ct = cats.get(t.cat); Store.Person p = people.get(t.person); String hay = (t.note + " " + (t.tags == null ? "" : t.tags) + " " + (ct == null ? "" : ct.name) + " " + (p == null ? "" : p.name) + " " + Kit.kindName(t.kind)).toLowerCase(Locale.ROOT); if (!hay.contains(q) && (amt < 0 || t.amount != amt)) continue; } shown.add(t); }
-  if (shown.isEmpty()) { LinearLayout em = Ui.card(a); em.addView(Kit.empty(a, "search", "No entries here", q.isEmpty() ? "Nothing in this month for this filter." : "Nothing matches your search.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null))); c.addView(em, Ui.lpm(-1, -2, 0, 16, 0, 0)); }
-  addRows(a, c, shown, cats, accs, people, q);
+  String q = a.ledgerQuery.trim().toLowerCase(Locale.ROOT); long amt = amountQuery(q); syncPaging(a, q);
+  Store.Filter flt = filter(a, q, amt, cats, people, lf, lt); long total = db.count(flt); List<Store.Tx> shown = db.page(flt, a.ledgerShow);
+
+  if (total == 0) { LinearLayout em = Ui.card(a); em.addView(Kit.empty(a, "search", "No entries here", q.isEmpty() ? "Nothing in this month for this filter." : "Nothing matches your search.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null))); c.addView(em, Ui.lpm(-1, -2, 0, 16, 0, 0)); }
+  addRows(a, c, shown, total, db.dayExpense(flt, shown), cats, accs, people);
   return sv[0];
  }
  static final int PAGE = 150;
 
  /** Adds the entry rows, one page at a time, so a month with thousands of rows opens quickly. */
- static void addRows(MainActivity a, LinearLayout c, List<Store.Tx> shown, Map<Long, Store.Cat> cats, Map<Long, Store.Acc> accs, Map<Long, Store.Person> people, String q) {
-  String key = a.ledgerMonth + "|" + a.ledgerFilter + "|" + a.ledgerCat + "|" + a.ledgerMin + "|" + a.ledgerMax + "|" + a.ledgerDay + "|" + q + "|" + a.ledgerFrom + "|" + a.ledgerTo;
-  if (!key.equals(a.ledgerKey)) { a.ledgerKey = key; a.ledgerShow = PAGE; }
-  Map<String, Long> dayOut = new HashMap<>();
-  for (Store.Tx x : shown) if (x.kind.equals("expense")) dayOut.merge(x.day, x.amount, Long::sum);
+ static void addRows(MainActivity a, LinearLayout c, List<Store.Tx> shown, long total, Map<String, Long> dayOut, Map<Long, Store.Cat> cats, Map<Long, Store.Acc> accs, Map<Long, Store.Person> people) {
   String day = ""; LinearLayout card = null; int n = 0;
   for (Store.Tx t : shown) {
-   if (n++ >= a.ledgerShow) break;
    if (!t.day.equals(day)) {
     day = t.day; long out = dayOut.getOrDefault(day, 0L);
     LinearLayout hd = Ui.row(a); hd.setPadding(Ui.dp(4), Ui.dp(22), Ui.dp(4), Ui.dp(10));
@@ -93,13 +89,54 @@ final class LedgerPage {
    } else card.addView(Ui.divider(a));
    card.addView(Kit.txRow(a, t, cats, accs, people, false));
   }
-  if (shown.size() > a.ledgerShow) addMore(a, c, shown.size());
+  if (total > shown.size()) addMore(a, c, total);
  }
 
- static void addMore(MainActivity a, LinearLayout c, int total) {
+ static void addMore(MainActivity a, LinearLayout c, long total) {
   c.addView(Ui.text(a, "Showing " + a.ledgerShow + " of " + total, 13, Ui.muted, false), Ui.lpm(-1, -2, 4, 16, 0, 0));
   TextView more = Ui.button(a, "Show more entries", false); c.addView(more, Ui.lpm(-1, -2, 0, 8, 0, 0));
   Ui.tap(more, () -> { a.ledgerShow += PAGE; a.refresh(); });
+ }
+ /** Starts again at one page when the month, filter or search changes. */
+ static void syncPaging(MainActivity a, String q) {
+  String key = a.ledgerMonth + "|" + a.ledgerFilter + "|" + a.ledgerCat + "|" + a.ledgerMin + "|" + a.ledgerMax + "|" + a.ledgerDay + "|" + q + "|" + a.ledgerFrom + "|" + a.ledgerTo;
+  if (!key.equals(a.ledgerKey)) { a.ledgerKey = key; a.ledgerShow = PAGE; }
+ }
+
+ static final String[] ALL_KINDS = {"expense", "income", "transfer", "lent", "borrowed", "repay_in", "repay_out"};
+
+ /** The month or range, the pill, category, amount and day filters, and the search, as one database query. */
+ static Store.Filter filter(MainActivity a, String q, long amt, Map<Long, Store.Cat> cats, Map<Long, Store.Person> people, String from, String to) {
+  Store.Filter f = new Store.Filter().and("day>=? AND day<=?", from, to);
+  switch (a.ledgerFilter) {
+   case "all": break;
+   case "people": f.and("(kind IN ('lent','borrowed') OR kind LIKE 'repay%')"); break;
+   default: f.and("kind=?", a.ledgerFilter);
+  }
+  if (a.ledgerCat != 0) f.and("cat=?", "" + a.ledgerCat);
+  if (a.ledgerMin > 0) f.and("amount>=?", "" + a.ledgerMin);
+  if (a.ledgerMax > 0) f.and("amount<=?", "" + a.ledgerMax);
+  if (a.ledgerDay > 0) f.and("CAST(substr(day,9,2) AS INTEGER)=?", "" + a.ledgerDay);
+  if (!q.isEmpty()) searchClause(f, q, amt, cats, people);
+  return f;
+ }
+
+ private static void searchClause(Store.Filter f, String q, long amt, Map<Long, Store.Cat> cats, Map<Long, Store.Person> people) {
+  List<String> parts = new ArrayList<>(); List<String> args = new ArrayList<>();
+  parts.add("instr(lower(note || ' ' || tags), ?) > 0"); args.add(q);
+  String catIds = ids(cats.values(), q, c -> c.name, c -> c.id); if (!catIds.isEmpty()) parts.add("cat IN (" + catIds + ")");
+  String personIds = ids(people.values(), q, p -> p.name, p -> p.id); if (!personIds.isEmpty()) parts.add("person IN (" + personIds + ")");
+  StringBuilder kinds = new StringBuilder();
+  for (String k : ALL_KINDS) if (Kit.kindName(k).toLowerCase(Locale.ROOT).contains(q)) kinds.append(kinds.length() == 0 ? "" : ",").append("'").append(k).append("'");
+  if (kinds.length() > 0) parts.add("kind IN (" + kinds + ")");
+  if (amt >= 0) { parts.add("amount=?"); args.add("" + amt); }
+  f.and("(" + String.join(" OR ", parts) + ")", args.toArray(new String[0]));
+ }
+
+ private static <T> String ids(Collection<T> items, String q, java.util.function.Function<T, String> name, java.util.function.Function<T, Long> id) {
+  StringBuilder b = new StringBuilder();
+  for (T x : items) if (name.apply(x) != null && name.apply(x).toLowerCase(Locale.ROOT).contains(q)) b.append(b.length() == 0 ? "" : ",").append(id.apply(x));
+  return b.toString();
  }
  /** A plain amount typed in search, in minor units; -1 when the query is not a plain amount. */
  static long amountQuery(String q) {

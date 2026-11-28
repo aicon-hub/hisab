@@ -17,7 +17,7 @@ public class Stage4Test {
   Store db = fresh();
   java.util.Set<String> have = new java.util.HashSet<>();
   try (Cursor c = db.getReadableDatabase().rawQuery("SELECT name FROM sqlite_master WHERE type='index'", null)) { while (c.moveToNext()) have.add(c.getString(0)); }
-  for (String n : new String[]{"tx_day", "tx_account", "tx_cat", "tx_person", "tx_live_day", "attach_tx"}) assertTrue(n, have.contains(n));
+  for (String n : new String[]{"tx_day", "tx_account", "tx_cat", "tx_person", "tx_dest", "tx_live_day", "attach_tx"}) assertTrue(n, have.contains(n));
   Store.addIndexes(db.getWritableDatabase());
  }
 

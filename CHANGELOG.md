@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.43 (test build, scale)
+- Backup and restore stream and work at 100,000 and 200,000 entries (failed at about 70,000 before).
+- Entries, Home, Insights, round-up, widget and balances compute totals in the database. New index, database version 5.
+- Chat answers "what is your duty", "delete all food" and "why" from built-in help.
+
 ## 1.0.42 (test build, Stage 4 part 2)
 - Entry list opens one page of 150 rows at a time with "Show more entries". A month with 1,800 rows opened in about 5.5 s in the test; now about 1.3 s.
 - Screens that closed and reopened themselves (Year report, Trips, Wishlist, Filter, Statement, Attachments, Bank SMS setup, Income sources) now swap in place. No slide out and back, no extra Back step.

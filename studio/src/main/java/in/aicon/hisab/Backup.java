@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 /** Versioned, authenticated encrypted local backup. Password never persisted. */
 final class Backup {
  static final byte[] MAGIC = {'H','I','S','A','B','2',0,1};
- static final int LIMIT=12*1024*1024, ITERATIONS=210000;
+ static final int LIMIT=160*1024*1024, ITERATIONS=210000;
  static final String[] TABLES={"prefs","account","category","person","tx","budget","goal","recur"};
  static byte[] crypt(byte[] input,char[] password,boolean encrypt) throws Exception {
   byte[] salt=new byte[16],nonce=new byte[12],payload=input;
@@ -25,18 +25,103 @@ final class Backup {
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(encrypt?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,nonce));cipher.updateAAD(MAGIC);
   try {byte[] result=cipher.doFinal(payload);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}finally{Arrays.fill(key,(byte)0);}
  }
+ /** Writes every table as JSON one row at a time, so 200,000 entries do not build a huge object tree in memory. */
  static byte[] snapshot(Store db) throws Exception {
-  JSONObject root=new JSONObject().put("format",2);Db d=db.getReadableDatabase();d.beginTransaction();
-  try {for(String table:TABLES){JSONArray rows=new JSONArray();try(Cursor c=d.rawQuery("SELECT * FROM "+table,null)){while(c.moveToNext()){JSONObject row=new JSONObject();for(int i=0;i<c.getColumnCount();i++)row.put(c.getColumnName(i),c.getType(i)==Cursor.FIELD_TYPE_INTEGER?c.getLong(i):c.getString(i));rows.put(row);}}root.put(table,rows);}d.setTransactionSuccessful();}finally{d.endTransaction();}
-  byte[] data=root.toString().getBytes(StandardCharsets.UTF_8);if(data.length>LIMIT-100)throw new IOException("Backup too large");return data;
+  ByteArrayOutputStream bos = new ByteArrayOutputStream(1 << 20);
+  android.util.JsonWriter w = new android.util.JsonWriter(new OutputStreamWriter(bos, StandardCharsets.UTF_8));
+  Db d = db.getReadableDatabase(); d.beginTransaction();
+  try {
+   w.beginObject(); w.name("format").value(2);
+   for (String table : TABLES) writeTable(d, w, table);
+   w.endObject(); w.close();
+  } finally { d.endTransaction(); }
+  if (bos.size() > LIMIT - 100) throw new IOException("Backup too large");
+  return bos.toByteArray();
  }
- static void restore(Store db,byte[] data) throws Exception {
-  if(data.length>LIMIT)throw new IOException("Backup too large");JSONObject root=new JSONObject(new String(data,StandardCharsets.UTF_8));if(root.getInt("format")!=2)throw new IOException("Unsupported backup version");
-  Db d=db.getWritableDatabase();d.beginTransaction();
-  try {for(String table:TABLES){JSONArray rows=root.getJSONArray(table);if(rows.length()>50000)throw new IOException("Too many entries");Set<String> cols=new HashSet<>();try(Cursor c=d.rawQuery("SELECT * FROM "+table+" LIMIT 0",null)){Collections.addAll(cols,c.getColumnNames());}
-    d.delete(table,null,null);for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);if(row.length()!=cols.size())throw new IOException("Incomplete record");ContentValues v=new ContentValues();for(String col:cols){Object value=row.get(col);if(value instanceof Number)v.put(col,((Number)value).longValue());else if(value instanceof String && ((String)value).length()<3000000)v.put(col,(String)value);else throw new IOException("Invalid record");}d.insertOrThrow(table,null,v);}}
+
+ private static void writeTable(Db d, android.util.JsonWriter w, String table) throws IOException {
+  w.name(table).beginArray();
+  try (Cursor c = d.rawQuery("SELECT * FROM " + table, null)) {
+   while (c.moveToNext()) {
+    w.beginObject();
+    for (int i = 0; i < c.getColumnCount(); i++) {
+     if (c.getType(i) == Cursor.FIELD_TYPE_INTEGER) w.name(c.getColumnName(i)).value(c.getLong(i));
+     else if (c.getString(i) != null) w.name(c.getColumnName(i)).value(c.getString(i));
+    }
+    w.endObject();
+   }
+  }
+  w.endArray();
+ }
+
+ /** Replaces everything from a snapshot, reading it as a stream. Any problem rolls the whole change back. */
+ static void restore(Store db, byte[] data) throws Exception {
+  if (data.length > LIMIT) throw new IOException("Backup too large");
+  Db d = db.getWritableDatabase(); d.beginTransaction();
+  try {
+   readSnapshot(d, data);
+   checkRestored(db);
+   db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); d.setTransactionSuccessful();
+  } finally { d.endTransaction(); }
+ }
+
+ private static void readSnapshot(Db d, byte[] data) throws Exception {
+  android.util.JsonReader r = new android.util.JsonReader(new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8));
+  Set<String> seen = new HashSet<>(); int format = -1;
+  r.beginObject();
+  while (r.hasNext()) {
+   String name = r.nextName();
+   if (name.equals("format")) format = r.nextInt();
+   else if (Arrays.asList(TABLES).contains(name)) { readTable(d, r, name); seen.add(name); }
+   else r.skipValue();
+  }
+  r.endObject();
+  if (format != 2) throw new IOException("Unsupported backup version");
+  if (seen.size() != TABLES.length) throw new IOException("Incomplete backup");
+ }
+
+ static final int MAX_ROWS = 600000;
+
+ private static void readTable(Db d, android.util.JsonReader r, String table) throws Exception {
+  Set<String> cols = new HashSet<>();
+  try (Cursor c = d.rawQuery("SELECT * FROM " + table + " LIMIT 0", null)) { Collections.addAll(cols, c.getColumnNames()); }
+  d.delete(table, null, null);
+  int rows = 0; r.beginArray();
+  while (r.hasNext()) {
+   if (++rows > MAX_ROWS) throw new IOException("Too many entries");
+   ContentValues v = readRow(r, cols);
+   d.insertOrThrow(table, null, v);
+  }
+  r.endArray();
+ }
+
+ private static ContentValues readRow(android.util.JsonReader r, Set<String> cols) throws Exception {
+  ContentValues v = new ContentValues(); int count = 0;
+  r.beginObject();
+  while (r.hasNext()) {
+   String col = r.nextName(); count++;
+   if (!cols.contains(col)) throw new IOException("Invalid record");
+   android.util.JsonToken t = r.peek();
+   if (t == android.util.JsonToken.NUMBER) v.put(col, readNumber(r));
+   else if (t == android.util.JsonToken.STRING) { String s = r.nextString(); if (s.length() >= 3000000) throw new IOException("Invalid record"); v.put(col, s); }
+   else throw new IOException("Invalid record");
+  }
+  r.endObject();
+  if (count != cols.size()) throw new IOException("Incomplete record");
+  return v;
+ }
+
+ private static long readNumber(android.util.JsonReader r) throws IOException {
+  try { return r.nextLong(); } catch (NumberFormatException e) { return (long) r.nextDouble(); }
+ }
+
+ /** Checks the restored data with queries, so it does not load every entry into memory. */
+ private static void checkRestored(Store db) throws Exception {
+  Db d = db.getWritableDatabase();
+  try (Cursor c = d.rawQuery("SELECT day FROM tx WHERE deleted=0", null)) { while (c.moveToNext()) java.time.LocalDate.parse(c.getString(0)); }
+  String bad = "SELECT COUNT(*) FROM tx WHERE deleted=0 AND (kind NOT IN ('expense','income','transfer','lent','borrowed','repay_in','repay_out') OR amount<=0 OR amount>999999999999 OR account NOT IN (SELECT id FROM account) OR (kind='transfer' AND (dest NOT IN (SELECT id FROM account) OR dest=account)))";
+  try (Cursor c = d.rawQuery(bad, null)) { if (c.moveToFirst() && c.getLong(0) > 0) throw new IOException("Invalid entry"); }
    // Validate dates, kinds, amounts and references before committing any replacement.
-   for(Store.Tx t:db.txs("", "~")){java.time.LocalDate.parse(t.day);if(!Arrays.asList("expense","income","transfer","lent","borrowed","repay_in","repay_out").contains(t.kind)||t.amount<=0||t.amount>999999999999L||db.account(t.account)==null|| (t.kind.equals("transfer")&&(db.account(t.dest)==null||t.dest==t.account)))throw new IOException("Invalid entry");}
    for(Store.Rec r:db.recurring()){java.time.LocalDate.parse(r.next);if(db.account(r.account)==null||r.amount<=0)throw new IOException("Invalid repeat");}
    if(db.accounts().isEmpty())throw new IOException("No accounts in backup");
    for(Store.Cat c:db.categories(null))if(!Arrays.asList("income","expense").contains(c.kind)||c.name.length()>250||!Icons.P.containsKey(c.icon))throw new IOException("Invalid category");
@@ -46,8 +131,6 @@ final class Backup {
    String[][] enums={{"appearance","System","System,Light,Dark"},{"font","Inter","Inter,System,Lora,Poppins"},{"currency","INR",String.join(",",Fmt.CURRENCIES)},{"grouping","Indian","Indian,International,None"},{"accent","Lime",String.join(",",Ui.ACCENT_NAMES)}};
    for(String[] en:enums)if(!Arrays.asList(en[2].split(",")).contains(db.pref(en[0],en[1])))throw new IOException("Invalid setting");
    int minute=Integer.parseInt(db.pref("remindAt","1230"));if(minute<0||minute>1439)throw new IOException("Invalid reminder");Long.parseLong(db.pref("lastAcc","0"));
-   db.setPref("lastBackupAt","0");db.setPref("smsEnabled","0");db.setPref("remind","0");d.setTransactionSuccessful();
-  }finally{d.endTransaction();}
  }
  static byte[] read(InputStream in) throws Exception {if(in==null)throw new IOException("File unavailable");try(InputStream src=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=src.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("File too large");out.write(buf,0,n);}return out.toByteArray();}}
  static void password(MainActivity a,boolean exporting){

@@ -15,10 +15,25 @@ final class FixedFacts {
   boolean mine = has(q, "hisab", "this app", "the app", "you ");
   if (mine && has(q, "creator", "creater", "who made", "who created", "who built", "who developed", "developer", "who owns", "owner", "author", "made by", "built by", "company", "behind")) return creator();
   if (has(q, "licence", "license", "open source", "opensource", "gpl", "is hisab free", "is it free", "source code")) return licence();
+  if (has(q, "your duty", "your role", "your job", "your purpose", "why are you here")) return capabilities(a);
+  if (has(q, "delete", "remove", "erase", "wipe", "clear") && has(q, " all ", "every ", "everything") && !has(q, "last", "latest", "previous", "recent")) return bulkDelete();
+  if (q.matches("why( not| cant you| can t you| is that| so)?")) return why();
   if (has(q, "your capabilit", "what can you do", "what do you do", "what can hisab do", "what all can you", "capabilities", "your features", "what are your features", "how can you help", "what can i ask", "what can i do here")) return capabilities(a);
   if (has(q, "who are you", "what are you", "tell me about yourself", "introduce yourself", "what is hisab", "about hisab")) return about(a);
   if (has(q, "where is my data", "where are my entries", "is my data safe", "do you upload", "send my data", "my data private", "privacy")) return privacy(a);
   return null;
+ }
+
+ static String bulkDelete() {
+  return L.isMl()
+   ? "ഒരുപാട് എൻട്രികൾ ഒരുമിച്ച് ചാറ്റിൽ നിന്ന് ഇല്ലാതാക്കാൻ എനിക്ക് ഇപ്പോൾ കഴിയില്ല. അവസാന എൻട്രി മാത്രം \"delete last entry\" എന്ന് പറഞ്ഞാൽ Confirm കാർഡോടെ ഇല്ലാതാക്കാം. ബാക്കിയുള്ളവ Entries ടാബിൽ നിന്ന് ഇല്ലാതാക്കാം. ഒന്നും മാറ്റിയിട്ടില്ല."
+   : "I cannot delete many entries at once from chat yet. I can delete your last entry: say \"delete last entry\" and a Confirm card shows first. For the others, open the Entries tab and delete them there. Nothing was changed.";
+ }
+
+ static String why() {
+  return L.isMl()
+   ? "ചാറ്റിന് ഇപ്പോൾ എൻട്രി ചേർക്കാനും അവസാന എൻട്രിയുടെ തുക മാറ്റാനും അവസാന എൻട്രി ഇല്ലാതാക്കാനും മാത്രമേ കഴിയൂ. ഒരുപാട് എൻട്രികൾ ഒരുമിച്ച് മാറ്റാനോ ക്രമീകരണങ്ങൾ മാറ്റാനോ കഴിയില്ല. ഇത് ആപ്പിന്റെ പരിധിയാണ്, നിങ്ങളുടെ ചോദ്യത്തിലെ പിഴവല്ല. പൂർണ്ണ പട്ടികയ്ക്ക് \"what can you do\" എന്ന് ചോദിക്കൂ."
+   : "Chat can only add an entry, change the amount of the last entry and delete the last entry for now. It cannot change many entries at once or change settings. This is a limit of the app, not a mistake in your request. Ask \"what can you do\" for the full list.";
  }
 
  static String creator() {

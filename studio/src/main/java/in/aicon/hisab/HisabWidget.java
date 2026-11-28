@@ -13,13 +13,13 @@ public class HisabWidget extends AppWidgetProvider {
 
  static long todaySpend(Store db) {
   String today = java.time.LocalDate.now().toString(); long sum = 0;
-  for (Store.Tx t : db.txs(today, today)) if (t.kind.equals("expense")) sum += t.amount;
+  sum += db.expenseSum(today, today);
   return sum;
  }
 
  static long totalExpense(Store db) {
   long sum = 0;
-  for (Store.Tx t : db.txs("0000-01-01", "9999-12-31")) if (t.kind.equals("expense")) sum += t.amount;
+  sum += db.expenseSum("0000-01-01", "9999-12-31");
   return sum;
  }
 

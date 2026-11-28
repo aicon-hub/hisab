@@ -51,7 +51,7 @@ final class InsightsPage {
    c.addView(seg, Ui.lpm(-1, -2, 0, 0, 0, 12)); }
   final String pFrom = pieAll ? "0000-01-01" : pieYear ? ym.getYear() + "-01-01" : Fmt.from(ym), pTo = pieAll ? "9999-12-31" : pieYear ? ym.getYear() + "-12-31" : Fmt.to(ym);
   Map<Long, Long> pieCat = byCat; long pieOut = out;
-  if (pieAll || pieYear) { pieCat = new HashMap<>(); pieOut = 0; for (Store.Tx t : db.txs(pFrom, pTo)) if (t.kind.equals("expense")) { pieOut += t.amount; pieCat.merge(t.cat, t.amount, Long::sum); } }
+  if (pieAll || pieYear) { pieCat = db.expenseByCat(pFrom, pTo); pieOut = 0; for (long v : pieCat.values()) pieOut += v; }
   List<Map.Entry<Long, Long>> es = new ArrayList<>(pieCat.entrySet()); es.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
   LinearLayout cc = Ui.card(a);
   if (es.isEmpty()) cc.addView(Kit.empty(a, "chart", "No spending", "Nothing noted in this month.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null)));
@@ -76,7 +76,7 @@ final class InsightsPage {
   tc.addView(new Charts.Pairs(a, mi, mo, ml), Ui.lpm(-1, Ui.dp(170), 0, 12, 0, 0)); c.addView(tc);
 
   // compare with last month
-  Map<Long, Long> prev = new HashMap<>(); YearMonth pm = ym.minusMonths(1); for (Store.Tx t : db.txs(Fmt.from(pm), Fmt.to(pm))) if (t.kind.equals("expense")) prev.merge(t.cat, t.amount, Long::sum);
+  YearMonth pm = ym.minusMonths(1); Map<Long, Long> prev = db.expenseByCat(Fmt.from(pm), Fmt.to(pm));
   List<long[]> diffs = new ArrayList<>(); for (long k : byCat.keySet()) { long d = byCat.get(k) - prev.getOrDefault(k, 0L); if (Math.abs(d) >= 10000) diffs.add(new long[]{k, d}); } diffs.sort((x, y) -> Long.compare(Math.abs(y[1]), Math.abs(x[1])));
   if (!diffs.isEmpty()) { c.addView(Kit.sectionHead(a, "Versus " + Fmt.month(pm).split(" ")[0], null, null)); LinearLayout dc = Ui.card(a);
    for (int i = 0; i < Math.min(4, diffs.size()); i++) { Store.Cat ct = cats.get(diffs.get(i)[0]); long d = diffs.get(i)[1]; if (i > 0) dc.addView(Ui.divider(a)); LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(11), 0, Ui.dp(11)); row.addView(Ui.icon(a, d > 0 ? "up" : "download", 20, d > 0 ? Ui.neg : Ui.pos), Ui.lpm(Ui.dp(20), Ui.dp(20), 0, 0, 12, 0)); row.addView(Ui.text(a, ct == null ? "Other" : ct.name, 15, Ui.ink, true), Ui.weight(1)); long pv = prev.getOrDefault(diffs.get(i)[0], 0L); String pct = pv > 0 ? "  " + Math.round(100.0 * d / pv) + "%" : ""; row.addView(Ui.text(a, (d > 0 ? "+" : "-") + Fmt.money(Math.abs(d)) + pct, 14, d > 0 ? Ui.neg : Ui.pos, true)); dc.addView(row); }

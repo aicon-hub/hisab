@@ -51,7 +51,7 @@ final class HomePage {
 
   long dailyLimit = 0; try { dailyLimit = Long.parseLong(db.pref("dailyLimit", "0")); } catch (Exception e) {}
   if (dailyLimit > 0 && HomeCustom.on(db, "leftToday")) {
-   long todaySpent = 0; for (Store.Tx t : db.txs(today.toString(), today.toString())) if (t.kind.equals("expense")) todaySpent += t.amount;
+   long todaySpent = db.expenseSum(today.toString(), today.toString());
    long leftToday = dailyLimit - todaySpent;
    LinearLayout dl = Ui.card(a); dl.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(16));
    LinearLayout dlr = Ui.row(a); dlr.addView(Ui.text(a, "Left today", 13, Ui.muted, true), Ui.weight(1));
@@ -189,8 +189,8 @@ final class HomePage {
   YearMonth last = ym.minusMonths(1);
   int days = Math.min(today.getDayOfMonth(), last.lengthOfMonth());
   long thisMtd = 0, lastSame = 0;
-  for (Store.Tx t : db.txs(Fmt.from(ym), today.toString())) if (t.kind.equals("expense")) thisMtd += t.amount;
-  for (Store.Tx t : db.txs(Fmt.from(last), last.atDay(days).toString())) if (t.kind.equals("expense")) lastSame += t.amount;
+  thisMtd += db.expenseSum(Fmt.from(ym), today.toString());
+  lastSame += db.expenseSum(Fmt.from(last), last.atDay(days).toString());
   if (thisMtd == 0 && lastSame == 0) return null;
   LinearLayout card = Ui.card(a); card.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
   long diff = thisMtd - lastSame;
