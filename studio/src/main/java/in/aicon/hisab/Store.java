@@ -19,7 +19,7 @@ final class Store extends Sql {
  static final String[] KINDS = {"expense", "income", "transfer", "lent", "borrowed"};
  final Context ctx;
 
- Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 3); ctx = c.getApplicationContext(); }
+ Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 4); ctx = c.getApplicationContext(); }
 
  @Override void onCreate(Db d) {
   d.execSQL("CREATE TABLE prefs(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
@@ -32,10 +32,21 @@ final class Store extends Sql {
   d.execSQL("CREATE TABLE goal(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target INTEGER NOT NULL, saved INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT 'target')");
   d.execSQL("CREATE TABLE recur(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, account INTEGER NOT NULL, cat INTEGER NOT NULL, period TEXT NOT NULL, next TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
   d.execSQL("CREATE TABLE attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
+  addIndexes(d);
  }
+ /** Indexes for the screens that filter by account, category, person or the trash flag, and for photo lookup. Safe to run again. */
+ static void addIndexes(Db d) {
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_account ON tx(account)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_cat ON tx(cat)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_person ON tx(person)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_live_day ON tx(deleted, day)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS attach_tx ON attach(tx)");
+ }
+
  @Override void onUpgrade(Db d, int a, int b) {
   if (a < 2) d.execSQL("CREATE TABLE IF NOT EXISTS attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
   if (a < 3) { d.execSQL("ALTER TABLE tx ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0"); d.execSQL("ALTER TABLE tx ADD COLUMN tags TEXT NOT NULL DEFAULT ''"); }
+  addIndexes(d);
  }
 
  String pref(String k, String def) { try (Cursor c = getReadableDatabase().rawQuery("SELECT v FROM prefs WHERE k=?", new String[]{k})) { return c.moveToFirst() ? c.getString(0) : def; } }

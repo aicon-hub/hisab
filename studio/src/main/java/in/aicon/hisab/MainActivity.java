@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); CrashLog.install(this);
-  db = new Store(this); db.seedBasics(); sealPhotosInBackground(); Ui.haptics = db.flag("haptics", true); Ui.initVib(this);
+  db = new Store(this); db.seedBasics(); sealPhotosInBackground(); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
   else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);

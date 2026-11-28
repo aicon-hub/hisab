@@ -216,7 +216,12 @@ final class Ui {
    v.animate().alpha(1).translationY(0).setStartDelay(i * 28L).setDuration(300).setInterpolator(new DecelerateInterpolator(1.6f)).start();
   }
  }
+ /** Set from Settings "Reduce motion". Starts on for low-memory phones when the person never chose. */
+ static boolean reduce = false;
+ static boolean lowRam(Context c) { try { return ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).isLowRamDevice(); } catch (Exception e) { return false; } }
+ static boolean reduceFrom(Store db, boolean lowRam) { String v = db.pref("reduceMotion", ""); return v.isEmpty() ? lowRam : v.equals("1"); }
  static boolean motion(View v) {
+  if (reduce) return false;
   try { return ValueAnimator.areAnimatorsEnabled(); } catch (Throwable t) { return true; }
  }
 }

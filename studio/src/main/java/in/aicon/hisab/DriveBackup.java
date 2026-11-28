@@ -173,6 +173,7 @@ final class DriveBackup {
     String id = findFile(token);
     upload(token, id, zip);
     db.setPref("driveBackupAt", "" + System.currentTimeMillis());
+    DrivePolicy.recordUpload(db, System.currentTimeMillis());
     db.setPref("driveBackupErr", "0");
     a.runOnUiThread(() -> { if (!silent) { a.toast("Backup saved to your Google Drive", null); a.refresh(); } });
    } catch (com.google.android.gms.auth.UserRecoverableAuthException e) {
@@ -185,10 +186,19 @@ final class DriveBackup {
   }, "hisab-drive-backup").start();
  }
 
+ /** True when an automatic upload may run now. A change blocked by the daily cap or the Wi-Fi rule is kept as "deferred" and goes up on the next start or stop. */
+ static boolean allowedAuto(Store db) {
+  String d = DrivePolicy.now(db);
+  if (d.equals(DrivePolicy.GO) || d.equals(DrivePolicy.WAIT)) { db.setPref("driveDeferred", "0"); return true; }
+  db.setPref("driveDeferred", "1"); return false;
+ }
+
  static void auto(MainActivity a) {
   Store db = a.db;
   if (!enabled(db) || !playReady(a)) return;
-  if (System.currentTimeMillis() - lastBackupAt(db) < AUTO_EVERY) return;
+  boolean deferred = db.flag("driveDeferred", false);
+  if (!deferred && System.currentTimeMillis() - lastBackupAt(db) < AUTO_EVERY) return;
+  if (!allowedAuto(db)) return;
   backupNow(a, true);
  }
 
@@ -201,6 +211,7 @@ final class DriveBackup {
     String id = findFile(token);
     upload(token, id, zip);
     db.setPref("driveBackupAt", "" + System.currentTimeMillis());
+    DrivePolicy.recordUpload(db, System.currentTimeMillis());
     db.setPref("driveBackupErr", "0");
    } catch (Exception e) { db.setPref("driveBackupErr", "" + System.currentTimeMillis()); notifyFailure(c); }
   }, "hisab-drive-backup").start();
@@ -215,8 +226,8 @@ final class DriveBackup {
   if (!enabled(db) || !playReady(db.ctx)) return;
   if (changeHandler == null) changeHandler = new android.os.Handler(android.os.Looper.getMainLooper());
   if (pendingChange != null) changeHandler.removeCallbacks(pendingChange);
-  long wait = Math.max(4000, 60_000 - (System.currentTimeMillis() - lastChangeBackup));
-  pendingChange = () -> { lastChangeBackup = System.currentTimeMillis(); backupQuiet(db.ctx, db); };
+  long wait = DrivePolicy.waitMs(System.currentTimeMillis(), lastChangeBackup, DrivePolicy.gapMin(db));
+  pendingChange = () -> { if (!allowedAuto(db)) return; lastChangeBackup = System.currentTimeMillis(); backupQuiet(db.ctx, db); };
   changeHandler.postDelayed(pendingChange, wait);
  }
 
