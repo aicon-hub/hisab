@@ -13,8 +13,9 @@ android {
   minSdk 26
   targetSdk 35
   ndk { abiFilters 'arm64-v8a' }
-  versionCode 66
-  versionName '1.0.43-pro'
+  versionCode 67
+  versionName '1.0.44-pro'
+  testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
  }
  signingConfigs {
   release {
@@ -29,7 +30,7 @@ android {
    if (System.getenv('HISAB_R8') == '1') { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro' }
   }
  }
- testOptions { unitTests.includeAndroidResources = true; unitTests.all { systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"; maxHeapSize = "1100m"; forkEvery = 1 } }
+ testOptions { unitTests.includeAndroidResources = true; unitTests.all { systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"; maxHeapSize = project.findProperty("testHeap") ?: "1100m"; forkEvery = 1 } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
@@ -40,6 +41,8 @@ dependencies {
  implementation 'androidx.sqlite:sqlite:2.2.0'
  testImplementation 'junit:junit:4.13.2'
  testImplementation 'org.robolectric:robolectric:4.17'
+ androidTestImplementation 'androidx.test:runner:1.6.2'
+ androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
 
 // A release build without the signing key fails here, with the steps to fix it. Debug builds and tests are not affected.

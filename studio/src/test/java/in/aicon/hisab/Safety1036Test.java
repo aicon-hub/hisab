@@ -29,7 +29,7 @@ public class Safety1036Test {
   for (int i = 0; i < 4; i++) { assertFalse(Lock.verify(db, "0000")); assertEquals(0, Lock.lastWaitMs); }
   assertFalse(Lock.verify(db, "0000")); assertTrue(Lock.lastWaitMs >= 29000);
   assertFalse("right PIN is refused during the pause", Lock.verify(db, "4712")); assertTrue(Lock.lastWaitMs > 0);
-  db.setPref("pinLockUntil", "0"); assertTrue(Lock.verify(db, "4712")); assertEquals("0", db.pref("pinFails", "x"));
+  db.setPref("pinPause", ""); assertTrue(Lock.verify(db, "4712")); assertEquals("0", db.pref("pinFails", "x"));
   assertEquals(30000L, Lock.pauseFor(5)); assertEquals(60000L, Lock.pauseFor(6)); assertEquals(900000L, Lock.pauseFor(40));
  }
  @Test public void oldPinStillOpensAndIsUpgraded() {

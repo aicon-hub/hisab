@@ -79,7 +79,7 @@ final class DriveBackup {
  /** Password hint saved with the encrypted backup file. It is readable by anyone who can open the file, so it must never be the password. */
  static String hint(Store db) { return db.pref("driveHint", ""); }
  static boolean isEncrypted(byte[] b) {
-  return b != null && b.length > 8 && (java.util.Arrays.equals(DMAGIC, java.util.Arrays.copyOf(b, 8)) || java.util.Arrays.equals(DMAGIC2, java.util.Arrays.copyOf(b, 8)));
+  return b != null && b.length > 8 && (java.util.Arrays.equals(DMAGIC, java.util.Arrays.copyOf(b, 8)) || java.util.Arrays.equals(DMAGIC2, java.util.Arrays.copyOf(b, 8)) || java.util.Arrays.equals(DriveStream.DMAGIC3, java.util.Arrays.copyOf(b, 8)));
  }
  /** The hint stored in a backup file, or empty. */
  static String hintOf(byte[] b) {
@@ -201,10 +201,8 @@ final class DriveBackup {
   if (!silent) a.toast("Backing up to your Google Drive...", null);
   new Thread(() -> {
    try {
-    byte[] zip = payload(db);
-    String token = token(a, db);
-    String id = findFile(token);
-    upload(token, id, zip);
+    File zip = DriveStream.payloadFile(db);
+    try { String token = token(a, db); DriveStream.upload(token, findFile(token), zip); } finally { zip.delete(); }
     db.setPref("driveBackupAt", "" + System.currentTimeMillis());
     DrivePolicy.recordUpload(db, System.currentTimeMillis());
     db.setPref("driveBackupErr", "0");
@@ -239,10 +237,8 @@ final class DriveBackup {
  static void backupQuiet(Context c, Store db) {
   new Thread(() -> {
    try {
-    byte[] zip = payload(db);
-    String token = token(c, db);
-    String id = findFile(token);
-    upload(token, id, zip);
+    File zip = DriveStream.payloadFile(db);
+    try { String token = token(c, db); DriveStream.upload(token, findFile(token), zip); } finally { zip.delete(); }
     db.setPref("driveBackupAt", "" + System.currentTimeMillis());
     DrivePolicy.recordUpload(db, System.currentTimeMillis());
     db.setPref("driveBackupErr", "0");
@@ -269,50 +265,56 @@ final class DriveBackup {
   if (!enabled(db)) { a.toast("Turn on Google Drive backup first", null); return; }
   a.toast("Checking your Google Drive...", null);
   new Thread(() -> {
+   File file = null;
    try {
     String token = token(a, db);
     JSONObject meta = findFileMeta(token);
     if (meta == null) { a.runOnUiThread(() -> a.toast("No Hisab backup found in your Google Drive", null)); return; }
-    String id = meta.getString("id");
     final long modified = parseModified(meta.optString("modifiedTime", ""));
-    byte[] file = download(token, id);
-    if (isEncrypted(file)) { a.runOnUiThread(() -> withPassword(a, file, z -> restoreZip(a, z, modified))); return; }
-    restoreZip(a, file, modified); return;
-   } catch (Exception e) { a.runOnUiThread(() -> a.alert("Could not reach Google Drive. Check your connection")); }
+    file = DriveStream.download(a, token, meta.getString("id"));
+    final File got = file; int kind = DriveStream.kind(got);
+    if (kind == DriveStream.PLAIN) { restoreFrom(a, DriveStream.plain(got), modified, got); return; }
+    if (kind == DriveStream.OLD_ENCRYPTED) { byte[] old = readFile(got); a.runOnUiThread(() -> withPassword(a, old, z -> restoreFrom(a, DriveStream.inMemory(z), modified, got))); return; }
+    a.runOnUiThread(() -> withStreamPassword(a, got, src -> restoreFrom(a, src, modified, got)));
+   } catch (Exception e) { CrashLog.note(a, "DriveBackup.restoreNow", e); if (file != null) file.delete(); a.runOnUiThread(() -> a.alert("Could not reach Google Drive. Check your connection")); }
   }, "hisab-drive-restore").start();
  }
 
- static void restoreZip(MainActivity a, byte[] zip, long modified) {
-  Store db = a.db;
+ /** Reads the file once to show what it holds, then asks. Nothing changes until the user says Restore; a safety copy is taken first. */
+ static void restoreFrom(MainActivity a, DriveStream.ZipSource src, long modified, File cache) {
   new Thread(() -> {
    try {
-    Map<String, byte[]> entries = zipRead(zip);
-    byte[] snap = entries.get("snapshot.json");
-    if (snap == null) { a.runOnUiThread(() -> a.toast("That Drive file is not a Hisab backup", null)); return; }
+    DriveStream.Preview p = DriveStream.preview(src);
+    if (p == null) { cache.delete(); a.runOnUiThread(() -> a.toast("That Drive file is not a Hisab backup", null)); return; }
+    p.data.fileBytes = cache.length();
     String title = modified > 0 ? "Restore backup from " + when(modified) + "?" : "Replace local data?";
-    a.runOnUiThread(() -> Sheets.confirm(a, title, "Everything on this phone, including attached photos, will be replaced by this Google Drive backup. This cannot be undone.", "Restore", () -> {
-     try {
-      Backup.restore(db, snap);
-      File dir = a.getExternalFilesDir("attachments"); if (dir != null) dir.mkdirs();
-      if (dir != null) { File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete(); }
-      db.removeAttachAll();
-      String list = entries.containsKey("attachments.json") ? new String(entries.get("attachments.json"), StandardCharsets.UTF_8) : "[]";
-      JSONArray rows = new JSONArray(list);
-      for (int i = 0; i < rows.length() && dir != null; i++) {
-       JSONObject row = rows.getJSONObject(i);
-       String name = new File(row.getString("name")).getName();
-       byte[] bytes = entries.get("att/" + name);
-       if (bytes == null) continue;
-       File f = new File(dir, name);
-       PhotoVault.write(a, f, bytes);
-       db.addAttach(row.getLong("tx"), f.getAbsolutePath());
-      }
-      db.setPref("driveBackup", "1"); db.setPref("driveBackupErr", "0");
-      a.closeAll(); a.applyTheme(); a.build(); Reminders.schedule(a, db); a.toast("Backup restored", null);
-     } catch (Exception e) { a.alert("Invalid backup. Your data was not changed"); }
-    }));
-   } catch (Exception e) { a.runOnUiThread(() -> a.alert("Could not reach Google Drive. Check your connection")); }
+    String body = L.t("Everything on this phone will be replaced by this Google Drive backup. Entries, people and settings can be undone for 24 hours. Attached photos cannot.") + "\n\n" + describe(p);
+    a.runOnUiThread(() -> Sheets.confirm(a, title, body, "Restore", () -> Undo.run(a, "restore", () -> applyFrom(a, src, cache))));
+   } catch (Exception e) { CrashLog.note(a, "DriveBackup.preview", e); cache.delete(); a.runOnUiThread(() -> a.alert("Invalid backup. Your data was not changed")); }
+  }, "hisab-drive-preview").start();
+ }
+
+ static String describe(DriveStream.Preview p) { return BackupFlow.describe(p.data) + (p.photos > 0 ? "\n" + L.t("Photos") + ": " + p.photos : ""); }
+
+ private static void applyFrom(MainActivity a, DriveStream.ZipSource src, File cache) {
+  new Thread(() -> {
+   try {
+    DriveStream.apply(a, src);
+    a.runOnUiThread(() -> { a.closeAll(); a.applyTheme(); a.build(); Reminders.schedule(a, a.db); Undo.offer(a, "Backup restored"); });
+   } catch (Exception e) { CrashLog.note(a, "DriveBackup.apply", e); a.runOnUiThread(() -> a.alert("Invalid backup. Your data was not changed")); }
+   finally { cache.delete(); }
   }, "hisab-drive-restore").start();
+ }
+
+ /** Password for a file in the newer layout. The saved password is tried first; otherwise the user is asked. */
+ static void withStreamPassword(MainActivity a, File file, java.util.function.Consumer<DriveStream.ZipSource> done) {
+  String stored = password(a);
+  if (!stored.isEmpty()) { try { done.accept(DriveStream.encrypted(file, stored.toCharArray())); return; } catch (Exception ignored) { } }
+  int pwType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+  String hint = DriveStream.hint(file);
+  Sheets.form(a, hint.isEmpty() ? "Backup password" : "Backup password. Hint: " + hint, new String[]{"Password"}, new String[]{""}, new int[]{pwType}, "Restore", v -> {
+   new Thread(() -> { try { DriveStream.ZipSource s = DriveStream.encrypted(file, v[0].toCharArray()); a.runOnUiThread(() -> { setPassword(a.db, v[0]); done.accept(s); }); } catch (Exception e) { a.runOnUiThread(() -> a.alert("Wrong password. Nothing was changed")); } }, "hisab-drive-decrypt").start();
+  }, null);
  }
 
  /** Quiet backup failed: say so with a notification ("Instant updates"), which is a no-op when notifications are off. */
@@ -325,7 +327,7 @@ final class DriveBackup {
    android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, "backup_v1") : new android.app.Notification.Builder(c);
    b.setSmallIcon(R.drawable.notification_hisab).setContentTitle("Google backup failed").setContentText("Tap to open Hisab and retry from Settings.").setAutoCancel(true).setContentIntent(android.app.PendingIntent.getActivity(c, 42, open, android.app.PendingIntent.FLAG_IMMUTABLE));
    nm.notify(42, b.build());
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(c, "DriveBackup.notifyFailure", e); }
  }
 
  /** Drive's RFC3339 modifiedTime, with or without milliseconds. Returns 0 when absent or unparseable. */
@@ -461,9 +463,12 @@ static byte[] buildZip(Store db) throws Exception { return buildZip(db, true); }
   }
  }
 
+ /** The part of the multipart upload that comes before the file bytes. */
+ static byte[] multipartHead() { return ("--hisab_boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\":\"" + file() + "\",\"parents\":[\"appDataFolder\"],\"mimeType\":\"application/zip\"}\r\n--hisab_boundary\r\nContent-Type: application/zip\r\n\r\n").getBytes(StandardCharsets.UTF_8); }
+
  static byte[] createBody(byte[] data) throws IOException {
   ByteArrayOutputStream out = new ByteArrayOutputStream();
-  out.write(("--hisab_boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\":\"" + file() + "\",\"parents\":[\"appDataFolder\"],\"mimeType\":\"application/zip\"}\r\n--hisab_boundary\r\nContent-Type: application/zip\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+  out.write(multipartHead());
   out.write(data);
   out.write("\r\n--hisab_boundary--\r\n".getBytes(StandardCharsets.UTF_8));
   return out.toByteArray();

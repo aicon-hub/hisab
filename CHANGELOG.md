@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.44 (test build, safety)
+- The database opens on a worker thread behind a splash. The plain-to-encrypted migration keeps the old file until the new one is checked.
+- Backup and restore use a cache file and stream, no whole-file byte array. Restore shows entries, dates and size first.
+- Import, clear, sample load and restore save a safety copy for 24 hours, with an Undo in Settings.
+- PIN pause uses the phone's elapsed time. A clock change or reboot restarts it.
+- Release lint passes. 20 duplicate translations removed. Problems are logged to a local file. Chat screens no longer hold static views.
+- Malayalam corrections from the native review.
+
 ## 1.0.43 (test build, scale)
 - Backup and restore stream and work at 100,000 and 200,000 entries (failed at about 70,000 before).
 - Entries, Home, Insights, round-up, widget and balances compute totals in the database. New index, database version 5.

@@ -25,18 +25,102 @@ final class Backup {
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(encrypt?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,nonce));cipher.updateAAD(MAGIC);
   try {byte[] result=cipher.doFinal(payload);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}finally{Arrays.fill(key,(byte)0);}
  }
- /** Writes every table as JSON one row at a time, so 200,000 entries do not build a huge object tree in memory. */
- static byte[] snapshot(Store db) throws Exception {
-  ByteArrayOutputStream bos = new ByteArrayOutputStream(1 << 20);
-  android.util.JsonWriter w = new android.util.JsonWriter(new OutputStreamWriter(bos, StandardCharsets.UTF_8));
+ static final byte[] MAGIC3 = {'H','I','S','A','B','3',0,1};
+
+ /** Writes every table as JSON one row at a time into out. Stops with an error past the size limit. */
+ static void snapshotTo(Store db, OutputStream out) throws Exception {
+  OutputStream limited = new FilterOutputStream(out) {
+   long n;
+   @Override public void write(int b) throws IOException { if (++n > LIMIT - 100) throw new IOException("Backup too large"); out.write(b); }
+   @Override public void write(byte[] b, int off, int len) throws IOException { if ((n += len) > LIMIT - 100) throw new IOException("Backup too large"); out.write(b, off, len); }
+   @Override public void close() { }
+  };
+  android.util.JsonWriter w = new android.util.JsonWriter(new OutputStreamWriter(limited, StandardCharsets.UTF_8));
   Db d = db.getReadableDatabase(); d.beginTransaction();
   try {
    w.beginObject(); w.name("format").value(2);
    for (String table : TABLES) writeTable(d, w, table);
    w.endObject(); w.close();
   } finally { d.endTransaction(); }
-  if (bos.size() > LIMIT - 100) throw new IOException("Backup too large");
+ }
+
+ /** The snapshot as bytes. Only for small data and tests; the app itself streams. */
+ static byte[] snapshot(Store db) throws Exception {
+  ByteArrayOutputStream bos = new ByteArrayOutputStream(1 << 20);
+  snapshotTo(db, bos);
   return bos.toByteArray();
+ }
+
+ /** Header (magic and salt), then the snapshot encrypted piece by piece. Memory use stays small at any size. */
+ static void exportEncrypted(Store db, char[] password, OutputStream out) throws Exception {
+  byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt);
+  byte[] header = new byte[24]; System.arraycopy(MAGIC3, 0, header, 0, 8); System.arraycopy(salt, 0, header, 8, 16);
+  out.write(header);
+  try (OutputStream enc = Chunks.encrypting(out, Chunks.key(password, salt), header)) { snapshotTo(db, enc); }
+ }
+
+ /** The plain snapshot inside an encrypted backup. The newer layout is decrypted as a stream; the older one (HISAB2) is read whole, as before. */
+ static InputStream openEncrypted(InputStream in, char[] password) throws Exception {
+  byte[] magic = new byte[8]; int got = 0;
+  while (got < 8) { int k = in.read(magic, got, 8 - got); if (k < 0) throw new IOException("Not a Hisab encrypted backup"); got += k; }
+  if (Arrays.equals(MAGIC3, magic)) {
+   byte[] header = new byte[24]; System.arraycopy(magic, 0, header, 0, 8);
+   for (int n = 8; n < 24; ) { int k = in.read(header, n, 24 - n); if (k < 0) throw new IOException("Damaged backup"); n += k; }
+   return Chunks.decrypting(in, Chunks.key(password, Arrays.copyOfRange(header, 8, 24)), header);
+  }
+  if (!Arrays.equals(MAGIC, magic)) throw new IOException("Not a Hisab encrypted backup");
+  ByteArrayOutputStream all = new ByteArrayOutputStream(); all.write(magic);
+  byte[] buf = new byte[8192]; int n;
+  while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > LIMIT) throw new IOException("Backup too large"); }
+  return new ByteArrayInputStream(crypt(all.toByteArray(), password, false));
+ }
+
+ /** What a backup holds, read without changing anything. Reading it to the end also proves the password and every piece are good. */
+ static final class Preview { long entries, people, accounts; String first = "", last = ""; long fileBytes; }
+
+ static Preview preview(InputStream plain) throws Exception {
+  Preview p = new Preview(); int format = -1; boolean sawTx = false;
+  android.util.JsonReader r = new android.util.JsonReader(new InputStreamReader(plain, StandardCharsets.UTF_8));
+  r.beginObject();
+  while (r.hasNext()) {
+   String name = r.nextName();
+   if (name.equals("format")) format = r.nextInt();
+   else if (name.equals("tx")) { previewTx(r, p); sawTx = true; }
+   else if (name.equals("person") || name.equals("account")) { long n = countRows(r); if (name.equals("person")) p.people = n; else p.accounts = n; }
+   else r.skipValue();
+  }
+  r.endObject();
+  if (format != 2 || !sawTx) throw new IOException("Unsupported backup version");
+  byte[] sink = new byte[8192]; while (plain.read(sink) >= 0) { }
+  return p;
+ }
+
+ private static long countRows(android.util.JsonReader r) throws IOException { long n = 0; r.beginArray(); while (r.hasNext()) { r.skipValue(); n++; } r.endArray(); return n; }
+
+ private static void previewTx(android.util.JsonReader r, Preview p) throws IOException {
+  r.beginArray();
+  while (r.hasNext()) {
+   String day = ""; long deleted = 0; r.beginObject();
+   while (r.hasNext()) {
+    String col = r.nextName();
+    if (col.equals("day") && r.peek() == android.util.JsonToken.STRING) day = r.nextString();
+    else if (col.equals("deleted") && r.peek() == android.util.JsonToken.NUMBER) deleted = r.nextLong();
+    else r.skipValue();
+   }
+   r.endObject();
+   if (deleted != 0) continue;
+   p.entries++;
+   if (!day.isEmpty() && (p.first.isEmpty() || day.compareTo(p.first) < 0)) p.first = day;
+   if (!day.isEmpty() && day.compareTo(p.last) > 0) p.last = day;
+  }
+  r.endArray();
+ }
+
+ /** Counts the bytes read from the file, so the preview can show its size. */
+ static final class CountIn extends FilterInputStream {
+  long n; CountIn(InputStream in) { super(in); }
+  @Override public int read() throws IOException { int b = super.read(); if (b >= 0) n++; return b; }
+  @Override public int read(byte[] b, int off, int len) throws IOException { int k = super.read(b, off, len); if (k > 0) n += k; return k; }
  }
 
  private static void writeTable(Db d, android.util.JsonWriter w, String table) throws IOException {
@@ -57,16 +141,22 @@ final class Backup {
  /** Replaces everything from a snapshot, reading it as a stream. Any problem rolls the whole change back. */
  static void restore(Store db, byte[] data) throws Exception {
   if (data.length > LIMIT) throw new IOException("Backup too large");
+  restore(db, new ByteArrayInputStream(data), true);
+ }
+
+ /** resetSwitches is true for a restore of someone's backup (SMS and reminders go off). An undo passes false, so settings come back exactly as they were. */
+ static void restore(Store db, InputStream in, boolean resetSwitches) throws Exception {
   Db d = db.getWritableDatabase(); d.beginTransaction();
   try {
-   readSnapshot(d, data);
+   readSnapshot(d, in);
    checkRestored(db);
-   db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); d.setTransactionSuccessful();
+   if (resetSwitches) { db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); }
+   d.setTransactionSuccessful();
   } finally { d.endTransaction(); }
  }
 
- private static void readSnapshot(Db d, byte[] data) throws Exception {
-  android.util.JsonReader r = new android.util.JsonReader(new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8));
+ private static void readSnapshot(Db d, InputStream in) throws Exception {
+  android.util.JsonReader r = new android.util.JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8));
   Set<String> seen = new HashSet<>(); int format = -1;
   r.beginObject();
   while (r.hasNext()) {
@@ -76,9 +166,11 @@ final class Backup {
    else r.skipValue();
   }
   r.endObject();
+  byte[] sink = new byte[8192]; while (in.read(sink) >= 0) { }
   if (format != 2) throw new IOException("Unsupported backup version");
   if (seen.size() != TABLES.length) throw new IOException("Incomplete backup");
  }
+
 
  static final int MAX_ROWS = 600000;
 
@@ -139,7 +231,7 @@ final class Backup {
   TextView go=Ui.button(a,exporting?"Choose where to save":"Choose backup file",true);c.addView(go,Ui.lpm(-1,-2,0,16,0,0));MainActivity.Layer[] layer=new MainActivity.Layer[1];
   Ui.tap(go,()->{String p=pass.getText().toString();if(p.length()<8||(exporting&&!p.equals(confirm.getText().toString()))){a.toast(exporting?"Use 8+ characters and matching passwords":"Enter the backup password",null);return;}char[] secret=p.toCharArray();pass.setText(L.t(""));confirm.setText(L.t(""));a.close(layer[0]);
    Intent i=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType(exporting?"application/octet-stream":"*/*").addCategory(Intent.CATEGORY_OPENABLE);if(exporting)i.putExtra(Intent.EXTRA_TITLE,"Hisab-"+java.time.LocalDate.now()+".hisab");
-   a.request(i,result->{if(result.getData()==null){Arrays.fill(secret,'\0');return;}a.toast(exporting?"Encrypting backup...":"Checking backup...",null);new Thread(()->{try{if(exporting){byte[] enc=crypt(snapshot(a.db),secret,true);try(OutputStream out=a.getContentResolver().openOutputStream(result.getData(),"wt")){if(out==null)throw new IOException();out.write(enc);}a.db.setPref("lastBackupAt",""+System.currentTimeMillis());a.runOnUiThread(()->a.toast("Encrypted backup saved",null));}else{byte[] plain=crypt(read(a.getContentResolver().openInputStream(result.getData())),secret,false);a.runOnUiThread(()->Sheets.confirm(a,"Replace local data?","Password and file verified. Your current entries, people and settings will be replaced. SMS and reminders will be turned off.","Restore",()->{try{restore(a.db,plain);Arrays.fill(plain,(byte)0);a.closeAll();a.applyTheme();a.build();Reminders.schedule(a,a.db);a.toast("Backup restored",null);}catch(Exception e){a.alert("Invalid backup. Your data was not changed");}}));}}catch(Exception e){a.runOnUiThread(()->a.alert(exporting?"Backup could not be saved":"Wrong password or damaged backup. Nothing changed"));}finally{Arrays.fill(secret,'\0');}},"hisab-backup").start();});
+   a.request(i,result->{if(result.getData()==null){Arrays.fill(secret,'\0');return;}BackupFlow.run(a,exporting,result.getData(),secret);});
   });layer[0]=Sheets.show(a,c);
  }
 }

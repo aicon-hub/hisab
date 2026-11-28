@@ -178,3 +178,22 @@ Months and weekdays are shortened in Malayalam: ജനു ഫെബ് മാർ
 ## Screen reader labels
 
 Spoken labels (button names, chart summaries, accent names) now pass through the same table, so they speak Malayalam when the language is Malayalam.
+
+## Added in 1.0.44 (my own translation, needs a native read)
+| English | Malayalam |
+|---|---|
+| Movie | സിനിമ |
+| Dinner out | പുറത്തുനിന്നുള്ള അത്താഴം |
+| Books | പുസ്തകങ്ങൾ |
+| Tea | ചായ |
+| Pharmacy | ഫാർമസി |
+| Petrol | പെട്രോൾ |
+| Metro card | മെട്രോ കാർഡ് |
+| Clothes | വസ്ത്രങ്ങൾ |
+| Lunch | ഉച്ചഭക്ഷണം |
+| N-day entry streak | N ദിവസമായി തുടർച്ചയായി എൻട്രി ചേർക്കുന്നു |
+| Sample data loaded | സാമ്പിൾ വിവരങ്ങൾ ചേർത്തു |
+| Undo last import, clear or restore, and the safety-copy, Undo, preview and Drive restore texts | see L3.java (new in 1.0.44) |
+
+Six duplicate colour names resolved (old then kept): Lilac ലൈലാക് to ലിലാക്; Mint മിന്റ് to പുതിന; Sand മണൽനിറം to മണൽ; Coral പവിഴനിറം to പവിഴം; Lavender ലാവൻഡർ to ലാവെൻഡർ; Butter ഇളംമഞ്ഞ to വെണ്ണ.
+Your 28 Nov corrections for the 1.0.40 strings are applied.

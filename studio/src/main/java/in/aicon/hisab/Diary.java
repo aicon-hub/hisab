@@ -82,7 +82,7 @@ final class Diary {
    android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, "monthly_v1") : new android.app.Notification.Builder(c);
    b.setSmallIcon(R.drawable.notification_hisab).setContentTitle(Fmt.month(prev) + " in review").setContentText(body).setStyle(new android.app.Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(android.app.PendingIntent.getActivity(c, 61, open, android.app.PendingIntent.FLAG_IMMUTABLE));
    nm.notify(61, b.build());
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(c, "Diary.monthlyCheck", e); }
   return true;
  }
 }

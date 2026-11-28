@@ -104,11 +104,13 @@ final class OcrImport {
   int rows = 0; for (LedgerPdf.Out o : ledgers) rows += o.rows;
   final int total = rows;
   Sheets.confirm(a, "Hisab export found", "This looks like a table exported from Hisab. " + total + " entries were read with their type, account, category and note. Rows already in your ledger are skipped, so importing twice adds nothing. Check the entries afterwards, because reading a PDF can misread a digit.", "Import " + total, () -> {
-   int added = 0, skipped = 0;
-   for (LedgerPdf.Out o : ledgers) { int[] r = CsvIo.importEntries(a.db, o.csv); added += r[0]; skipped += r[1]; }
-   a.refresh();
-   a.toast("Imported " + added + (skipped > 0 ? ", skipped " + skipped : ""), null);
-   if (then != null) then.run();
+   Undo.run(a, "import", () -> {
+    int added = 0, skipped = 0;
+    for (LedgerPdf.Out o : ledgers) { int[] r = CsvIo.importEntries(a.db, o.csv); added += r[0]; skipped += r[1]; }
+    a.refresh();
+    Undo.offer(a, "Imported " + added + (skipped > 0 ? ", skipped " + skipped : ""));
+    if (then != null) then.run();
+   });
   });
   if (total == 0 && then != null) then.run();
  }
@@ -142,7 +144,7 @@ final class OcrImport {
  static String displayName(MainActivity a, Uri u) {
   try (android.database.Cursor c = a.getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
    if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
-  } catch (Exception e) {}
+  } catch (Exception e) { CrashLog.note(a, "OcrImport.displayName", e); }
   return null;
  }
 

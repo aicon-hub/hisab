@@ -28,7 +28,7 @@ final class BudgetAlert {
    android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, "budget_v1") : new android.app.Notification.Builder(c);
    b.setSmallIcon(R.drawable.notification_hisab).setContentTitle("Over budget in " + name).setContentText(Fmt.money(used) + " spent against the " + Fmt.money(limit) + " " + Fmt.month(m) + " limit.").setAutoCancel(true).setContentIntent(android.app.PendingIntent.getActivity(c, 60, open, android.app.PendingIntent.FLAG_IMMUTABLE));
    nm.notify(60 + (int) (catId % 1000), b.build());
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(c, "BudgetAlert.notifyOver", e); }
   return true;
  }
 }

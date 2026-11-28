@@ -54,7 +54,7 @@ final class Store extends Sql {
  void setPref(String k, String v) { ContentValues cv = new ContentValues(); cv.put("k", k); cv.put("v", v); getWritableDatabase().insertWithOnConflict("prefs", null, cv, Db.CONFLICT_REPLACE); }
  boolean flag(String k, boolean def) { return pref(k, def ? "1" : "0").equals("1"); }
  /** Any stored data changed: ask DriveBackup to mirror it (no-op when backup is off). */
- private void changed() { try { DriveBackup.dataChanged(this); } catch (Exception ignored) {} try { HisabWidget.refresh(ctx); } catch (Exception ignored) {} }
+ private void changed() { try { DriveBackup.dataChanged(this); } catch (Exception e) { CrashLog.note(ctx, "Store.changed drive", e); } try { HisabWidget.refresh(ctx); } catch (Exception e) { CrashLog.note(ctx, "Store.changed widget", e); } }
 
  List<Acc> accounts() {
   List<Acc> l = new ArrayList<>();
@@ -262,7 +262,6 @@ final class Store extends Sql {
  }
  long saveRec(Rec r) { ContentValues v = new ContentValues(); v.put("title", r.title); v.put("kind", r.kind); v.put("amount", r.amount); v.put("account", r.account); v.put("cat", r.cat); v.put("period", r.period); v.put("next", r.next); v.put("active", r.active ? 1 : 0); long id; if (r.id > 0) { getWritableDatabase().update("recur", v, "id=?", new String[]{"" + r.id}); id = r.id; } else id = getWritableDatabase().insert("recur", null, v); changed(); return id; }
  void deleteRec(long id) { getWritableDatabase().delete("recur", "id=?", new String[]{"" + id}); changed(); }
- static String advance(String day, String period) { LocalDate d = LocalDate.parse(day); return (period.equals("weekly") ? d.plusWeeks(1) : period.equals("yearly") ? d.plusYears(1) : d.plusMonths(1)).toString(); }
  /** Next due date. Monthly and yearly repeats keep the original day of the month: 31 Jan goes to 28 Feb, then back to 31 Mar. */
  static String advance(String day, String period, int anchor) {
   LocalDate d = LocalDate.parse(day);

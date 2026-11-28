@@ -16,7 +16,7 @@ final class Trash {
     File[] fs = d.listFiles((dir, n) -> n.startsWith("att-" + id + "-"));
     if (fs != null) for (File f : fs) f.delete();
    }
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(a, "Trash.purge", e); }
  }
 
  static void open(MainActivity a) {

@@ -32,7 +32,7 @@ final class SharedLedger {
    }
    root.put("entries", list);
    return root.toString(1);
-  } catch (Exception ignored) {}
+  } catch (Exception e) { CrashLog.note(db.ctx, "SharedLedger.export", e); }
   return "{}";
  }
 
