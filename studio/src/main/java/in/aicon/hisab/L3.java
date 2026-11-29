@@ -249,6 +249,15 @@ final class L3 {
   L.add("This month", "ഈ മാസം");
   L.add("This year", "ഈ വർഷം");
   L.add("Heard", "കേട്ടത്");
+  L.add("entries in the Trash", "എൻട്രികൾ ട്രാഷിൽ ഉണ്ട്");
+  L.add("Show more", "കൂടുതൽ കാണിക്കുക");
+  L.add("Restore all", "എല്ലാം തിരികെ എടുക്കുക");
+  L.add("Empty the Trash", "ട്രാഷ് ഒഴിക്കുക");
+  L.add("Restore everything?", "എല്ലാം തിരികെ എടുക്കട്ടെ?");
+  L.add("Empty the Trash?", "ട്രാഷ് ഒഴിക്കട്ടെ?");
+  L.add("Restoring entries", "എൻട്രികൾ തിരികെ എടുക്കുന്നു");
+  L.add("Emptying the Trash", "ട്രാഷ് ഒഴിക്കുന്നു");
+  L.add("Removing entries...", "എൻട്രികൾ നീക്കുന്നു...");
   L.add("Now in", "ഇപ്പോൾ");
   L.add("Tap for", "മാറാൻ തൊടുക:");
   L.add("Name this profile in Settings, Profiles", "ഈ പ്രൊഫൈലിന് പേരിടുക: ക്രമീകരണം, പ്രൊഫൈലുകൾ");

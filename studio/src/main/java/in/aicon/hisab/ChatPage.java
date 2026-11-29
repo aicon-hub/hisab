@@ -223,7 +223,7 @@ final class ChatPage {
  private static void deleteMany(MainActivity a, java.util.List<Store.Tx> list) {
   final java.util.List<Store.Tx> ids = new java.util.ArrayList<>(list);
   Undo.runOff(a, "chat delete", "Deleting " + ids.size() + " entries", h -> {
-   int n = 0; for (Store.Tx x : ids) { a.db.trashTx(x.id); if (++n % 2000 == 0) h.set(n + " of " + ids.size() + " rows"); }
+   java.util.List<Long> keys = new java.util.ArrayList<>(); for (Store.Tx x : ids) keys.add(x.id); a.db.trashMany(keys, n -> { if (n % 2000 == 0) h.set(n + " of " + ids.size() + " rows"); });
    final String msg = "Deleted " + ids.size() + ". Undo here, or restore from the Trash.";
    a.runOnUiThread(() -> { LOG.add(new String[]{"hisab", L.isMl() ? "ശരി, ചെയ്തു. " + ids.size() + " എൻട്രികൾ ഇല്ലാതാക്കി." : "Deleted " + ids.size() + " entries. They are in the Trash for 30 days, and you can Undo for 24 hours.", ""}); save(a); refresh(a); });
    return msg;
