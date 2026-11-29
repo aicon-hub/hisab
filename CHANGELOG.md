@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.47 (test build)
+- Voice: the mic asks for permission and starts on the same tap. The manifest now declares the speech service query so Android 11+ shows the recogniser to Hisab. A failure shows a reason and an error number.
+- Malayalam amounts: more spellings of forty, twenty and joined numbers (ഇരുപത്തിയഞ്ച്), endings in ു, and രൂ, രൂപ, ഉറുപ്പിക. When no amount is found the message shows what was heard.
+- Pie colours: Settings > Pie colours lets you pick each slice from 12 medium tones, with Reset.
+- Three small widgets: Add (1x1), Today (2x1), Month (2x1).
+- The profile chip says which profile is open and which one a tap opens, and asks you to name an unnamed profile.
+
 ## 1.0.46 (test build)
 - Amounts said in words now work in quick add and voice: Malayalam (ഇരുപത്, നൂറ്റിയമ്പത്, രണ്ടായിരം), Manglish (irupathu, nooru anpathu) and English (fifty, one lakh). "ബിരിയാണി 40" with Malayalam or Latin digits still works.
 - Food words: Malayalam text with invisible joiner characters or the old chillu spelling is matched. Re-check Others also finds categories named like "Food & drinks" and "Others".

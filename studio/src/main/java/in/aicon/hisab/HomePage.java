@@ -41,7 +41,7 @@ final class HomePage {
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a), nxt = Profiles.step(a, 1);
-   TextView chip = Ui.text(a, "\u21C4  " + Profiles.name(a, act) + "  \u00B7  tap to switch to " + Profiles.name(a, nxt), 12.5f, Ui.muted, true);
+   TextView chip = Ui.text(a, profileChipText(a, act, nxt), 12.5f, Ui.muted, true);
    chip.setContentDescription(L.t("Switch profile")); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
    Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
@@ -237,6 +237,13 @@ final class HomePage {
   return row;
  }
 
+ /** Says which profile is open now and which one a tap opens. An unnamed profile gets a hint to name it. */
+ static String profileChipText(MainActivity a, int act, int nxt) {
+  String now = Profiles.name(a, act), next = Profiles.name(a, nxt);
+  String line = "\u21C4  " + L.t("Now in") + " " + now + "  \u00B7  " + L.t("Tap for") + " " + next;
+  return now.equals(Profiles.defaultName(act)) && act > 1 ? line + "\n" + L.t("Name this profile in Settings, Profiles") : line;
+ }
+
  static View quickAdd(MainActivity a) {
   LinearLayout r = Ui.row(a); r.setBackground(Ui.outline(Ui.surface, Ui.line, 28, 1)); r.setPadding(Ui.dp(18), Ui.dp(4), Ui.dp(6), Ui.dp(4));
   EditText e = new EditText(a); e.setHint(L.t("Type it: tea 40")); e.setHintTextColor(Ui.withAlpha(Ui.ink, 0xA6)); e.setTextColor(Ui.ink); e.setTextSize(15); e.setTypeface(Ui.body); e.setBackground(null); e.setSingleLine(true); e.setImeOptions(EditorInfo.IME_ACTION_DONE); e.setInputType(InputType.TYPE_CLASS_TEXT); e.setTag("quickEntry");
@@ -245,8 +252,8 @@ final class HomePage {
   MicButton mic = new MicButton(a); r.addView(mic, Ui.lp(Ui.dp(50), Ui.dp(50)));
   FrameLayout go = Ui.badge(a, "check", 42, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); r.addView(go, Ui.lp(Ui.dp(42), Ui.dp(42))); go.setContentDescription(L.t("Add typed entry"));
   final boolean[] viaVoice = {false};
-  Ui.tap(mic, () -> { if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 6); return; } mic.setListening(true); Voice.listen(a, v -> { viaVoice[0] = true; e.setText(v); e.setSelection(v.length()); }, on -> a.runOnUiThread(() -> mic.setListening(on))); });
-  Runnable submit = () -> { String s = e.getText().toString().trim(); if (s.isEmpty()) return; Store.Tx t = parse(a.db, s); if (t == null) { a.toast("Include an amount, like tea 40", null); return; } long id = a.db.save(t); if(id<0){a.toast("Entry could not be saved",null);return;} e.setText(L.t("")); View focus=a.getCurrentFocus();if(focus!=null)((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0); a.refresh(); if (viaVoice[0]) { viaVoice[0] = false; Speech.heard(a, t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); } else Speech.saved(a, "Added", t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); a.toast("Added " + Fmt.money(t.amount) + (a.db.categoryMap().get(t.cat) != null ? " · " + a.db.categoryMap().get(t.cat).name : ""), () -> { a.db.deleteTx(id); a.refresh(); }); };
+  Ui.tap(mic, () -> { mic.setListening(true); Voice.tap(a, v -> { viaVoice[0] = true; e.setText(v); e.setSelection(v.length()); }, on -> a.runOnUiThread(() -> mic.setListening(on))); });
+  Runnable submit = () -> { String s = e.getText().toString().trim(); if (s.isEmpty()) return; Store.Tx t = parse(a.db, s); if (t == null) { a.toast(L.t("Include an amount, like tea 40") + " (" + L.t("Heard") + ": " + s + ")", null); return; } long id = a.db.save(t); if(id<0){a.toast("Entry could not be saved",null);return;} e.setText(L.t("")); View focus=a.getCurrentFocus();if(focus!=null)((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0); a.refresh(); if (viaVoice[0]) { viaVoice[0] = false; Speech.heard(a, t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); } else Speech.saved(a, "Added", t.amount, a.db.categoryMap().get(t.cat) != null ? a.db.categoryMap().get(t.cat).name : null); a.toast("Added " + Fmt.money(t.amount) + (a.db.categoryMap().get(t.cat) != null ? " · " + a.db.categoryMap().get(t.cat).name : ""), () -> { a.db.deleteTx(id); a.refresh(); }); };
   Ui.tap(go, submit); e.setOnEditorActionListener((v, id, ev) -> { if(id==EditorInfo.IME_ACTION_DONE || (ev!=null && ev.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER && ev.getAction()==android.view.KeyEvent.ACTION_DOWN)){submit.run();return true;}return false; });
   return r;
  }

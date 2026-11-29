@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/widgetRoot"
+ android:layout_width="match_parent"
+ android:layout_height="match_parent"
+ android:background="@drawable/widget_bg"
+ android:padding="8dp">
+ <TextView
+  android:id="@+id/widgetPlus"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:gravity="center"
+  android:background="@drawable/widget_plus"
+  android:text="+"
+  android:textSize="30sp"
+  android:textColor="#FF14151A"
+  android:textStyle="bold"
+  android:contentDescription="Add expense"/>
+</FrameLayout>

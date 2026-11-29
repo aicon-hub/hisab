@@ -54,6 +54,7 @@ public class HisabWidget extends AppWidgetProvider {
    AppWidgetManager mgr = AppWidgetManager.getInstance(c);
    int[] ids = mgr.getAppWidgetIds(new ComponentName(c, HisabWidget.class));
    if (ids.length > 0) new HisabWidget().onUpdate(c, mgr, ids);
+   SmallWidgets.refresh(c);
   } catch (Exception e) { CrashLog.note(c, "HisabWidget.refresh", e); }
  }
 }

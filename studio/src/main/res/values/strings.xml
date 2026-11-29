@@ -4,5 +4,8 @@
  <string name="shortcut_expense_long">Add an expense</string>
  <string name="shortcut_income_short">Add income</string>
  <string name="shortcut_income_long">Add income</string>
+ <string name="widget_add_desc">One tap to add an expense</string>
+ <string name="widget_today_desc">Spending today</string>
+ <string name="widget_month_desc">Spending this month</string>
  <string name="widget_desc">Today spend, total expense, and quick add</string>
 </resources>
