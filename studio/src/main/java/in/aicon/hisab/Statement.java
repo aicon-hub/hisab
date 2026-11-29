@@ -216,7 +216,7 @@ final class Statement {
  private static void share(MainActivity a, Data d, String subject, Opts o) {
   try {
    File f = pdf(a, d, o);
-   Uri u = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.studio2.fileprovider", f);
+   Uri u = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.pro.fileprovider", f);
    Intent i = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, subject).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
    a.launchExternal(Intent.createChooser(i, "Share statement"));
   } catch (Exception e) {

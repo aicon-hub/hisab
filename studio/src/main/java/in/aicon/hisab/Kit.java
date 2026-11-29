@@ -13,7 +13,7 @@ final class Kit {
 
  /** Scrolling column with page padding. Bottom space clears the dock. */
  static LinearLayout column(MainActivity a, ScrollView[] out, boolean dockSpace) {
-  ScrollView s = new ScrollView(a); s.setVerticalScrollBarEnabled(false); s.setOverScrollMode(View.OVER_SCROLL_NEVER); s.setFillViewport(false);
+  ScrollView s = new SwipeScroll(a); s.setVerticalScrollBarEnabled(false); s.setOverScrollMode(View.OVER_SCROLL_NEVER); s.setFillViewport(false);
   LinearLayout c = Ui.col(a); c.setPadding(Ui.dp(20), a.topInset + Ui.dp(12), Ui.dp(20), a.bottomInset + (dockSpace ? a.dockClearance() : Ui.dp(32))); s.addView(c, new FrameLayout.LayoutParams(-1, -2)); out[0] = s; return c;
  }
 

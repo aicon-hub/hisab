@@ -14,6 +14,9 @@ final class L3 {
  private static final String AMT = "(₹[0-9][0-9,.]*k?)";
  /** Pattern, Malayalam format. $1, $2 are the captured parts; capture text that is itself a phrase is translated first. */
  private static final String[][] RULES = {
+  {"Moved (\\d+) entries out of Others", "$1 എൻട്രികൾ 'മറ്റുള്ളവ'യിൽ നിന്ന് മാറ്റി"},
+  {"Deleting (\\d+) entries", "$1 എൻട്രികൾ ഇല്ലാതാക്കുന്നു"},
+  {"Deleted (\\d+)\\. Undo here, or restore from the Trash\\.", "$1 എണ്ണം ഇല്ലാതാക്കി. ഇവിടെ Undo ചെയ്യാം, അല്ലെങ്കിൽ ട്രാഷിൽ നിന്ന് തിരികെ എടുക്കാം."},
   {"(\\d+) percent used", "$1 ശതമാനം ഉപയോഗിച്ചു"},
   {AMT + " left", "$1 ബാക്കി"},
   {AMT + " spent that day", "ആ ദിവസം $1 ചെലവായി"},
@@ -34,6 +37,7 @@ final class L3 {
   {"Days shaded darker had more spending\\. Deepest: " + AMT + " in one day\\.", "കൂടുതൽ കടും നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതലായിരുന്നു. ഏറ്റവും കൂടുതൽ: ഒരു ദിവസം $1."},
   {"Totals, top categories and the biggest day of (\\d+)", "$1-ലെ ആകെ തുക, പ്രധാന വിഭാഗങ്ങൾ, ഏറ്റവും വലിയ ദിവസം"},
   {"(\\d+)-day entry streak", "$1 ദിവസമായി തുടർച്ചയായി എൻട്രി ചേർക്കുന്നു"},
+  {"(\\d+) of (\\d+) rows", "$2 വരികളിൽ $1"},
   {"Hisab data: (.+)", "ഹിസാബ് ഡാറ്റ: $1"},
   {"Read (on|off)", "വായന $1"},
   {"Write (on|off)", "എഴുത്ത് $1"},
@@ -104,6 +108,31 @@ final class L3 {
  }
 
  static void load() {
+  L.add("Importing shared ledger", "പങ്കിട്ട ലെഡ്ജർ ഇറക്കുമതി ചെയ്യുന്നു");
+  L.add("Add a profile", "പ്രൊഫൈൽ ചേർക്കുക");
+  L.add("Name (Work, Organisation, Shop...)", "പേര് (ജോലി, സ്ഥാപനം, കട...)");
+  L.add("Settings. Swipe up or down to change profile.", "സെറ്റിംഗ്സ്. പ്രൊഫൈൽ മാറ്റാൻ മുകളിലേക്കോ താഴേക്കോ സ്വൈപ്പ് ചെയ്യുക.");
+  L.add("Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Swipe up or down on the round picture on Home to move between profiles.", "ഓരോ പ്രൊഫൈലും ഈ ഫോണിലെ വേറെ കണക്കുപുസ്തകമാണ്. എൻട്രികളും അക്കൗണ്ടുകളും സെറ്റിംഗ്സും അവ തമ്മിൽ പങ്കിടില്ല. ബാക്കപ്പും എക്സ്പോർട്ടും നിലവിലെ പ്രൊഫൈലിന് മാത്രം. പ്രൊഫൈലുകൾ മാറാൻ ഹോമിലെ വൃത്താകൃതിയിലുള്ള ചിത്രത്തിൽ മുകളിലേക്കോ താഴേക്കോ സ്വൈപ്പ് ചെയ്യുക.");
+  L.add("Re-check Others", "'മറ്റുള്ളവ' വീണ്ടും പരിശോധിക്കുക");
+  L.add("File Others entries by their words", "വാക്കുകൾ നോക്കി 'മറ്റുള്ളവ' എൻട്രികൾ തരംതിരിക്കുക");
+  L.add("Looks at expense entries filed under Others and moves the ones whose words clearly mean Food or another category. Nothing is deleted, and you can Undo for 24 hours.", "'മറ്റുള്ളവ'യിലുള്ള ചെലവ് എൻട്രികളുടെ വാക്കുകൾ നോക്കി, ഭക്ഷണം പോലുള്ള വിഭാഗം വ്യക്തമായവ അവിടേക്ക് മാറ്റുന്നു. ഒന്നും ഇല്ലാതാകില്ല, 24 മണിക്കൂർ വരെ Undo ചെയ്യാം.");
+  L.add("Re-check Others?", "'മറ്റുള്ളവ' വീണ്ടും പരിശോധിക്കട്ടെ?");
+  L.add("Entries filed under Others whose words clearly mean Food or another category are moved there. Nothing is deleted. You can Undo for 24 hours.", "വാക്കുകൾ ഭക്ഷണം പോലുള്ള വിഭാഗത്തെ വ്യക്തമായി സൂചിപ്പിക്കുന്ന 'മറ്റുള്ളവ' എൻട്രികൾ അവിടേക്ക് മാറ്റും. ഒന്നും ഇല്ലാതാകില്ല. 24 മണിക്കൂർ വരെ Undo ചെയ്യാം.");
+  L.add("Re-check", "പരിശോധിക്കുക");
+  L.add("Re-checking Others", "'മറ്റുള്ളവ' പരിശോധിക്കുന്നു");
+  L.add("Nothing to move. No Others entry matched a category.", "മാറ്റാൻ ഒന്നുമില്ല. ഒരു 'മറ്റുള്ളവ' എൻട്രിയും ഒരു വിഭാഗവുമായി ചേർന്നില്ല.");
+  L.add("PIN hint (optional)", "പിൻ സൂചന (ഓപ്ഷണൽ)");
+  L.add("A hint only you understand. Never type the PIN.", "നിങ്ങൾക്ക് മാത്രം മനസ്സിലാകുന്ന ഒരു സൂചന. പിൻ ഒരിക്കലും ടൈപ്പ് ചെയ്യരുത്.");
+  L.add("The hint was not saved. Keep it under 60 characters and leave the PIN out.", "സൂചന സൂക്ഷിച്ചില്ല. 60 അക്ഷരത്തിൽ കുറവാക്കി പിൻ ഒഴിവാക്കുക.");
+  L.add("Show my PIN hint", "എന്റെ പിൻ സൂചന കാണിക്കുക");
+  L.add("Hint: ", "സൂചന: ");
+  L.add("Importing entries", "എൻട്രികൾ ചേർക്കുന്നു");
+  L.add("Reading the file", "ഫയൽ വായിക്കുന്നു");
+  L.add("Checking what is inside...", "ഉള്ളിൽ എന്താണെന്ന് നോക്കുന്നു...");
+  L.add("Saving a safety copy first...", "ആദ്യം സുരക്ഷാ പകർപ്പ് സൂക്ഷിക്കുന്നു...");
+  L.add("Working...", "പ്രവർത്തിക്കുന്നു...");
+  L.add("Keep Hisab open. Your data is not changed if this stops.", "ഹിസാബ് തുറന്നു വെക്കുക. ഇത് നിന്നുപോയാൽ നിങ്ങളുടെ വിവരങ്ങൾ മാറില്ല.");
+  L.add("That did not finish. Nothing was changed.", "ഇത് പൂർത്തിയായില്ല. ഒന്നും മാറ്റിയിട്ടില്ല.");
   L.add("Movie", "സിനിമ");
   L.add("Dinner out", "പുറത്തുനിന്നുള്ള അത്താഴം");
   L.add("Books", "പുസ്തകങ്ങൾ");

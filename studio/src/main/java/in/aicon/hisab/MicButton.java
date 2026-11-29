@@ -54,7 +54,7 @@ final class MicButton extends FrameLayout {
  }
 
  /** The rings grow past the button, so no parent may clip them to a square. */
- @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); android.view.ViewParent p = getParent(); for (int i = 0; i < 8 && p instanceof android.view.ViewGroup; i++) { android.view.ViewGroup g = (android.view.ViewGroup) p; g.setClipChildren(false); g.setClipToPadding(false); p = g.getParent(); } }
+ @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); android.view.ViewParent p = getParent(); for (int i = 0; i < 8 && p instanceof android.view.ViewGroup; i++) { android.view.ViewGroup g = (android.view.ViewGroup) p; if (g instanceof android.widget.ScrollView || g instanceof android.widget.HorizontalScrollView) break; g.setClipChildren(false); g.setClipToPadding(false); p = g.getParent(); } }
 
  @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulse != null) { pulse.cancel(); pulse = null; } if (eq != null) { eq.cancel(); eq = null; } }
 }

@@ -40,10 +40,10 @@ final class HomePage {
   if (pace > 0) hero.addView(Ui.text(a, "At this pace, " + Fmt.month(ym) + " ends around " + Fmt.money(pace), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
-   int act = Profiles.active(a);
-   TextView chip = Ui.text(a, "\u21C4  " + Profiles.name(a, act) + "  \u00B7  tap to switch to " + Profiles.name(a, 1 - act), 12.5f, Ui.muted, true);
+   int act = Profiles.active(a), nxt = Profiles.step(a, 1);
+   TextView chip = Ui.text(a, "\u21C4  " + Profiles.name(a, act) + "  \u00B7  tap to switch to " + Profiles.name(a, nxt), 12.5f, Ui.muted, true);
    chip.setContentDescription(L.t("Switch profile")); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
-   Ui.tap(chip, () -> a.switchProfile(1 - Profiles.active(a)));
+   Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
   }
   int streak = Habits.streak(db, today); if (streak >= 2) hero.addView(Ui.text(a, streak + "-day entry streak", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
@@ -179,8 +179,31 @@ final class HomePage {
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
   t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, Ui.muted, false));
   r.addView(t, Ui.weight(1));
-  View av = Profile.avatar(a, 44); r.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44))); av.setContentDescription(L.t("Settings")); Ui.tap(av, () -> { a.settingsSection = ""; Settings.open(a); });
+  r.addView(settingsAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
   return r;
+ }
+ /** The round picture with a small gear on it, so it reads as Settings. Swipe up for the next profile, down for the previous one. Tap opens Settings. */
+ static View settingsAvatar(MainActivity a) {
+  android.widget.FrameLayout f = new android.widget.FrameLayout(a); f.setTag("settingsAvatar");
+  f.addView(Profile.avatar(a, 44), new android.widget.FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), android.view.Gravity.START | android.view.Gravity.TOP));
+  ImageView gear = new ImageView(a); gear.setImageDrawable(new Icons.Draw("settings", Ui.ink)); gear.setBackground(Ui.shape(Ui.surface, 9)); gear.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
+  f.addView(gear, new android.widget.FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), android.view.Gravity.END | android.view.Gravity.BOTTOM));
+  f.setContentDescription(L.t("Settings"));
+  f.setOnClickListener(v -> { a.settingsSection = ""; Settings.open(a); });
+  f.setOnTouchListener(avatarTouch(a));
+  return f;
+ }
+
+ private static View.OnTouchListener avatarTouch(MainActivity a) {
+  final float[] y0 = new float[1]; final int slop = android.view.ViewConfiguration.get(a).getScaledTouchSlop();
+  return (v, e) -> {
+   if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { y0[0] = e.getY(); if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true); return false; }
+   if (e.getActionMasked() != android.view.MotionEvent.ACTION_UP) return false;
+   float dy = e.getY() - y0[0];
+   if (Math.abs(dy) <= Math.max(slop * 2, Ui.dp(24))) return false;
+   v.setPressed(false); if (Profiles.count(a) > 1) a.switchProfile(Profiles.step(a, dy < 0 ? 1 : -1));
+   return true;
+  };
  }
  static String greet(int hour) { return hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : hour >= 17 && hour < 21 ? "Good evening" : "Good night"; }
 

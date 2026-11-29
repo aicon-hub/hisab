@@ -16,7 +16,6 @@ final class FixedFacts {
   if (mine && has(q, "creator", "creater", "who made", "who created", "who built", "who developed", "developer", "who owns", "owner", "author", "made by", "built by", "company", "behind")) return creator();
   if (has(q, "licence", "license", "open source", "opensource", "gpl", "is hisab free", "is it free", "source code")) return licence();
   if (has(q, "your duty", "your role", "your job", "your purpose", "why are you here")) return capabilities(a);
-  if (has(q, "delete", "remove", "erase", "wipe", "clear") && has(q, " all ", "every ", "everything") && !has(q, "last", "latest", "previous", "recent")) return bulkDelete();
   if (q.matches("why( not| cant you| can t you| is that| so)?")) return why();
   if (has(q, "your capabilit", "what can you do", "what do you do", "what can hisab do", "what all can you", "capabilities", "your features", "what are your features", "how can you help", "what can i ask", "what can i do here")) return capabilities(a);
   if (has(q, "who are you", "what are you", "tell me about yourself", "introduce yourself", "what is hisab", "about hisab")) return about(a);
@@ -33,7 +32,7 @@ final class FixedFacts {
  static String why() {
   return L.isMl()
    ? "ചാറ്റിന് ഇപ്പോൾ എൻട്രി ചേർക്കാനും അവസാന എൻട്രിയുടെ തുക മാറ്റാനും അവസാന എൻട്രി ഇല്ലാതാക്കാനും മാത്രമേ കഴിയൂ. ഒരുപാട് എൻട്രികൾ ഒരുമിച്ച് മാറ്റാനോ ക്രമീകരണങ്ങൾ മാറ്റാനോ കഴിയില്ല. ഇത് ആപ്പിന്റെ പരിധിയാണ്, നിങ്ങളുടെ ചോദ്യത്തിലെ പിഴവല്ല. പൂർണ്ണ പട്ടികയ്ക്ക് \"what can you do\" എന്ന് ചോദിക്കൂ."
-   : "Chat can only add an entry, change the amount of the last entry and delete the last entry for now. It cannot change many entries at once or change settings. This is a limit of the app, not a mistake in your request. Ask \"what can you do\" for the full list.";
+   : "Chat can add an entry, change the amount of the last entry, delete the last entry and delete many entries by category or period after a Confirm card. It can also change simple settings (look, text size, currency, vibration, reduce motion and similar) after a Confirm card. App lock, PIN, backup password and the Drive account stay in Settings. This is a limit of the app, not a mistake in your request. Ask \"what can you do\" for the full list.";
  }
 
  static String creator() {
@@ -60,7 +59,7 @@ final class FixedFacts {
   StringBuilder s = new StringBuilder("What Hisab AI can do for each part of the app, with your current switches:\n\n");
   s.append("Entries (Home, Ledger)\n");
   s.append(r ? "- Ask: recent entries, how many, spending, income, daily average, money left, top categories, compare with last month.\n" : "- Ask: needs Read. It is OFF, so I cannot see your entries.\n");
-  s.append(w ? "- Change: add an entry, change the amount of the last entry, delete the last entry. Each one shows a Confirm card first.\n" : "- Change: needs Write. It is OFF, so nothing can be added, changed or deleted from chat.\n");
+  s.append(w ? "- Change: add an entry, change the amount of the last entry, delete the last entry, delete many entries by category or period (or everything), change a simple setting. Each one shows a Confirm card first.\n" : "- Change: needs Write. It is OFF, so nothing can be added, changed or deleted from chat.\n");
   s.append("Accounts and budgets\n").append(r ? "- Ask for account balances and how your budgets are doing.\n" : "- Needs Read, which is OFF.\n");
   s.append("People\n").append(r ? "- Ask who owes you and whom you owe.\n" : "- Needs Read, which is OFF.\n");
   s.append("Insights\n").append(r ? "- Ask for the numbers behind them: spending by category and period.\n" : "- Needs Read, which is OFF.\n");

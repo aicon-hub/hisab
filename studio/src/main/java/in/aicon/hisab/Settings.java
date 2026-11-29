@@ -304,6 +304,7 @@ final class Settings {
    da.addView(item(a, "share", "Export everything (CSV)", "Entries, accounts, categories, people, budgets, goals, repeats", "One CSV file with the whole app: entries plus your accounts, categories, people, budgets, goals and repeats.", () -> exportEverything(a)));
    da.addView(Ui.divider(a));
    da.addView(item(a, "upload", "Import entries from CSV", "Bring entries in from a file", "Reads a CSV file you choose and adds the entries in it. Entries that already exist are skipped, so importing the same file twice adds nothing.", () -> importCsv(a)));
+   da.addView(item(a, "tag", "Re-check Others", "File Others entries by their words", "Looks at expense entries filed under Others and moves the ones whose words clearly mean Food or another category. Nothing is deleted, and you can Undo for 24 hours.", () -> Recheck.ask(a)));
    da.addView(Ui.divider(a));
    da.addView(item(a, "people", "Share a ledger", "A file someone else can import, tags included", "Makes a shared-ledger file of all your entries that another Hisab user can import on their phone. Unlike CSV it keeps tags and entry kinds exactly. Nothing is uploaded; you choose where it goes.", () -> shareLedger(a)));
    da.addView(Ui.divider(a));
@@ -383,24 +384,34 @@ final class Settings {
  static void importCsv(MainActivity a) {
   Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("text/*").addCategory(Intent.CATEGORY_OPENABLE);
   a.request(i, d -> {
-   try (java.io.InputStream in = a.getContentResolver().openInputStream(d.getData())) {
-    java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[8192]; int n;
-    while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
-    String text = buf.toString("UTF-8");
-    if (AnyCsv.isHisabShape(CsvIo.parse(text))) {
-     Sheets.confirm(a, "Import entries?", "Accounts, categories and people named in the file are created when missing. Entries that already exist are skipped, so importing the same file twice adds nothing. Everything stays on this phone.", "Import", () -> Undo.run(a, "import", () -> {
-      int[] r = CsvIo.importEntries(a.db, text);
-      a.closeAll(); a.refresh(); Undo.offer(a, "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : ""));
-     }));
-    } else {
-     OcrParse.Result found = AnyCsv.detect(CsvIo.parse(text), java.time.LocalDate.now());
-     if (found.count() == 0) a.toast("Could not find dated entries in that file", null);
-     else OcrImport.review(a, found, 1, 0);
-    }
-   } catch (Exception e) { a.toast("That file could not be read", null); }
+   final Busy.Handle h = Busy.show(a, "Reading the file", "Checking what is inside...");
+   new Thread(() -> {
+    try {
+     String text = readText(a, d.getData()); java.util.List<String[]> rows = CsvIo.parse(text); boolean mine = AnyCsv.isHisabShape(rows);
+     OcrParse.Result found = mine ? null : AnyCsv.detect(rows, java.time.LocalDate.now());
+     a.runOnUiThread(() -> { h.close(); csvChosen(a, rows, mine, found); });
+    } catch (Exception e) { h.close(); a.runOnUiThread(() -> a.toast("That file could not be read", null)); }
+   }, "hisab-read-csv").start();
   });
  }
 
+ private static String readText(MainActivity a, android.net.Uri uri) throws java.io.IOException {
+  try (java.io.InputStream in = a.getContentResolver().openInputStream(uri)) {
+   java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[65536]; int n;
+   while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+   return buf.toString("UTF-8");
+  }
+ }
+
+ private static void csvChosen(MainActivity a, java.util.List<String[]> rows, boolean mine, OcrParse.Result found) {
+  if (mine) {
+   Sheets.confirm(a, "Import entries?", "Accounts, categories and people named in the file are created when missing. Entries that already exist are skipped, so importing the same file twice adds nothing. Everything stays on this phone.", "Import", () -> Undo.runOff(a, "import", "Importing entries", h -> {
+    int[] r = CsvIo.importEntries(a.db, rows, (done, total) -> h.set(done + " of " + total + " rows"));
+    return "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : "");
+   }));
+  } else if (found.count() == 0) a.toast("Could not find dated entries in that file", null);
+  else OcrImport.review(a, found, 1, 0);
+ }
 
  static void shareLedger(MainActivity a) {
   Intent i = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, SharedLedger.export(a.db)).putExtra(Intent.EXTRA_SUBJECT, "Hisab shared ledger");
@@ -416,8 +427,8 @@ final class Settings {
     String text = buf.toString("UTF-8");
     if (!SharedLedger.isSharedLedger(text)) { a.toast("That is not a Hisab shared ledger", null); return; }
     Sheets.confirm(a, "Import shared ledger?", "Accounts, categories and people named in the file are created when missing. Entries that already exist, tags included, are skipped, so sharing back and forth never duplicates. Everything stays on this phone.", "Import", () -> {
-     Undo.run(a, "import", () -> { int[] r = SharedLedger.importEntries(a.db, text);
-     a.closeAll(); a.refresh(); Undo.offer(a, "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : "")); });
+     Undo.runOff(a, "import", "Importing shared ledger", h -> { int[] r = SharedLedger.importEntries(a.db, text);
+      return "Imported " + r[0] + (r[1] > 0 ? " · skipped " + r[1] : ""); });
     });
    } catch (Exception e) { a.toast("That file could not be read", null); }
   });

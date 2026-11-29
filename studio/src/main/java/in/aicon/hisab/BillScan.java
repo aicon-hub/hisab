@@ -31,7 +31,7 @@ final class BillScan {
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   Ui.tap(cam, () -> {
    File f = new File(a.getExternalFilesDir("statements"), "scan-" + System.currentTimeMillis() + ".jpg");
-   Uri out = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.studio2.fileprovider", f);
+   Uri out = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.pro.fileprovider", f);
    Intent cap = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
    a.request(cap, d -> { a.close(ref[0]); scan(a, Uri.fromFile(f), f); });
   });

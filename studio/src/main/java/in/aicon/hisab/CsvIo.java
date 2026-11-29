@@ -67,20 +67,26 @@ final class CsvIo {
   * A row identical to an existing entry is skipped, so importing the same file twice adds nothing.
   * Returns {added, skipped}.
   */
- static int[] importEntries(Store db, String text) {
-  List<String[]> rows = parse(text);
-  int added = 0, skipped = 0;
+ static int[] importEntries(Store db, String text) { return importEntries(db, parse(text), null); }
+
+ /** Same import for rows that are already parsed. progress, when given, hears (rows done, rows total) every 2,000 rows. */
+ static int[] importEntries(Store db, List<String[]> rows, java.util.function.BiConsumer<Integer, Integer> progress) {
   if (rows.isEmpty()) return new int[]{0, 0};
   int start = rows.get(0).length > 0 && rows.get(0)[0].trim().equalsIgnoreCase("Date") ? 1 : 0;
   Map<String, Long> accIds = new HashMap<>(); for (Store.Acc x : db.accounts()) accIds.put(x.name.toLowerCase(Locale.ROOT), x.id);
   Map<String, Long> catIds = new HashMap<>(); for (Store.Cat x : db.categories(null)) catIds.put(x.kind + "|" + x.name.toLowerCase(Locale.ROOT), x.id);
   Map<String, Long> people = new HashMap<>(); for (Store.Person x : db.people()) people.put(x.name.toLowerCase(Locale.ROOT), x.id);
-  for (int i = start; i < rows.size(); i++) {
-   Store.Tx t = mapRow(db, rows.get(i), accIds, catIds, people);
-   if (t == null || exists(db, t)) { skipped++; continue; }
-   db.save(t); added++;
-  }
-  return new int[]{added, skipped};
+  final int first = start; final int[] count = new int[2];
+  final Set<String> seen = new HashSet<>(); for (Store.Tx x : db.txs("0000-01-01", "9999-12-31")) seen.add(key(x));
+  db.batch(() -> {
+   for (int i = first; i < rows.size(); i++) {
+    Store.Tx t = mapRow(db, rows.get(i), accIds, catIds, people);
+    if (t == null || !seen.add(key(t))) { count[1]++; continue; }
+    db.save(t); count[0]++;
+    if (progress != null && i % 2000 == 0) progress.accept(i, rows.size());
+   }
+  });
+  return count;
  }
 
  private static long account(Store db, String name, Map<String, Long> accIds) {
@@ -126,10 +132,6 @@ final class CsvIo {
   return t;
  }
 
- private static boolean exists(Store db, Store.Tx t) {
-  for (Store.Tx x : db.txs(t.day, t.day)) {
-   if (x.kind.equals(t.kind) && x.amount == t.amount && x.account == t.account && x.dest == t.dest && x.cat == t.cat && x.person == t.person && x.note.equals(t.note)) return true;
-  }
-  return false;
- }
+ /** One line that says whether two entries are the same entry. Looked up in a set, so a 100,000 row import does not scan the table per row. */
+ private static String key(Store.Tx x) { return x.day + "|" + x.kind + "|" + x.amount + "|" + x.account + "|" + x.dest + "|" + x.cat + "|" + x.person + "|" + x.note; }
 }

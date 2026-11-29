@@ -7,33 +7,43 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Up to two separate ledgers on one phone. The first keeps its original database file, untouched. */
+/** Separate ledgers on one phone, as many as the person adds. The first keeps its original database file, untouched. */
 final class Profiles {
  private Profiles() {}
 
- static final int MAX = 2;
  private static final String FILE_PREFS = "hisab_profiles";
  private static volatile int current = 0;
 
  static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences(FILE_PREFS, Context.MODE_PRIVATE); }
 
- /** Database file for a profile index. Index 0 is the original file name, never changed. */
- static String dbName(int index) { return index == 1 ? "hisab_profile2.db" : "hisab_studio.db"; }
+ /** Database file for a profile index. Index 0 and 1 keep the names older builds used; the rest are numbered. */
+ static String dbName(int index) { return index <= 0 ? "hisab_studio.db" : "hisab_profile" + (index + 1) + ".db"; }
 
- /** Name of the Drive backup file for the active profile, so profile 2 never overwrites profile 1's backup. */
- static String driveFile() { return current == 1 ? "hisab-backup-2.zip" : "hisab-backup.zip"; }
+ /** Name of the Drive backup file for the active profile, so one profile never overwrites another profile's backup. */
+ static String driveFile() { return driveFile(current); }
+ static String driveFile(int index) { return index <= 0 ? "hisab-backup.zip" : "hisab-backup-" + (index + 1) + ".zip"; }
 
- static boolean hasSecond(Context c) { return prefs(c).getBoolean("has2", false); }
+ /** Empty for the first profile, so its files keep their old names; "-N" for the others. Used for per-profile private files. */
+ static String suffix(Context c) { int i = active(c); return i == 0 ? "" : "-" + (i + 1); }
+
+ /** How many profiles exist. Older builds stored only a yes/no for a second one. */
+ static int count(Context c) {
+  SharedPreferences p = prefs(c); int n = p.getInt("count", 0);
+  if (n >= 1) return n;
+  return p.getBoolean("has2", false) ? 2 : 1;
+ }
+
+ static boolean hasSecond(Context c) { return count(c) >= 2; }
 
  static int active(Context c) {
-  int i = hasSecond(c) && prefs(c).getInt("active", 0) == 1 ? 1 : 0;
+  int want = prefs(c).getInt("active", 0), i = want >= 0 && want < count(c) ? want : 0;
   current = i; return i;
  }
 
  /** The database file name for the active profile; used by Store. */
  static String dbName(Context c) { return dbName(active(c)); }
 
- static String defaultName(int index) { return index == 1 ? "Work" : "Personal"; }
+ static String defaultName(int index) { return index == 0 ? "Personal" : index == 1 ? "Work" : "Profile " + (index + 1); }
 
  static String name(Context c, int index) {
   String n = prefs(c).getString("name" + index, "");
@@ -49,27 +59,34 @@ final class Profiles {
  }
 
  static boolean rename(Context c, int index, String raw) {
-  String n = cleanName(raw); if (n == null || index < 0 || index >= MAX || (index == 1 && !hasSecond(c))) return false;
+  String n = cleanName(raw); if (n == null || index < 0 || index >= count(c)) return false;
   prefs(c).edit().putString("name" + index, n).apply(); return true;
  }
 
  static void setActive(Context c, int index) {
-  if (index == 1 && !hasSecond(c)) return;
-  prefs(c).edit().putInt("active", index == 1 ? 1 : 0).commit(); current = index == 1 ? 1 : 0;
+  if (index < 0 || index >= count(c)) return;
+  prefs(c).edit().putInt("active", index).commit(); current = index;
  }
 
- /** Adds the second profile (once), makes it active and gives it an empty ledger without demo data. Returns false if it already exists. */
- static boolean addSecond(Context c) {
-  if (hasSecond(c)) return false;
-  prefs(c).edit().putBoolean("has2", true).putInt("active", 1).commit(); current = 1;
+ /** Index of the profile after (+1) or before (-1) the active one, going round at the ends. */
+ static int step(Context c, int dir) { int n = count(c); return ((active(c) + dir) % n + n) % n; }
+
+ /** Adds a profile with an empty ledger and no demo data, and makes it active. Returns its index. Existing profiles are not opened or changed. */
+ static int add(Context c, String rawName) {
+  int idx = count(c);
+  prefs(c).edit().putInt("count", idx + 1).putBoolean("has2", true).putInt("active", idx).commit(); current = idx;
+  String n = cleanName(rawName); if (n != null) prefs(c).edit().putString("name" + idx, n).commit();
   Store s = new Store(c); s.setPref("sample", "0"); s.seedBasics();
-  return true;
+  return idx;
  }
+
+ /** Adds the second profile (once). Returns false if it already exists. */
+ static boolean addSecond(Context c) { if (hasSecond(c)) return false; add(c, null); return true; }
 
  static void open(MainActivity a) {
   Kit.page(a, "Profiles", null, null, c -> {
-   TextView hint = Ui.text(a, "Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only.", 13.5f, Ui.muted, false); hint.setPadding(0, 0, 0, Ui.dp(12)); c.addView(hint);
-   LinearLayout card = Ui.card(a); int act = active(a); int n = hasSecond(a) ? 2 : 1;
+   TextView hint = Ui.text(a, "Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Swipe up or down on the round picture on Home to move between profiles.", 13.5f, Ui.muted, false); hint.setPadding(0, 0, 0, Ui.dp(12)); c.addView(hint);
+   LinearLayout card = Ui.card(a); int act = active(a); int n = count(a);
    for (int i = 0; i < n; i++) { final int idx = i; if (i > 0) card.addView(Ui.divider(a));
     LinearLayout row = Ui.col(a); row.setPadding(0, Ui.dp(12), 0, Ui.dp(12));
     row.addView(Ui.text(a, name(a, idx), 15.5f, Ui.ink, true)); row.addView(Ui.text(a, idx == act ? "Active. Tap to rename." : "Tap to switch to this profile. You can also tap the profile name on Home.", 12.5f, Ui.muted, false));
@@ -77,10 +94,9 @@ final class Profiles {
     card.addView(row);
    }
    c.addView(card);
-   if (!hasSecond(a)) {
-    TextView add = Ui.button(a, "Add a second profile", true); c.addView(add, Ui.lpm(-1, -2, 0, 16, 0, 0));
-    Ui.tap(add, () -> Sheets.confirm(a, "Add a second profile?", "It starts empty. Your current profile and its entries are not touched, and you can switch back any time.", "Add", () -> { if (addSecond(a)) { a.getIntent().putExtra("profileFade", true); a.closeAll(); a.recreate(); } }));
-   }
+   TextView add = Ui.button(a, "Add a profile", true); c.addView(add, Ui.lpm(-1, -2, 0, 16, 0, 0));
+   Ui.tap(add, () -> Sheets.form(a, "Add a profile", new String[]{"Name (Work, Organisation, Shop...)"}, new String[]{defaultName(count(a))}, new int[]{Sheets.TEXT}, "Add",
+    v -> { add(a, v[0]); a.getIntent().putExtra("profileFade", true); a.closeAll(); a.recreate(); }, null));
   });
  }
 }

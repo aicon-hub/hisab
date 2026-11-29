@@ -42,7 +42,10 @@ final class ChatPage {
    outer.addView(Kit.bar(a, "Ask Hisab", ref, null, null));
    LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
    ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(10)); scroll.addView(msgs);
-   outer.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+   /* The mic button un-clips every ancestor of the input row. The list sits in its own clipping frame so old bubbles cannot draw over the title or the input. */
+   android.widget.FrameLayout frame = new android.widget.FrameLayout(a); frame.setClipChildren(true); frame.setClipToPadding(true);
+   frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   outer.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
    outer.addView(footer(a), new LinearLayout.LayoutParams(-1, -2));
    refresh(a); return outer;
   }, false);
@@ -168,8 +171,9 @@ final class ChatPage {
   String fixed = FixedFacts.answer(a, s);
   if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return; }
   ChatBrain.Reply r = ChatBrain.ask(a.db, s, LocalDate.now());
+  if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return; }
   if (!r.act.isEmpty()) {
-   if (write(a) && r.tx != null) { pending = r; save(a); refresh(a); return; }
+   if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return; }
    LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return;
   }
   String facts = read(a) ? ModelChat.facts(a, s, r) : null;
@@ -203,7 +207,9 @@ final class ChatPage {
 
 
  static void confirm(MainActivity a) {
-  ChatBrain.Reply r = pending; pending = null; if (r == null || r.tx == null) { refresh(a); return; }
+  ChatBrain.Reply r = pending; pending = null; if (r == null || (r.tx == null && r.txs == null && r.set == null)) { refresh(a); return; }
+  if (r.act.equals("setting")) { applySetting(a, r.set); return; }
+  if (r.act.equals("deleteMany")) { deleteMany(a, r.txs); return; }
   String done;
   switch (r.act) {
    case "add": a.db.save(r.tx); done = "Added: " + Fmt.money(r.tx.amount) + "  " + r.tx.note; break;
@@ -213,6 +219,26 @@ final class ChatPage {
   }
   LOG.add(new String[]{"hisab", L.isMl() ? "ശരി, ചെയ്തു. " + done : done, ""});
   try { a.refresh(); } catch (Exception ignored) { }
+  save(a); refresh(a);
+ }
+
+ /** Moves every listed entry to the Trash in one transaction, off the main thread, with the 24 hour safety copy first. */
+ private static void deleteMany(MainActivity a, java.util.List<Store.Tx> list) {
+  final java.util.List<Store.Tx> ids = new java.util.ArrayList<>(list);
+  Undo.runOff(a, "chat delete", "Deleting " + ids.size() + " entries", h -> {
+   int n = 0; for (Store.Tx x : ids) { a.db.trashTx(x.id); if (++n % 2000 == 0) h.set(n + " of " + ids.size() + " rows"); }
+   final String msg = "Deleted " + ids.size() + ". Undo here, or restore from the Trash.";
+   a.runOnUiThread(() -> { LOG.add(new String[]{"hisab", L.isMl() ? "ശരി, ചെയ്തു. " + ids.size() + " എൻട്രികൾ ഇല്ലാതാക്കി." : "Deleted " + ids.size() + " entries. They are in the Trash for 30 days, and you can Undo for 24 hours.", ""}); save(a); refresh(a); });
+   return msg;
+  });
+ }
+
+ /** Writes one setting, then rebuilds the screens when it changes the look. */
+ private static void applySetting(MainActivity a, ChatSettings.Change c) {
+  a.db.setPref(c.key, c.value);
+  if (c.key.equals("secureScreen")) Privacy.apply(a);
+  if (c.theme) { a.applyTheme(); a.build(); } else a.refresh();
+  LOG.add(new String[]{"hisab", L.isMl() ? "ശരി, ചെയ്തു. " + c.ml : "Done. " + c.en, ""});
   save(a); refresh(a);
  }
 }

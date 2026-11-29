@@ -19,7 +19,7 @@ final class Attach {
   Sheets.pick(a, "Attach to this entry", labels, icons, 0, i -> {
    if (i == 0) {
     File f = new File(dir(a), "att-" + txId + "-" + System.currentTimeMillis() + ".jpg");
-    android.net.Uri out = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.studio2.fileprovider", f);
+    android.net.Uri out = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.pro.fileprovider", f);
     Intent cap = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     a.request(cap, d -> {
      if (f.exists() && f.length() > 0 && seal(a, f)) { a.db.addAttach(txId, f.getAbsolutePath()); a.toast("Photo attached", null); } else f.delete();

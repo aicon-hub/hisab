@@ -96,7 +96,7 @@ final class PersonStatement {
  static void share(MainActivity a, Store.Person p) {
   try {
    File f = pdf(a, p, a.db.net(p.id), rows(a.db, p.id));
-   Uri u = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.studio2.fileprovider", f);
+   Uri u = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.pro.fileprovider", f);
    Intent i = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, "Hisab statement - " + p.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
    a.launchExternal(Intent.createChooser(i, "Share statement"));
   } catch (Exception e) { a.toast("Statement could not be created", null); }

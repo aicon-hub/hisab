@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.45 (test build)
+- Any number of profiles (Personal, Work, Organisation or any name). Each is a separate ledger with its own database and its own Drive backup file. Add them in Settings > Profiles. Personal keeps its original file.
+- The round picture on Home has a small gear so it reads as Settings. Swipe up for the next profile and down for the previous one. Tap still opens Settings.
+- The 24 hour Undo copy is now kept per profile, so Undo in one profile can never restore another profile's data.
+- The widget shows the Hisab logo.
+- The app ID is now in.aicon.hisab.pro and the app name is "Hisab". It installs next to the old Studio 2 app as a separate app. Move your data with an encrypted backup and restore (docs/STUDIO_1.0.45_NOTES.md). Google Drive sign-in uses a new OAuth client for the new ID.
+- Chat no longer draws old messages over the title. The mic button used to un-clip every parent view, including Home's scroll view; it now stops at the first scroll view.
+- Imports (CSV, shared ledger, Hisab PDF) run on a worker thread behind a progress card, in one transaction that rolls back on any error. Fixes the "isn't responding" freeze at 100,000 rows. The duplicate check uses a set, so 100,000 rows import in about 5 s on a computer (was 34 s).
+- Chat can delete many entries (by category, period or everything) after a Confirm card, with the 24 hour Undo and the Trash.
+- Chat can change simple settings after a Confirm card. App lock, PIN, fingerprint, backup password and the Drive account stay in Settings.
+- Food words list (Malayalam, Manglish, English) for category guesses. New Settings action "Re-check Others".
+- The lock screen shows one dot per digit of the PIN. Optional PIN hint.
+- Entries list: swipe right for the previous month, left for the next, with a short slide.
+- Notes for sideloaded SMS permission on Android 13 and newer: docs/SIDELOAD_SMS.md.
+
 ## 1.0.44 (test build, safety)
 - The database opens on a worker thread behind a splash. The plain-to-encrypted migration keeps the old file until the new one is checked.
 - Backup and restore use a cache file and stream, no whole-file byte array. Restore shows entries, dates and size first.

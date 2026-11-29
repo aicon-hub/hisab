@@ -27,6 +27,6 @@ final class CategoryIcons {
   {"cap","tuition exam exams graduation degree scholarship ട്യൂഷൻ പരീക്ഷ"},
   {"cycle","cycle bicycle bike"}
  };
- static String suggest(String text){if(text==null)return "other";String s=text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9-]+"," ").trim();Set<String> words=new HashSet<>(Arrays.asList(s.split("\\s+")));for(String[] r:RULES)for(String w:r[1].split(" "))if(words.contains(w))return r[0];return "other";}
+ static String suggest(String text){if(text==null)return "other";String s=text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9-]+"," ").trim();Set<String> words=new HashSet<>(Arrays.asList(s.split("\\s+")));for(String[] r:RULES)for(String w:r[1].split(" "))if(words.contains(w))return r[0];for(String w:words)if(FoodWords.isFood(w))return "food";return "other";}
  static String existingCategory(String icon){switch(icon){case "rent":case "wifi":case "subscription":case "water":case "insurance":case "tax":return "Bills";case "fitness":return "Health";case "electronics":case "beauty":case "baby":case "pet":case "repair":case "laundry":return "Shopping";default:for(String[] r:HomePage.WORDS)if(r[0].equalsIgnoreCase(icon))return r[0];return null;}}
 }
