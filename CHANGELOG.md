@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.48 (test build)
+- Trash with very many entries no longer freezes the app. It shows 50 rows at a time with Show more, and a count at the top.
+- Trash has Restore all and Empty the Trash. Both ask first, run with a progress card, save a safety copy first, and can be undone for 24 hours.
+- Deleting many entries by chat is faster (500 per database statement). Clearing entries older than 30 days from the Trash at app start is a single delete and no longer scans the photo folder once per entry.
+
 ## 1.0.47 (test build)
 - Voice: the mic asks for permission and starts on the same tap. The manifest now declares the speech service query so Android 11+ shows the recogniser to Hisab. A failure shows a reason and an error number.
 - Malayalam amounts: more spellings of forty, twenty and joined numbers (ഇരുപത്തിയഞ്ച്), endings in ു, and രൂ, രൂപ, ഉറുപ്പിക. When no amount is found the message shows what was heard.

@@ -221,14 +221,36 @@ final class Store extends Sql {
  /** Sets the category of many entries in one pass: each pair is {entry id, category id}. */
  void applyCategories(List<long[]> pairs) { Db d = getWritableDatabase(); for (long[] p : pairs) d.update("tx", cv("cat", p[1]), "id=?", new String[]{"" + p[0]}); changed(); }
  void trashTx(long id) { getWritableDatabase().update("tx", cv("deleted", System.currentTimeMillis()), "id=?", new String[]{"" + id}); changed(); }
+ /** Trashes many entries with a few statements, 500 ids at a time. Calls back with the running count. */
+ void trashMany(List<Long> ids, java.util.function.IntConsumer progress) {
+  long now = System.currentTimeMillis(); Db d = getWritableDatabase();
+  for (int i = 0; i < ids.size(); i += 500) {
+   List<Long> part = ids.subList(i, Math.min(ids.size(), i + 500)); StringBuilder in = new StringBuilder();
+   for (Long id : part) in.append(in.length() == 0 ? "" : ",").append(id.longValue());
+   d.execSQL("UPDATE tx SET deleted=? WHERE id IN (" + in + ")", new Object[]{now});
+   if (progress != null) progress.accept(i + part.size());
+  }
+  if (!ids.isEmpty()) changed();
+ }
  void restoreTx(long id) { getWritableDatabase().update("tx", cv("deleted", 0), "id=?", new String[]{"" + id}); changed(); }
  List<Tx> trash() { List<Tx> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted>0 ORDER BY deleted DESC", null)) { while (c.moveToNext()) l.add(tx(c)); } return l; }
+ int trashCount() { try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM tx WHERE deleted>0", null)) { c.moveToFirst(); return c.getInt(0); } }
+ /** One page of the Trash, newest first, so a huge Trash never loads at once. */
+ List<Tx> trashPage(int limit, int offset) { List<Tx> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted>0 ORDER BY deleted DESC, id DESC LIMIT ? OFFSET ?", new String[]{"" + limit, "" + offset})) { while (c.moveToNext()) l.add(tx(c)); } return l; }
+ /** Puts every trashed entry back with one statement. Returns how many. */
+ int restoreAllTrash() { int n = trashCount(); getWritableDatabase().execSQL("UPDATE tx SET deleted=0 WHERE deleted>0"); if (n > 0) changed(); return n; }
+ /** Photo paths of trashed entries, read before they are removed for good. */
+ List<String> trashAttachmentPaths() { List<String> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT path FROM attach WHERE tx IN (SELECT id FROM tx WHERE deleted>0)", null)) { while (c.moveToNext()) l.add(c.getString(0)); } return l; }
+ /** Removes every trashed entry and its attachment rows with two statements. Returns how many. */
+ int emptyTrash() { int n = trashCount(); Db d = getWritableDatabase(); d.execSQL("DELETE FROM attach WHERE tx IN (SELECT id FROM tx WHERE deleted>0)"); d.execSQL("DELETE FROM tx WHERE deleted>0"); if (n > 0) changed(); return n; }
  /** Hard-deletes entries trashed more than 30 days ago. Returns their ids so callers can clean attachment files. */
  List<Long> purgeTrash() {
-  List<Long> ids = new ArrayList<>(); long cutoff = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000;
-  try (Cursor c = getReadableDatabase().rawQuery("SELECT id FROM tx WHERE deleted>0 AND deleted<?", new String[]{"" + cutoff})) { while (c.moveToNext()) ids.add(c.getLong(0)); }
-  for (long id : ids) { getWritableDatabase().delete("attach", "tx=?", new String[]{"" + id}); getWritableDatabase().delete("tx", "id=?", new String[]{"" + id}); }
-  if (!ids.isEmpty()) changed();
+  List<Long> ids = new ArrayList<>(); long cutoff = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000; String[] arg = {"" + cutoff};
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT id FROM tx WHERE deleted>0 AND deleted<?", arg)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
+  if (ids.isEmpty()) return ids;
+  Db d = getWritableDatabase(); d.beginTransaction();
+  try { d.execSQL("DELETE FROM attach WHERE tx IN (SELECT id FROM tx WHERE deleted>0 AND deleted<?)", arg); d.execSQL("DELETE FROM tx WHERE deleted>0 AND deleted<?", arg); d.setTransactionSuccessful(); } finally { d.endTransaction(); }
+  changed();
   return ids;
  }
  List<Att> attachments(long tx) { List<Att> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT id,path FROM attach WHERE tx=? ORDER BY id", new String[]{"" + tx})) { while (c.moveToNext()) { Att x = new Att(); x.id = c.getLong(0); x.tx = tx; x.path = c.getString(1); l.add(x); } } return l; }
