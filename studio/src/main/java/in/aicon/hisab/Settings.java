@@ -287,6 +287,8 @@ final class Settings {
     da.addView(Ui.divider(a));
     da.addView(item(a, "user", "Profiles", "Active: " + Profiles.name(a, Profiles.active(a)), () -> Profiles.open(a)));
     da.addView(Ui.divider(a));
+    da.addView(item(a, "chart", "Pie colours", "Choose the colour of each slice", () -> PieColors.open(a)));
+    da.addView(Ui.divider(a));
    if (DriveBackup.enabled(db)) {
     da.addView(item(a, "upload", "Back up to Google Drive now", DriveBackup.backupNowValue(DriveBackup.lastBackupAt(db), DriveBackup.errorAt(db)), "Uploads a fresh copy of all your entries, accounts and attached bills to your own Google Drive right now. Backups also happen on their own after every change.", () -> DriveBackup.backupNow(a, false)));
     da.addView(Ui.divider(a));

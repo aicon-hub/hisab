@@ -18,7 +18,7 @@ public class InsightsPolishTest {
   InsightsPage.shiftScope(a, -1); assertEquals("year", a.db.pref("pieScope", ""));
  }
  @Test public void pieColoursAreMediumTones() {
-  for (int c : InsightsPage.STRONG) {
+  for (int c : PieColors.CHOICES) {
    double l = (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255.0;
    assertTrue("not too dark: " + Integer.toHexString(c), l > 0.38); assertTrue("not too light: " + Integer.toHexString(c), l < 0.72);
   }

@@ -17,6 +17,12 @@ public class SpokenNumberTest {
   assertEquals(250, amt("ഇരുന്നൂറ്റി അമ്പത്")); assertEquals(1500, amt("ആയിരത്തി അഞ്ഞൂറ്"));
   assertEquals(20, amt("ഇരുപത്\u200d".replace("\u200d", "")));
  }
+ @Test public void spokenVariantsOfFortyTwentyAndJoinedNumbers() {
+  for (String w : new String[]{"നാൽപത്", "നാല്പത്", "നാൽപ്പത്", "നാല്പ്പത്", "നാല്പതു", "നാൽപ്പതു"}) assertEquals(w, 40, amt(w + " രൂപ"));
+  assertEquals(20, amt("ഇരുപതു")); assertEquals(20, amt("ഇരുപത് രൂ")); assertEquals(20, amt("ഇരുപത് ഉറുപ്പിക"));
+  assertEquals(25, amt("ഇരുപത്തിയഞ്ച്")); assertEquals(21, amt("ഇരുപത്തിയൊന്ന്")); assertEquals(100, amt("നൂറു")); assertEquals(500, amt("അഞ്ഞൂറു"));
+  assertEquals(1500, amt("ആയിരത്തിഅഞ്ഞൂറ്")); assertEquals(60, amt("അറുപത്")); assertEquals(75, amt("എഴുപത്തിയഞ്ച്"));
+ }
  @Test public void manglishAndEnglishWords() {
   assertEquals(20, amt("irupathu")); assertEquals(150, amt("nooru anpathu")); assertEquals(2000, amt("randayiram"));
   assertEquals(150, amt("one hundred fifty")); assertEquals(2500, amt("two thousand five hundred")); assertEquals(30, amt("thirty rupees"));
