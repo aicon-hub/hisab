@@ -13,7 +13,7 @@ final class ChatBrain {
  private ChatBrain() { }
 
  static final class Reply {
-  String text; Store.Tx tx; String act = ""; // act: "", "add", "delete", "edit"
+  String text; Store.Tx tx; List<Store.Tx> txs; ChatSettings.Change set; boolean direct; String act = ""; // act: "", "add", "delete", "edit", "deleteMany"
   /** Real run record: each step is {node, text, microseconds since start}. Nodes: 0 question, 1 language, 2 intent, 3 period, 4 match, 5 read entries, 6 read lists, 7 filter, 8 check, 9 sources, 10 answer. */
   final List<Object[]> steps = new ArrayList<>();
   /** The entries the answer was computed from. */
@@ -149,6 +149,27 @@ final class ChatBrain {
   return s;
  }
 
+
+ /** Builds a Confirm card to delete every entry that matches a category and period. Nothing changes until the user confirms. */
+ private static Reply bulkDelete(Reply r, Store db, String low, LocalDate today, boolean m, Object cm) {
+  Span sp = span(low, today); Store.Cat cat = category(db, low, null);
+  boolean everything = has(low, "everything", "whole", "entire", "all my data", "all data", "all entries", "all the entries", "എല്ലാ എൻട്രി", "മുഴുവൻ");
+  intent(r, "delete many entries");
+  if (cat == null && !sp.explicit && !everything) {
+   r.text = t(m, "Which entries? Say a category (\"delete all food entries\"), a period (\"delete all entries from last month\") or \"delete everything\". Nothing was changed.", "ഏത് എൻട്രികൾ? ഒരു വിഭാഗം (\"ഭക്ഷണത്തിലെ എല്ലാ എൻട്രികളും ഡിലീറ്റ് ചെയ്യൂ\"), ഒരു കാലയളവ് അല്ലെങ്കിൽ \"എല്ലാം ഡിലീറ്റ് ചെയ്യൂ\" എന്ന് പറയൂ. ഒന്നും മാറ്റിയിട്ടില്ല.");
+   r.direct = true; return r;
+  }
+  String from = sp.explicit ? sp.from.toString() : "0000-01-01", to = sp.explicit ? sp.to.toString() : "9999-12-31";
+  List<Store.Tx> hit = new ArrayList<>();
+  for (Store.Tx x : db.txs(from, to)) if (cat == null || x.cat == cat.id) hit.add(x);
+  step(5, "Read " + hit.size() + " matching entries"); r.sources = new ArrayList<>(hit);
+  if (hit.isEmpty()) { r.text = t(m, "No entries match that. Nothing to delete.", "അത്തരം എൻട്രികളൊന്നുമില്ല. ഇല്ലാതാക്കാൻ ഒന്നുമില്ല."); r.direct = true; return r; }
+  String what = cat == null ? "" : cat.name + " ", whenEn = sp.explicit ? " from " + sp.en : "", whenMl = sp.explicit ? " (" + sp.ml + ")" : "";
+  r.txs = hit; r.act = "deleteMany";
+  r.text = t(m, "Delete " + hit.size() + " " + what + "entries" + whenEn + "? They go to the Trash for 30 days and you can Undo for 24 hours.", hit.size() + " " + what + "എൻട്രികൾ" + whenMl + " ഇല്ലാതാക്കട്ടെ? അവ 30 ദിവസം ട്രാഷിൽ ഉണ്ടാകും, 24 മണിക്കൂർ വരെ Undo ചെയ്യാം.");
+  return r;
+ }
+
  private static Store.Cat category(Store db, String low, String kind) { return category(db, low, kind, true); }
  private static Store.Cat category(Store db, String low, String kind, boolean syn) {
   List<Store.Cat> cats = db.categories(kind);
@@ -256,6 +277,14 @@ final class ChatBrain {
    return r;
   }
 
+  // ---- change a setting (never lock, PIN, backup password or Drive account)
+  if (ChatSettings.protectedTopic(" " + low + " ") && has(low, "set", "change", "turn", "switch", "disable", "enable", "remove", "reset", "forgot")) {
+   r.text = t(m, "App lock, PIN, fingerprint, backup password and the Google Drive account can only be changed in Settings. Nothing was changed.", "ആപ്പ് ലോക്ക്, പിൻ, ഫിംഗർപ്രിന്റ്, ബാക്കപ്പ് പാസ്‌വേഡ്, ഗൂഗിൾ ഡ്രൈവ് അക്കൗണ്ട് എന്നിവ സെറ്റിംഗ്സിൽ മാത്രമേ മാറ്റാൻ കഴിയൂ. ഒന്നും മാറ്റിയിട്ടില്ല."); r.direct = true; return r;
+  }
+  ChatSettings.Change sc = ChatSettings.parse(low);
+  if (sc != null) { intent(r, "change a setting"); r.set = sc; r.act = "setting"; r.text = t(m, "Change this setting? " + sc.en, "ഈ സെറ്റിംഗ് മാറ്റട്ടെ? " + sc.ml); return r; }
+  // ---- delete many entries: all, one category, one period
+  if (!last && has(low, "delete", "remove", "erase", "wipe", "clear", "kalayu", "kalayuka", "ozhivakku", "ഒഴിവാക്ക", "കളയ", "ഡിലീറ്റ്", "നീക്ക") && has(low, "all", "every", "everything", "whole", "entire", "ellam", "ellaam", "എല്ലാ", "എല്ലാം", "മുഴുവൻ")) return bulkDelete(r, db, low, today, m, cm);
   // ---- delete the last entry
   if (has(low, "delete", "remove", "undo", "cancel", "erase", "kalayu", "kalayuka", "ozhivakku", "ozhivaakku", "ഒഴിവാക്ക", "കളയ", "ഡിലീറ്റ്", "നീക്ക") && last) {
    List<Store.Tx> rc = db.recent(1);

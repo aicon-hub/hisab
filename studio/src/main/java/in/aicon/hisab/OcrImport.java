@@ -104,13 +104,11 @@ final class OcrImport {
   int rows = 0; for (LedgerPdf.Out o : ledgers) rows += o.rows;
   final int total = rows;
   Sheets.confirm(a, "Hisab export found", "This looks like a table exported from Hisab. " + total + " entries were read with their type, account, category and note. Rows already in your ledger are skipped, so importing twice adds nothing. Check the entries afterwards, because reading a PDF can misread a digit.", "Import " + total, () -> {
-   Undo.run(a, "import", () -> {
+   Undo.runOff(a, "import", "Importing entries", h -> {
     int added = 0, skipped = 0;
     for (LedgerPdf.Out o : ledgers) { int[] r = CsvIo.importEntries(a.db, o.csv); added += r[0]; skipped += r[1]; }
-    a.refresh();
-    Undo.offer(a, "Imported " + added + (skipped > 0 ? ", skipped " + skipped : ""));
-    if (then != null) then.run();
-   });
+    return "Imported " + added + (skipped > 0 ? ", skipped " + skipped : "");
+   }, then);
   });
   if (total == 0 && then != null) then.run();
  }

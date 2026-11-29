@@ -18,6 +18,7 @@ final class PinPad {
  private final MainActivity a;
  private final Predicate<String> submit;
  private final boolean auto;
+ int fixed;
 
  /** submit returns true when the PIN was accepted. auto: try it after every digit from 4 on. */
  PinPad(MainActivity a, Predicate<String> submit, boolean auto) {
@@ -50,9 +51,10 @@ final class PinPad {
   msg.setText(L.t(" "));
   if (k.equals("del")) { if (buf.length() > 0) buf.setLength(buf.length() - 1); render(false); return; }
   if (k.equals("ok")) { confirm(); return; }
-  if (buf.length() >= MAX) return;
+  if (buf.length() >= (fixed > 0 ? fixed : MAX)) return;
   buf.append(k); render(true);
-  if (auto && buf.length() >= MIN) {
+  if (auto && fixed > 0 && buf.length() == fixed) { if (!submit.test(buf.toString())) wrong("Wrong PIN"); return; }
+  if (auto && fixed == 0 && buf.length() >= MIN) {
    if (submit.test(buf.toString())) return;
    if (buf.length() == MAX) wrong("Wrong PIN");
   }
@@ -73,9 +75,11 @@ final class PinPad {
   }
  }
 
+ void refreshDots() { render(false); }
+
  private void render(boolean pop) {
   dots.removeAllViews();
-  int n = Math.max(MIN, buf.length());
+  int n = fixed > 0 ? fixed : Math.max(MIN, buf.length());
   for (int i = 0; i < n; i++) {
    View d = new View(a); boolean on = i < buf.length();
    d.setBackground(on ? Ui.shape(Ui.dark ? Ui.accent : Ui.ink, 8) : Ui.outline(0, Ui.muted, 8, 1.5f));

@@ -54,7 +54,14 @@ final class Store extends Sql {
  void setPref(String k, String v) { ContentValues cv = new ContentValues(); cv.put("k", k); cv.put("v", v); getWritableDatabase().insertWithOnConflict("prefs", null, cv, Db.CONFLICT_REPLACE); }
  boolean flag(String k, boolean def) { return pref(k, def ? "1" : "0").equals("1"); }
  /** Any stored data changed: ask DriveBackup to mirror it (no-op when backup is off). */
- private void changed() { try { DriveBackup.dataChanged(this); } catch (Exception e) { CrashLog.note(ctx, "Store.changed drive", e); } try { HisabWidget.refresh(ctx); } catch (Exception e) { CrashLog.note(ctx, "Store.changed widget", e); } }
+ private int batching; private boolean pendingChange;
+ /** Runs many writes as one transaction and tells Drive and the widget once at the end. An exception rolls everything back. */
+ void batch(Runnable work) {
+  Db d = getWritableDatabase(); d.beginTransaction(); batching++;
+  try { work.run(); d.setTransactionSuccessful(); } finally { batching--; d.endTransaction(); }
+  if (batching == 0 && pendingChange) { pendingChange = false; changed(); }
+ }
+ private void changed() { if (batching > 0) { pendingChange = true; return; } try { DriveBackup.dataChanged(this); } catch (Exception e) { CrashLog.note(ctx, "Store.changed drive", e); } try { HisabWidget.refresh(ctx); } catch (Exception e) { CrashLog.note(ctx, "Store.changed widget", e); } }
 
  List<Acc> accounts() {
   List<Acc> l = new ArrayList<>();
@@ -211,6 +218,8 @@ final class Store extends Sql {
   return id;
  }
  void deleteTx(long id) { getWritableDatabase().delete("tx", "id=?", new String[]{"" + id}); changed(); }
+ /** Sets the category of many entries in one pass: each pair is {entry id, category id}. */
+ void applyCategories(List<long[]> pairs) { Db d = getWritableDatabase(); for (long[] p : pairs) d.update("tx", cv("cat", p[1]), "id=?", new String[]{"" + p[0]}); changed(); }
  void trashTx(long id) { getWritableDatabase().update("tx", cv("deleted", System.currentTimeMillis()), "id=?", new String[]{"" + id}); changed(); }
  void restoreTx(long id) { getWritableDatabase().update("tx", cv("deleted", 0), "id=?", new String[]{"" + id}); changed(); }
  List<Tx> trash() { List<Tx> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted>0 ORDER BY deleted DESC", null)) { while (c.moveToNext()) l.add(tx(c)); } return l; }

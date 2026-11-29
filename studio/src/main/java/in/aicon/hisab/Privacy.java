@@ -20,7 +20,11 @@ final class Privacy {
    if (!Lock.valid(p1)) { a.toast("Use 4 to 8 digits", null); done.accept(false); return; }
    PinPad.ask(a, title, "Enter the same PIN again", p2 -> {
     if (!p1.equals(p2)) { a.toast("The two PINs do not match", null); done.accept(false); return; }
-    Lock.set(a.db, p1); done.accept(true);
+    Lock.set(a.db, p1);
+    Sheets.form(a, "PIN hint (optional)", new String[]{"A hint only you understand. Never type the PIN."}, new String[]{a.db.pref("pinHint", "")}, new int[]{Sheets.TEXT}, "Save", v -> {
+     if (!Lock.setHint(a.db, p1, v[0])) a.toast("The hint was not saved. Keep it under 60 characters and leave the PIN out.", null);
+    }, null);
+    done.accept(true);
    });
   });
   if (needsCurrent) PinPad.ask(a, title, "Enter your current PIN", cur -> {

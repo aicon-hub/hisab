@@ -95,9 +95,16 @@ public class MainActivity extends Activity {
   TextView sub = Ui.text(this, "Enter your PIN to open your ledger", 13.5f, Ui.muted, false); sub.setGravity(Gravity.CENTER); col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
   PinPad pad = new PinPad(this, pin -> {
    if (!Lock.verify(db, pin)) return false;
+   Lock.rememberLength(db, pin);
    Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); return true;
   }, true);
+  pad.fixed = Lock.length(db); pad.refreshDots();
   col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 18, 0, 0));
+  if (!Lock.hint(db).isEmpty()) {
+   TextView hv = Ui.text(this, "Show my PIN hint", 13.5f, Ui.muted, true); hv.setGravity(Gravity.CENTER); hv.setPadding(0, Ui.dp(16), 0, Ui.dp(4)); hv.setTag("pinHint");
+   Ui.tap(hv, () -> hv.setText(L.t("Hint: ") + Lock.hint(db)));
+   col.addView(hv, new LinearLayout.LayoutParams(-1, -2));
+  }
   if (Lock.phoneLockSet(this)) {
    TextView fg = Ui.text(this, "Forgot PIN? Use your phone lock", 13.5f, Ui.muted, true); fg.setGravity(Gravity.CENTER); fg.setPadding(0, Ui.dp(16), 0, Ui.dp(8)); fg.setTag("forgotPin");
    Ui.tap(fg, () -> Sheets.confirm(this, "Open with your phone lock?", "Android will ask for your phone's PIN, pattern, password or fingerprint. If it is right, Hisab's app lock is turned off and all your entries stay. Then set a new PIN in Settings.", "Continue", () -> {
@@ -260,7 +267,7 @@ public class MainActivity extends Activity {
  void closeTop() { if (!layers.isEmpty()) close(layers.get(layers.size() - 1)); }
  /** Switches to the other profile with a fade out and a fade in, so there is no flash or restart feel. */
  void switchProfile(int idx) {
-  if (idx == Profiles.active(this) || (idx == 1 && !Profiles.hasSecond(this))) return;
+  if (idx == Profiles.active(this) || idx < 0 || idx >= Profiles.count(this)) return;
   Ui.buzzOk(root);
   Runnable go = () -> { Profiles.setActive(this, idx); getIntent().putExtra("profileFade", true); closeAll(); recreate(); };
   if (Ui.motion(root)) root.animate().alpha(0f).scaleX(.96f).scaleY(.96f).setDuration(190).setInterpolator(new AccelerateInterpolator(1.4f)).withEndAction(go).start(); else go.run();

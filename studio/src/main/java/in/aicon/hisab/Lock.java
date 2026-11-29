@@ -56,9 +56,19 @@ final class Lock {
  /** 4 to 8 digits. */
  static boolean valid(String pin) { return pin != null && pin.matches("[0-9]{4,8}"); }
 
+ /** Number of digits in the set PIN, or 0 when not known yet (a PIN set before 1.0.45 until its next unlock). */
+ static int length(Store db) { try { int n = Integer.parseInt(db.pref("pinLen", "0")); return n >= 4 && n <= 8 ? n : 0; } catch (NumberFormatException e) { return 0; } }
+ static void rememberLength(Store db, String pin) { if (length(db) == 0 && valid(pin)) db.setPref("pinLen", "" + pin.length()); }
+ static String hint(Store db) { return db.pref("pinHint", ""); }
+ /** The hint is plain text the user typed, kept in the encrypted database. It is refused when it contains the PIN. */
+ static boolean setHint(Store db, String pin, String hint) {
+  String h = hint == null ? "" : hint.trim();
+  if (h.length() > 60 || (!h.isEmpty() && h.replace(" ", "").contains(pin))) return false;
+  db.setPref("pinHint", h); return true;
+ }
  static void set(Store db, String pin) {
   String salt = newSalt();
-  db.setPref("pinSalt", salt); db.setPref("pinHash", hash(salt, pin));
+  db.setPref("pinSalt", salt); db.setPref("pinHash", hash(salt, pin)); db.setPref("pinLen", "" + pin.length());
   unlocked = true;
  }
 
@@ -85,7 +95,7 @@ final class Lock {
  static void setBio(Store db, boolean on) { db.setPref("bioUnlock", on ? "1" : "0"); }
 
  static void clear(Store db) {
-  db.setPref("pinHash", ""); db.setPref("pinSalt", ""); db.setPref("pinFails", "0"); db.setPref("pinPause", "");
+  db.setPref("pinHash", ""); db.setPref("pinSalt", ""); db.setPref("pinLen", ""); db.setPref("pinHint", ""); db.setPref("pinFails", "0"); db.setPref("pinPause", "");
   unlocked = true;
  }
  /** True when the phone itself has a PIN, pattern, password or fingerprint screen lock. */

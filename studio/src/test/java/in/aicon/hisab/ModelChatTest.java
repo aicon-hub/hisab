@@ -23,6 +23,7 @@ public class ModelChatTest {
  }
  AiModels.M model;
  MainActivity setup(Fake f) throws Exception {
+  for (int k = 0; k < 100 && AiEngine.running; k++) Thread.sleep(50); AiEngine.running = false; /* a slow earlier answer must not block this test */
   MainActivity a = ShotTest.start(false); AiEngine.backend = f; AiEngine.loadedId = ""; model = AiModels.ALL[2];
   AiModels.delete(a, model); java.io.File mf = AiModels.file(a, model); mf.createNewFile(); new java.io.File(mf.getPath() + ".ok").createNewFile();
   a.db.setPref("aiModel", model.id); ChatPage.LOG.clear(); return a;
@@ -84,6 +85,7 @@ public class ModelChatTest {
   ChatPage.LOG.add(new String[]{"me", "q", ""});
   ModelChat.send(a, "q", facts, ChatPage.LOG, () -> { });
   for (int k = 0; k < 100 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
+  Thread.sleep(150); org.robolectric.shadows.ShadowLooper.idleMainLooper(); /* the answer is logged on the UI thread after running turns false */
   assertTrue(f.lastTexts[0].startsWith(ModelChat.SYSTEM_DATA)); assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[2].contains("Hisab data"));
  }
  @Test public void writeOffNeverChangesEntriesAndWriteOnNeedsConfirm() throws Exception {
@@ -93,6 +95,46 @@ public class ModelChatTest {
   a.db.setPref("chatWrite", "1"); ChatPage.submit(a, "tea 20");
   assertNotNull(ChatPage.pending); assertEquals(n, a.db.recent(100000).size());
   ChatPage.confirm(a); assertEquals(n + 1, a.db.recent(100000).size());
+ }
+ private static void addTx(Store db, String cat, long amount, String day) {
+  Store.Tx t = new Store.Tx(); t.kind = "expense"; t.amount = amount; t.day = day; t.account = db.accounts().get(0).id; t.note = "bulk-test";
+  for (Store.Cat c : db.categories("expense")) if (c.name.equalsIgnoreCase(cat)) t.cat = c.id;
+  db.save(t);
+ }
+ private static int liveNotes(Store db) { int n = 0; for (Store.Tx x : db.recent(100000)) if ("bulk-test".equals(x.note)) n++; return n; }
+ @Test public void deleteAllFoodAsksThenTrashesOnlyFoodAndUndoBringsItBack() throws Exception {
+  Fake f = new Fake(); MainActivity a = setup(f); a.db.wipe(); a.db.seedBasics(); ChatPage.open(a);
+  for (int i = 1; i <= 3; i++) addTx(a.db, "Food", 100 * i, "2026-05-0" + i);
+  for (int i = 1; i <= 2; i++) addTx(a.db, "Transport", 50 * i, "2026-05-1" + i);
+  a.db.setPref("chatAsked", "1"); a.db.setPref("chatWrite", "0"); ChatPage.submit(a, "delete all food entries");
+  assertNull("Write off: no card", ChatPage.pending); assertEquals(5, liveNotes(a.db));
+  a.db.setPref("chatWrite", "1"); ChatPage.submit(a, "delete all food entries");
+  assertNotNull(ChatPage.pending); assertEquals("deleteMany", ChatPage.pending.act); assertEquals(3, ChatPage.pending.txs.size());
+  assertTrue(ChatPage.pending.text.contains("3 Food entries")); assertEquals("nothing changes before Confirm", 5, liveNotes(a.db));
+  ChatPage.confirm(a);
+  for (int k = 0; k < 120 && liveNotes(a.db) != 2; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(25); }
+  assertEquals("only the 2 transport entries remain", 2, liveNotes(a.db));
+  for (int k = 0; k < 40 && !Undo.available(a, System.currentTimeMillis()); k++) Thread.sleep(25);
+  assertTrue(Undo.available(a, System.currentTimeMillis()));
+ }
+ @Test public void vagueDeleteAllAsksWhichEntriesAndChangesNothing() throws Exception {
+  Fake f = new Fake(); MainActivity a = setup(f); a.db.wipe(); a.db.seedBasics(); addTx(a.db, "Food", 100, "2026-05-01");
+  ChatBrain.Reply r = ChatBrain.ask(a.db, "delete all", java.time.LocalDate.of(2026, 6, 1));
+  assertEquals("", r.act); assertTrue(r.text.startsWith("Which entries?")); assertEquals(1, liveNotes(a.db));
+  ChatBrain.Reply e = ChatBrain.ask(a.db, "delete everything", java.time.LocalDate.of(2026, 6, 1));
+  assertEquals("deleteMany", e.act); assertEquals(1, e.txs.size());
+ }
+ @Test public void settingsByChatNeedConfirmAndLockTopicsAreRefused() throws Exception {
+  Fake f = new Fake(); MainActivity a = setup(f); ChatPage.open(a); a.db.setPref("chatAsked", "1");
+  assertEquals("Dark", ChatSettings.parse("switch to dark mode").value); assertEquals("Large", ChatSettings.parse("set text size to large").value);
+  assertEquals("USD", ChatSettings.parse("change currency to USD").value); assertEquals("1", ChatSettings.parse("turn off animations").value);
+  assertEquals("0", ChatSettings.parse("turn off vibration on every tap").value); assertEquals("500000", ChatSettings.parse("set daily limit to 5000").value);
+  assertNull(ChatSettings.parse("set my pin to 1234")); assertNull(ChatSettings.parse("turn off app lock")); assertNull(ChatSettings.parse("spinach 40"));
+  a.db.setPref("chatWrite", "1"); a.db.setPref("appearance", "Light");
+  ChatPage.submit(a, "switch to dark mode"); assertNotNull(ChatPage.pending); assertEquals("setting", ChatPage.pending.act); assertEquals("Light", a.db.pref("appearance", ""));
+  ChatPage.confirm(a); assertEquals("Dark", a.db.pref("appearance", ""));
+  ChatPage.submit(a, "change my pin"); assertNull(ChatPage.pending); assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[1].contains("only be changed in Settings"));
+  a.db.setPref("chatWrite", "0"); ChatPage.submit(a, "switch to light mode"); assertNull(ChatPage.pending); assertEquals("Dark", a.db.pref("appearance", ""));
  }
  @Test public void historySavedOnlyWhenAllowed() throws Exception {
   Fake f = new Fake(); MainActivity a = setup(f); ChatPage.open(a);

@@ -15,6 +15,16 @@ final class LedgerPage {
  }
 
  /** Swipe left on the month for the newer month, swipe right for the older one. The arrow buttons still work. */
+ /** Moves the ledger one month (+1 next, -1 previous) and slides the new month in from the side. Plain jump when animations are off. */
+ static void goMonth(MainActivity a, int dir) {
+  a.ledgerMonth = a.ledgerMonth.plusMonths(dir); a.ledgerDay = 0; a.refresh();
+  if (a.tabHost.getChildCount() == 0) return;
+  final View v = a.tabHost.getChildAt(0);
+  if (!Ui.motion(v)) return;
+  v.setTranslationX(dir * Ui.dp(72)); v.setAlpha(0.35f);
+  v.animate().translationX(0).alpha(1f).setDuration(200).start();
+ }
+
  static void swipeMonth(MainActivity a, View v, Runnable newer, Runnable older) {
   final float[] d = {0, 0}; final boolean[] drag = {false}; final int slop = android.view.ViewConfiguration.get(a).getScaledTouchSlop();
   v.setOnTouchListener((vv, e) -> {
@@ -39,8 +49,9 @@ final class LedgerPage {
   LinearLayout nav = Ui.row(a); nav.setBackground(Ui.shape(Ui.surface, 26)); nav.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
   FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink); l.setContentDescription(L.t("Previous month")); r.setContentDescription(L.t("Next month"));
   nav.addView(l, Ui.lp(Ui.dp(38), Ui.dp(38))); TextView mt = Ui.big(a, Fmt.month(ym), 18, Ui.ink); mt.setGravity(Gravity.CENTER); nav.addView(mt, Ui.weight(1)); nav.addView(r, Ui.lp(Ui.dp(38), Ui.dp(38)));
-  Ui.tap(l, () -> { a.ledgerMonth = ym.minusMonths(1); a.ledgerDay = 0; a.refresh(); }); Ui.tap(r, () -> { a.ledgerMonth = ym.plusMonths(1); a.ledgerDay = 0; a.refresh(); }); c.addView(nav);
-  swipeMonth(a, mt, () -> { a.ledgerMonth = ym.plusMonths(1); a.ledgerDay = 0; a.refresh(); }, () -> { a.ledgerMonth = ym.minusMonths(1); a.ledgerDay = 0; a.refresh(); });
+  Ui.tap(l, () -> goMonth(a, -1)); Ui.tap(r, () -> goMonth(a, 1)); c.addView(nav);
+  swipeMonth(a, mt, () -> goMonth(a, 1), () -> goMonth(a, -1));
+  if (sv[0] instanceof SwipeScroll) ((SwipeScroll) sv[0]).onSwipe = dir -> { Ui.buzzTick(sv[0]); goMonth(a, dir); };
 
   boolean ranged = !a.ledgerFrom.isEmpty() || !a.ledgerTo.isEmpty();
   String lf = ranged ? (a.ledgerFrom.isEmpty() ? "0000-01-01" : a.ledgerFrom) : Fmt.from(ym), lt = ranged ? (a.ledgerTo.isEmpty() ? "9999-12-31" : a.ledgerTo) : Fmt.to(ym);
