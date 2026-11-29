@@ -76,6 +76,12 @@ final class Charts {
   final long[] v; final int[] colors; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); String centerTop = "", centerBottom = ""; final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
   Donut(Context c, long[] v, int[] colors, String top, String bottom) { super(c); this.v = v; this.colors = colors; centerTop = top; centerBottom = bottom; setContentDescription(L.t(top + " " + bottom)); p.setStyle(Paint.Style.STROKE); tp.setTextAlign(Paint.Align.CENTER); }
   java.util.function.IntConsumer pick;
+  /** A longer sweep that overshoots a little and settles, so a new period feels alive. */
+  @Override void play() {
+   if (!Ui.motion(this)) { t = 1f; return; }
+   t = 0f; ValueAnimator a = ValueAnimator.ofFloat(0f, 1f); a.setDuration(1100); a.setInterpolator(new android.view.animation.OvershootInterpolator(0.9f));
+   a.addUpdateListener(x -> { t = (float) x.getAnimatedValue(); invalidate(); }); a.start();
+  }
   @Override public boolean onTouchEvent(android.view.MotionEvent e) {
    if (pick == null) return super.onTouchEvent(e);
    if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) return true;
@@ -95,10 +101,11 @@ final class Charts {
   @Override protected void onDraw(Canvas c) {
    float w = Math.min(getWidth(), getHeight()), sw = w * 0.17f, r = (w - sw) / 2f, cx = getWidth() / 2f, cy = getHeight() / 2f; long total = 0; for (long x : v) total += x;
    p.setStrokeWidth(sw); p.setStrokeCap(Paint.Cap.BUTT); p.setColor(Ui.surface2); c.drawCircle(cx, cy, r, p);
-   if (total > 0) { float start = 0, gap = v.length > 1 ? 2.4f : 0, avail = 360f * t;
-    for (int i = 0; i < v.length; i++) { float sweep = 360f * v[i] / total; float from = start + gap / 2, len = Math.max(0, sweep - gap); start += sweep; if (from >= avail) break; p.setColor(colors[i % colors.length]); c.drawArc(cx - r, cy - r, cx + r, cy + r, from - 90, Math.min(len, avail - from), false, p); }
+   float spin = (1f - t) * -70f, pop = 0.82f + 0.18f * Math.min(1f, t * 1.4f); p.setStrokeWidth(sw * pop); r = (w - sw * pop) / 2f;
+   if (total > 0) { float start = 0, gap = v.length > 1 ? 2.4f : 0, avail = 360f * Math.min(1f, t);
+    for (int i = 0; i < v.length; i++) { float sweep = 360f * v[i] / total; float from = start + gap / 2, len = Math.max(0, sweep - gap); start += sweep; if (from >= avail) break; p.setColor(colors[i % colors.length]); c.drawArc(cx - r, cy - r, cx + r, cy + r, from - 90 + spin, Math.min(len, avail - from), false, p); }
    }
-   tp.setTypeface(Ui.displayBold); tp.setColor(Ui.ink); tp.setTextSize(Ui.dp(22)); c.drawText(centerTop, cx, cy + Ui.dp(2), tp);
+   tp.setAlpha(255); tp.setTypeface(Ui.displayBold); tp.setColor(Ui.ink); tp.setTextSize(Ui.dp(22)); tp.setAlpha((int) (255 * Math.min(1f, t * 1.6f))); c.drawText(centerTop, cx, cy + Ui.dp(2) + Ui.dp(8) * (1f - Math.min(1f, t)), tp);
    tp.setTypeface(Ui.body); tp.setColor(Ui.muted); tp.setTextSize(Ui.dp(11)); c.drawText(centerBottom, cx, cy + Ui.dp(20), tp);
   }
  }

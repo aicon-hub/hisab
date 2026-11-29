@@ -282,7 +282,7 @@ final class HomePage {
   else if(value.toLowerCase(Locale.ROOT).matches("(?s).*\\byesterday\\b.*")||value.toLowerCase(Locale.ROOT).matches("(?s).*\\binnale\\b.*"))day=day.minusDays(1);
   value=value.replaceAll("(?i)\\b(yesterday|today|innale|innu)\\b", " ").replaceAll("(?i)\\b(?:rs\\.?|inr)\\s*", "").replace("₹","");
   java.util.regex.Matcher amount=java.util.regex.Pattern.compile("(?<![a-zA-Z0-9.-])([0-9][0-9,]*(?:\\.[0-9]{1,2})?)(?![0-9.])").matcher(value);
-  if(!amount.find())return null;String token=amount.group(1);long amt=Ledger.parse(token.replace(",",""));int st=amount.start(),en=amount.end();if(amt<=0||amount.find())return null;
+  if(!amount.find()){SpokenNumber.Hit said=SpokenNumber.find(value);if(said==null)return null;value=said.rest+" "+said.amount;amount=java.util.regex.Pattern.compile("(?<![a-zA-Z0-9.-])([0-9][0-9,]*(?:\\.[0-9]{1,2})?)(?![0-9.])").matcher(value);if(!amount.find())return null;}String token=amount.group(1);long amt=Ledger.parse(token.replace(",",""));int st=amount.start(),en=amount.end();if(amt<=0||amount.find())return null;
   String note=(value.substring(0,st)+" "+value.substring(en)).trim().replaceAll("\\s+"," ");String lower=note.toLowerCase(Locale.ROOT);boolean income=lower.matches("(?s).*\\b(salary|received|got|income|shambalam|sambalam|ശമ്പളം|വരുമാനം)\\b.*");String catName=null;
   for(String w:lower.split("\\s+"))for(String[] group:WORDS)if(Arrays.asList(group[1].split(" ")).contains(w))catName=group[0];
   if(catName==null)catName=CategoryIcons.existingCategory(CategoryIcons.suggest(note));

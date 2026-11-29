@@ -9,15 +9,26 @@ final class Recheck {
 
  /** Entry id to new category id, for each Others entry that has a clear better match. */
  static List<long[]> plan(Store db) {
-  List<long[]> out = new ArrayList<>(); long other = 0; java.util.Map<String, Long> byName = new java.util.HashMap<>();
-  for (Store.Cat c : db.categories("expense")) { String n = c.name.toLowerCase(java.util.Locale.ROOT); byName.put(n, c.id); if (n.equals("other") || n.equals("others")) other = c.id; }
+  List<long[]> out = new ArrayList<>(); java.util.Set<Long> others = new java.util.HashSet<>(); java.util.Map<String, Long> byName = new java.util.HashMap<>();
+  for (Store.Cat c : db.categories("expense")) { String n = c.name.toLowerCase(java.util.Locale.ROOT).trim(); byName.put(n, c.id); if (isOther(n)) others.add(c.id); }
   for (Store.Tx t : db.recent(1000000)) {
-   if (!"expense".equals(t.kind) || (t.cat != other && t.cat != 0) || t.note == null) continue;
+   if (!"expense".equals(t.kind) || (t.cat != 0 && !others.contains(t.cat)) || t.note == null) continue;
    String name = CategoryIcons.existingCategory(CategoryIcons.suggest(t.note));
-   Long id = name == null ? null : byName.get(name.toLowerCase(java.util.Locale.ROOT));
-   if (id != null && id != other && id != 0) out.add(new long[]{t.id, id});
+   Long id = name == null ? null : find(byName, name.toLowerCase(java.util.Locale.ROOT));
+   if (id != null && id != 0 && !others.contains(id)) out.add(new long[]{t.id, id});
   }
   return out;
+ }
+
+ /** Other, Others, Misc, or the Malayalam word for other. */
+ private static boolean isOther(String n) { return n.startsWith("other") || n.startsWith("misc") || n.startsWith("\u0d2e\u0d31\u0d4d\u0d31"); }
+
+ /** A category by exact name, or the one whose name starts with the wanted word or has it as a whole word ("Food & drinks" for Food). */
+ private static Long find(java.util.Map<String, Long> byName, String want) {
+  Long id = byName.get(want); if (id != null) return id;
+  for (java.util.Map.Entry<String, Long> e : byName.entrySet()) for (String w : e.getKey().split("[^\\p{L}\\p{M}0-9]+")) if (w.equals(want)) return e.getValue();
+  for (java.util.Map.Entry<String, Long> e : byName.entrySet()) if (e.getKey().startsWith(want)) return e.getValue();
+  return null;
  }
 
  static void ask(MainActivity a) {

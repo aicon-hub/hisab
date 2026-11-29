@@ -15,7 +15,10 @@ final class InsightsPage {
   LinearLayout nav = Ui.row(a); nav.setBackground(Ui.shape(Ui.surface, 26)); nav.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
   FrameLayout l = Ui.badge(a, "left", 38, Ui.surface2, Ui.ink), r = Ui.badge(a, "right", 38, Ui.surface2, Ui.ink); l.setContentDescription(L.t("Previous month")); r.setContentDescription(L.t("Next month"));
   nav.addView(l, Ui.lp(Ui.dp(38), Ui.dp(38))); TextView mt = Ui.big(a, Fmt.month(ym), 18, Ui.ink); mt.setGravity(Gravity.CENTER); nav.addView(mt, Ui.weight(1)); nav.addView(r, Ui.lp(Ui.dp(38), Ui.dp(38)));
-  Ui.tap(l, () -> { a.insightMonth = ym.minusMonths(1); a.refresh(); }); Ui.tap(r, () -> { a.insightMonth = ym.plusMonths(1); a.refresh(); }); c.addView(nav);
+  final int stepM = pieYear ? 12 : 1;
+  if (pieYear) mt.setText(String.valueOf(ym.getYear()));
+  Ui.tap(l, () -> { a.insightMonth = ym.minusMonths(stepM); a.refresh(); }); Ui.tap(r, () -> { a.insightMonth = ym.plusMonths(stepM); a.refresh(); }); c.addView(nav);
+  if (sv[0] instanceof SwipeScroll) ((SwipeScroll) sv[0]).onSwipe = dir -> { Ui.buzzTick(sv[0]); a.insightMonth = a.insightMonth.plusMonths((long) dir * stepM); a.refresh(); };
 
   List<Store.Tx> month = db.txs(Fmt.from(ym), Fmt.to(ym)); Map<Long, Store.Cat> cats = db.categoryMap(); long in = 0, out = 0; Map<Long, Long> byCat = new HashMap<>(); Map<String, Long> byNote = new HashMap<>(); long[] week = new long[7];
   for (Store.Tx t : month) { if (t.kind.equals("income")) in += t.amount; if (t.kind.equals("expense")) { out += t.amount; byCat.merge(t.cat, t.amount, Long::sum); if (!t.note.isEmpty()) byNote.merge(t.note, t.amount, Long::sum); week[LocalDate.parse(t.day).getDayOfWeek().getValue() - 1] += t.amount; } }
@@ -48,7 +51,8 @@ final class InsightsPage {
   { LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("pieScopeSwitch");
    String[][] opts = {{"month", "This month"}, {"year", "This year"}, {"all", "All time"}};
    for (String[] o : opts) { boolean on = o[0].equals(pieScope); TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true); t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9)); if (on) t.setBackground(Ui.shape(Ui.accent, 18)); t.setContentDescription(L.t(o[1])); Ui.tap(t, () -> { db.setPref("pieScope", o[0]); a.refresh(); }); seg.addView(t, Ui.weight(1)); }
-   c.addView(seg, Ui.lpm(-1, -2, 0, 0, 0, 12)); }
+   c.addView(seg, Ui.lpm(-1, -2, 0, 0, 0, 12));
+   if (sv[0] instanceof SwipeScroll) { ((SwipeScroll) sv[0]).zone = seg; ((SwipeScroll) sv[0]).zoneSwipe = dir -> { Ui.buzzTick(sv[0]); shiftScope(a, dir); }; } }
   final String pFrom = pieAll ? "0000-01-01" : pieYear ? ym.getYear() + "-01-01" : Fmt.from(ym), pTo = pieAll ? "9999-12-31" : pieYear ? ym.getYear() + "-12-31" : Fmt.to(ym);
   Map<Long, Long> pieCat = byCat; long pieOut = out;
   if (pieAll || pieYear) { pieCat = db.expenseByCat(pFrom, pTo); pieOut = 0; for (long v : pieCat.values()) pieOut += v; }
@@ -57,8 +61,8 @@ final class InsightsPage {
   if (es.isEmpty()) cc.addView(Kit.empty(a, "chart", "No spending", "Nothing noted in this month.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null)));
   else {
    int n = Math.min(es.size(), 6); long[] vals = new long[n + (es.size() > n ? 1 : 0)]; int[] cols = new int[vals.length]; long rest = 0;
-   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = strong(i); } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF475569; }
-   final List<Map.Entry<Long, Long>> esF = es; final int nF = n; Charts.Donut d = new Charts.Donut(a, vals, cols, Fmt.compact(pieOut), pieAll ? "all time" : pieYear ? "this year" : "spent"); d.pick = idx -> categoryEntries(a, esF, nF, idx, pFrom, pTo); cc.addView(d, Ui.lpm(Ui.dp(190), Ui.dp(190), 0, 4, 0, 14)); ((LinearLayout.LayoutParams) d.getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
+   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = strong(i); } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF94A3B8; }
+   final List<Map.Entry<Long, Long>> esF = es; final int nF = n; Charts.Donut d = new Charts.Donut(a, vals, cols, Fmt.compact(pieOut), pieAll ? "all time" : pieYear ? String.valueOf(ym.getYear()) : Fmt.monthShort(ym) + " " + ym.getYear()); d.pick = idx -> categoryEntries(a, esF, nF, idx, pFrom, pTo); cc.addView(d, Ui.lpm(Ui.dp(190), Ui.dp(190), 0, 4, 0, 14)); ((LinearLayout.LayoutParams) d.getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
    for (int i = 0; i < Math.min(es.size(), 7); i++) { Store.Cat ct = cats.get(es.get(i).getKey()); long v = es.get(i).getValue(); int pct = pieOut > 0 ? (int) Math.round(100.0 * v / pieOut) : 0;
     LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(8), 0, Ui.dp(8)); row.addView(Ui.badge(a, ct == null ? "other" : ct.icon, 34, strong(i), 0xFFFFFFFF), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
     LinearLayout m = Ui.col(a); LinearLayout h = Ui.row(a); h.addView(Ui.text(a, ct == null ? "Other" : ct.name, 14.5f, Ui.ink, true), Ui.weight(1)); h.addView(Ui.text(a, Fmt.money(v) + "  " + pct + "%", 13, Ui.muted, true)); m.addView(h);
@@ -122,6 +126,13 @@ final class InsightsPage {
   if (!ns.isEmpty()) { c.addView(Kit.sectionHead(a, "Top notes", null, null)); LinearLayout nc = Ui.card(a); for (int i = 0; i < Math.min(4, ns.size()); i++) { if (i > 0) nc.addView(Ui.divider(a)); LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(11), 0, Ui.dp(11)); row.addView(Ui.text(a, ns.get(i).getKey(), 15, Ui.ink, true), Ui.weight(1)); row.addView(Ui.text(a, Fmt.money(ns.get(i).getValue()), 14, Ui.muted, true)); nc.addView(row); } c.addView(nc); }
   Ui.enter(c); return sv[0];
  }
+ /** Moves the By category tab: month, year, all time. dir +1 goes right, -1 goes left. Stops at the ends. */
+ static void shiftScope(MainActivity a, int dir) {
+  String[] order = {"month", "year", "all"}; int i = Arrays.asList(order).indexOf(a.db.pref("pieScope", "month"));
+  int n = Math.max(0, Math.min(order.length - 1, i + dir)); if (n == i) return;
+  a.db.setPref("pieScope", order[n]); a.refresh();
+ }
+
  static View dot(MainActivity a, int color) { View v = new View(a); v.setBackground(Ui.shape(color, 5)); return v; }
 
  /** Plain-text month recap for sharing anywhere. Amounts use the user's currency. */
@@ -144,7 +155,7 @@ final class InsightsPage {
   return b.toString();
  }
 
- static final int[] STRONG = {0xFF1D4ED8, 0xFFB3261E, 0xFF0B6E4F, 0xFFB45309, 0xFF7E22CE, 0xFF0F766E, 0xFFBE185D};
+ static final int[] STRONG = {0xFF4F8EF7, 0xFFEE6F6A, 0xFF3DB88A, 0xFFF0A23C, 0xFF9A7BE8, 0xFF2FB3C6, 0xFFE46AA5};
  static int strong(int i) { return STRONG[i % STRONG.length]; }
 
  /** Sheet listing the entries behind one slice. Index n and above is the "Other" slice. */

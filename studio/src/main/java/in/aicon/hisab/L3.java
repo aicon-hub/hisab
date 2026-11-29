@@ -248,6 +248,7 @@ final class L3 {
   L.add("Tap Allow and Hisab reads your phone's memory, processor, graphics chip and free storage to mark each model. It reads only what Android shows any app, on this phone only, and sends nothing.", "അനുവദിക്കുക തൊട്ടാൽ ഹിസാബ് ഫോണിന്റെ മെമ്മറി, പ്രോസസർ, ഗ്രാഫിക്സ് ചിപ്പ്, ബാക്കി സ്റ്റോറേജ് എന്നിവ വായിച്ച് ഓരോ മോഡലും അടയാളപ്പെടുത്തും. ഏത് ആപ്പിനും ആൻഡ്രോയിഡ് കാണിക്കുന്നത് മാത്രമേ വായിക്കൂ, ഈ ഫോണിൽ മാത്രം, ഒന്നും അയക്കില്ല.");
   L.add("This month", "ഈ മാസം");
   L.add("This year", "ഈ വർഷം");
+  L.add("Android blocks SMS for apps not from a store. In App info, allow restricted settings, then allow SMS", "സ്റ്റോറിൽ നിന്നല്ലാത്ത ആപ്പുകൾക്ക് Android SMS തടയുന്നു. ആപ്പ് വിവരത്തിൽ നിയന്ത്രിത ക്രമീകരണങ്ങൾ അനുവദിക്കുക, എന്നിട്ട് SMS അനുവദിക്കുക");
   L.add("Top notes", "പ്രധാന കുറിപ്പുകൾ");
   L.add("Version, share Hisab", "പതിപ്പ്, ഹിസാബ് പങ്കിടുക");
   L.add("WHO'S IN (BESIDES YOU)", "ആരൊക്കെയുണ്ട് (നിങ്ങളെ കൂടാതെ)");
