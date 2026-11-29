@@ -16,11 +16,12 @@ final class FoodWords {
   + "pizza burger sandwich shawarma alfaham mandi kuzhimandi fries noodles pasta momos rolls roll cake pastry puff cutlet nuggets chicken mutton egg omelette bread bun samoosa dessert mithai biscuit biscuits chips namkeen chocolate chocolates candy popcorn dosha kothu kothuparotta thattu "
   + "swiggy zomato takeaway parcel dine cream";
 
- private static final Set<String> EXACT = new HashSet<>(Arrays.asList((MALAYALAM + " " + LATIN).split(" ")));
+ private static final Set<String> EXACT = new HashSet<>(Arrays.asList(SpokenNumber.norm(MALAYALAM + " " + LATIN).split(" ")));
 
  /** True when a word is a food word, or a Malayalam word that starts with a food stem of 3 or more letters (for endings like ചോറും, ചായയ്ക്ക്). */
  static boolean isFood(String word) {
   if (word == null || word.isEmpty()) return false;
+  word = SpokenNumber.norm(word); if (word.isEmpty()) return false;
   if (EXACT.contains(word)) return true;
   if (!isMalayalam(word)) return false;
   for (String stem : EXACT) if (stem.length() >= 3 && isMalayalam(stem) && word.length() > stem.length() && word.startsWith(stem)) return true;

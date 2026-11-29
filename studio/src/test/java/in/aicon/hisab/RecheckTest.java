@@ -23,4 +23,19 @@ public class RecheckTest {
   db.applyCategories(p); int stillOther = 0; for (Store.Tx t : db.recent(100)) if (t.cat == 0 && "random thing".equals(t.note)) stillOther++;
   assertEquals(1, stillOther); assertTrue(Recheck.plan(db).size() <= p.size() - 2);
  }
+
+ @Test public void joinerSpellingsAndOtherCategoryNamesStillMatch() throws Exception {
+  MainActivity a = ShotTest.start(false); Store db = a.db; db.wipe(); db.seedBasics();
+  // same words typed with a zero width joiner, and an old chillu spelling
+  add(db, "ചോറ്\u200d", 0); add(db, "ക\u0d1e\u0d4d\u0d1e\u0d3fയും", 0); add(db, "ബിരിയാണി\u200c", 0); add(db, "random thing", 0);
+  assertEquals("food", CategoryIcons.suggest("ബിരിയാണി\u200c")); assertEquals("food", CategoryIcons.suggest("ദോശ\u200d"));
+  assertEquals(3, Recheck.plan(db).size());
+ }
+ @Test public void categoriesNamedLikeFoodDrinksAndOthersAreFound() throws Exception {
+  MainActivity a = ShotTest.start(false); Store db = a.db; db.wipe();
+  db.addCategory("Food & drinks", "expense", "food"); db.addCategory("Others", "expense", "other"); db.addAccount("Cash", "cash", 0);
+  long others = 0; for (Store.Cat c : db.categories("expense")) if (c.name.equals("Others")) others = c.id;
+  add(db, "chaya", others); add(db, "kanji", others); add(db, "bus", others);
+  assertEquals(2, Recheck.plan(db).size());
+ }
 }

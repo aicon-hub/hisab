@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.46 (test build)
+- Amounts said in words now work in quick add and voice: Malayalam (ഇരുപത്, നൂറ്റിയമ്പത്, രണ്ടായിരം), Manglish (irupathu, nooru anpathu) and English (fifty, one lakh). "ബിരിയാണി 40" with Malayalam or Latin digits still works.
+- Food words: Malayalam text with invisible joiner characters or the old chillu spelling is matched. Re-check Others also finds categories named like "Food & drinks" and "Others".
+- Insights: swipe anywhere to change the month (the year when By category is on This year). Swipe on the tab strip to switch This month, This year, All time. The pie shows its period.
+- Pie: medium tone colours and a new load animation (spin, sweep with a small overshoot, total fades in). Off when animations are off.
+- The widget logo and the default app icon are lime. Orange is no longer the default.
+- When Android blocks the SMS permission for an app installed from a file, Hisab explains it and opens App info, where "Allow restricted settings" is.
+
 ## 1.0.45 (test build)
 - Any number of profiles (Personal, Work, Organisation or any name). Each is a separate ledger with its own database and its own Drive backup file. Add them in Settings > Profiles. Personal keeps its original file.
 - The round picture on Home has a small gear so it reads as Settings. Swipe up for the next profile and down for the previous one. Tap still opens Settings.

@@ -26,9 +26,11 @@ public class HisabWidget extends AppWidgetProvider {
  @Override public void onUpdate(Context c, AppWidgetManager mgr, int[] ids) {
   Store db = new Store(c);
   String today = Fmt.money(todaySpend(db)), total = Fmt.money(totalExpense(db));
+  int logo = logoRes(c, LauncherIcons.variant(db));
   db.close();
   for (int id : ids) {
    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_quick);
+   v.setImageViewResource(R.id.widgetLogo, logo);
    v.setTextViewText(R.id.widgetToday, today);
    v.setTextViewText(R.id.widgetTotal, total);
    Intent tap = new Intent(c, MainActivity.class).putExtra("quick", "expense").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -37,6 +39,13 @@ public class HisabWidget extends AppWidgetProvider {
    v.setOnClickPendingIntent(R.id.widgetRoot, PendingIntent.getActivity(c, 12, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
    mgr.updateAppWidget(id, v);
   }
+ }
+
+ /** The widget logo uses the same colour as the launcher icon the user picked, lime by default. */
+ static int logoRes(Context c, String variant) {
+  String name = variant.equals("Original") ? "ic_launcher" : "icon_" + variant.toLowerCase(java.util.Locale.ROOT).replace(" ", "");
+  int id = c.getResources().getIdentifier(name, "mipmap", c.getPackageName());
+  return id != 0 ? id : R.mipmap.icon_lime;
  }
 
  /** Called after any ledger change so the numbers never lag. */
