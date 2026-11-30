@@ -11,6 +11,12 @@
 - Trash ANR with 100,000 entries: FIX in tree. Paging, bulk statements, off-main bulk actions. Tests in Trash1048Test (4). Phone: items 1 to 6.
 - AI bulk delete scale: CHANGED to 500 ids per statement. Phone: item 7.
 
+## 15. Build 1.0.50 (this build only)
+- Plain "Hisab" spinner screen before the logo (Salman 2:09 PM): REMOVED. Launch screen shows while the ledger opens. Tests in Launch1050Test. Phone: items 1 to 3, 8.
+- Coffee page: QR on top, UPI ID only, Copy button, QR tap opens UPI app, no amount: DONE. Tests in Launch1050Test. Phone: items 5 to 7.
+- One-frame page jump and blank Look frame in the 1.0.49 video: FIX in tree (scroll restored before first draw). Test in Launch1050Test. Phone: item 4. The blank frame is NOT proven fixed: cause not isolated, the page is rebuilt in one pass now.
+- Ledger open time itself (about 2.3 s on his phone): NOT changed. It now runs behind the logo.
+
 ## 14. Build 1.0.49 (this build only)
 - Flicker and long load reported on 1.0.48 recordings: FIX in tree (SQL totals, single rebuild on look change). Tests in Perf1049Test. Phone: items 1 to 6.
 - About showed Version 1.0.43: FIX (reads installed version). Phone: item 7.

@@ -27,14 +27,15 @@ public class MainActivity extends Activity {
  final List<Layer> layers = new ArrayList<>();
  final Map<Integer, Consumer<Intent>> results = new HashMap<>();
  final Map<Integer, Runnable> cancels = new HashMap<>();
- View toastView; boolean launching; volatile boolean ready;
+ View toastView; boolean launching; volatile boolean ready; View splashView; long splashAt;
 
  static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); CrashLog.install(this);
   db = new Store(this);
-  StoreStart.run(this, db, () -> finishCreate(b));
+  splashAt = android.os.SystemClock.elapsedRealtime();
+  splashView = StoreStart.run(this, db, () -> finishCreate(b));
  }
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
@@ -62,7 +63,8 @@ public class MainActivity extends Activity {
   }
   launching = b == null && Ui.motion(root) && !getIntent().getBooleanExtra("noLaunch", false);
   long t0 = System.currentTimeMillis(); build(); db.setPref("startScreenMs", "" + (System.currentTimeMillis() - t0));
-  if (launching) showLaunch();
+  if (launching) showLaunch(); else splashView = null;
+  StoreStart.remember(this);
   LauncherIcons.apply(this);
   Reminders.schedule(this, db);
   AutoRemind.schedule(this, db);
@@ -133,6 +135,7 @@ public class MainActivity extends Activity {
   boolean dark = mode.equals("Dark") || (mode.equals("System") && sysDark);
   Ui.theme(this, dark, db.flag("pureBlack", false), db.pref("accent", "Lime"), db.pref("font", "Inter"), textScale(), parseHex(db.pref("accentHex", "")));
   if(root!=null)LauncherIcons.apply(this);
+  StoreStart.remember(this);
   Window w = getWindow(); w.getDecorView().setBackgroundColor(Ui.bg);
   int flags = w.getDecorView().getSystemUiVisibility();
   w.getDecorView().setSystemUiVisibility(dark ? flags & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 16) : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 16);
@@ -229,19 +232,27 @@ public class MainActivity extends Activity {
  /** One rebuild after a look change (theme, accent, font, pure black, date style): colours, tab, dock and open screens, each built once. */
  void restyle() { applyTheme(); build(); refreshLayers(); }
 
+ /** Puts a rebuilt page back at its old scroll position before its first frame is drawn, so it never shows one frame at the top. */
+ static void keepScroll(View v, int y) {
+  if (!(v instanceof ScrollView) || y <= 0) return;
+  v.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+   @Override public boolean onPreDraw() { v.getViewTreeObserver().removeOnPreDrawListener(this); v.scrollTo(0, y); return false; }
+  });
+ }
+
  /** Rebuild the visible tab and any open layers after data changes. */
  void refresh() {
   int sy = 0; View cur = tabHost.getChildCount() > 0 ? tabHost.getChildAt(0) : null; if (cur instanceof ScrollView) sy = cur.getScrollY();
   tabHost.removeAllViews(); View v;
   switch (tab) { case 1: v = LedgerPage.build(this); break; case 3: v = InsightsPage.build(this); break; case 4: v = PeoplePage.build(this); break; default: v = HomePage.build(this); }
-  tabHost.addView(v, new FrameLayout.LayoutParams(-1, -1)); final int fy = sy; if (v instanceof ScrollView) v.post(() -> v.scrollTo(0, fy));
+  tabHost.addView(v, new FrameLayout.LayoutParams(-1, -1)); keepScroll(v, sy);
   refreshLayers();
  }
 
  /** Rebuild the content of every open layer, in place. */
  void refreshLayers() {
   for (Layer l : new ArrayList<>(layers)) if (l.build != null && l.content != null) {
-   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; final int fly = ly; if (n instanceof ScrollView) n.post(() -> n.scrollTo(0, fly));
+   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; keepScroll(n, ly);
   }
  }
 
@@ -337,16 +348,31 @@ public class MainActivity extends Activity {
   m.addView(Brand.byLine(this, Ui.ink), Ui.lpm(-2,-2,0,18,0,0));
   f.addView(m, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER)); return f;
  }
- void showLaunch() {
-  FrameLayout f=launchView(); root.addView(f,new FrameLayout.LayoutParams(-1,-1));
-  View content=f.getChildAt(0); content.setAlpha(0); content.setScaleX(.96f);content.setScaleY(.96f);
+ /** The launch screen with its logo animation. It is also what shows while the ledger opens, so nothing plain appears before it. */
+ FrameLayout launchSplash() {
+  StoreStart.restoreLook(this); getWindow().getDecorView().setBackgroundColor(Ui.bg);
+  FrameLayout f = launchView(); playLaunch(f); return f;
+ }
+ private void playLaunch(FrameLayout f) {
+  View content = f.getChildAt(0); content.setAlpha(0); content.setScaleX(.96f); content.setScaleY(.96f);
   content.animate().alpha(1).scaleX(1).scaleY(1).setDuration(420).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-  ((Charts.Logo)f.findViewWithTag("launchLogo")).play();
-  f.setClickable(false); f.postDelayed(()->{
-   tabHost.setAlpha(0);tabHost.setTranslationY(Ui.dp(8));
+  ((Charts.Logo) f.findViewWithTag("launchLogo")).play();
+ }
+ /** Keeps the launch screen already on screen, so the animation never restarts, and holds it until it has shown for 850 ms. */
+ void showLaunch() {
+  FrameLayout f; long hold = 850;
+  if (splashView instanceof FrameLayout) {
+   f = (FrameLayout) splashView;
+   if (f.getParent() instanceof ViewGroup) ((ViewGroup) f.getParent()).removeView(f);
+   hold = Math.max(0, 850 - (android.os.SystemClock.elapsedRealtime() - splashAt));
+  } else { f = launchView(); playLaunch(f); }
+  splashView = null;
+  root.addView(f, new FrameLayout.LayoutParams(-1, -1));
+  f.setClickable(false); f.postDelayed(() -> {
+   tabHost.setAlpha(0); tabHost.setTranslationY(Ui.dp(8));
    tabHost.animate().alpha(1).translationY(0).setDuration(300).start();
-   f.animate().alpha(0).setDuration(300).withEndAction(()->{root.removeView(f);launching=false;}).start();
-  },850);
+   f.animate().alpha(0).setDuration(300).withEndAction(() -> { root.removeView(f); launching = false; }).start();
+  }, hold);
  }
 
  @Override public void onConfigurationChanged(Configuration c) {

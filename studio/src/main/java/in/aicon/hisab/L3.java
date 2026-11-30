@@ -30,7 +30,6 @@ final class L3 {
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
   {"Notes kept on (\\d+) days of (\\d+)", "$2-ൽ $1 ദിവസം കുറിപ്പുകൾ എഴുതി"},
   {"UPI ID: (.+)", "UPI ഐഡി: $1"},
-  {"Name: (.+)", "പേര്: $1"},
   {"Over by (.+)", "$1 അധികം"},
   {"Version (.+) test build", "പതിപ്പ് $1 ടെസ്റ്റ് ബിൽഡ്"},
   {"Last start: opened in (.+) ms, first screen in (.+) ms", "അവസാന തുടക്കം: $1 ms-ൽ തുറന്നു, ആദ്യ സ്ക്രീൻ $2 ms-ൽ"},
@@ -286,6 +285,11 @@ final class L3 {
   L.add("by AiCoN", "AiCoN-ന്റെ");
   L.add("Buy the developer a coffee", "ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങി നൽകൂ");
   L.add("Optional. Scan a UPI QR code", "ഐച്ഛികം. UPI QR കോഡ് സ്കാൻ ചെയ്യൂ");
+  L.add("Copy UPI ID", "UPI ഐഡി പകർത്തുക");
+  L.add("Open in a UPI app", "UPI ആപ്പിൽ തുറക്കുക");
+  L.add("No UPI app found on this phone", "ഈ ഫോണിൽ UPI ആപ്പ് കണ്ടില്ല");
+  L.add("Tap the QR to open your UPI app", "നിങ്ങളുടെ UPI ആപ്പ് തുറക്കാൻ QR-ൽ തൊടൂ");
+  L.add("UPI QR code. Tap to open your UPI app", "UPI QR കോഡ്. UPI ആപ്പ് തുറക്കാൻ തൊടൂ");
   L.add("Support the developer", "ഡെവലപ്പറെ പിന്തുണയ്ക്കൂ");
   L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തന്നെ തുടരും. ഇത് ഉപകാരപ്പെട്ടെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങി നൽകാം. ഇത് ഐച്ഛികമാണ്, ആപ്പിൽ ഒന്നും മാറില്ല.");
   L.add("UPI QR code", "UPI QR കോഡ്");
