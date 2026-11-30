@@ -91,6 +91,7 @@ final class SmsTx {
   String pair = pairKey(account, day, t.amount, t.who);
   if (!t.utr.isEmpty() && !db.pref("smsTxUtr:" + t.utr, "").isEmpty()) return false;
   if (!db.pref("smsTx:" + pair, "").isEmpty()) return false; // seen, or imported then deleted: never re-add
+  if (!UpiNotif.claim(db, "sms", t.amount, when)) return false; // the same payment was already added from a UPI alert
   Store.Tx x = new Store.Tx(); x.kind = "expense"; x.amount = t.amount; x.day = day; x.account = account; x.cat = categoryFor(db, t); x.note = (t.who.isEmpty() ? "Bank SMS expense" : pretty(t.who)) + (balance == null ? "" : " · bal " + BankSms.inr(balance));
   long id = db.save(x);
   db.setPref("smsTx:" + pair, "" + id);

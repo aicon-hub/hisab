@@ -24,3 +24,11 @@
 - 1.0.47 items (voice, food words, Insights swipe): no new evidence from the phone yet.
 - Launch screen colour name, About logo, support QR (Salman 1:16 PM): ADDED. Tests in Brand1049Test. Phone: items 8 to 10.
 - Malayalam: "Over by" now translated (regex), found by the screen-text test.
+
+## 16. Build 1.0.51 (this build only)
+- UPI payment alerts via Notification access (Salman 3:00 PM, option b): ADDED, off by default. Tests in Upi1051Test (22). Phone: items 1 to 3, 10.
+- All major UPI apps, generic fallback, per-app toggle and add by package (3:00 PM): ADDED. Package names are from memory and formats are invented. Phone: items 2, 5.
+- Full customisation (3:02 PM): ADDED (modes, per-app account and category, ignore rules, merchant rules, window, hours, review list, custom format). Phone: items 7 to 9.
+- Dedupe against SMS: ADDED, amount within a window, one to one. Phone: item 6.
+- Salman's "other follow-ups": none were stated, none done.
+- NOT done: credit dedupe against SMS, same payment in two accounts, any check on a real device.

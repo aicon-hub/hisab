@@ -35,7 +35,7 @@ public class Stage3Test {
   if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk(((ViewGroup) v).getChildAt(i), out);
  }
  /** Names and brand words that stay in English on purpose. */
- static final Set<String> ALLOWED = new HashSet<>(Arrays.asList("Hisab", "AiCoN", "Hisab by AiCoN", "GPL-3.0", "WhatsApp", "SMS", "PDF", "CSV", "UPI", "AI", "Google Drive", "OK", "Wi-Fi", "INR", "USD", "EUR", "GBP", "AED", "SAR", "SGD", "MYR", "CAD", "AUD", "Inter", "Anu", "Rahul", "Sana", "Dinner out", "Lunch", "Tea", "Metro card", "Phone plan", "Trip fund", "Part payment", "Side work", "Lent for books", "New laptop", "Borrowed for fuel"));
+ static final Set<String> ALLOWED = new HashSet<>(Arrays.asList("Hisab", "Airtel Thanks", "Amazon Pay", "Axis Mobile", "Axis Pay", "BHIM", "CRED", "FedMobile", "Freecharge", "Google Pay", "HDFC Bank", "ICICI iMobile", "IDFC FIRST", "Kotak", "MobiKwik", "Navi", "PayZapp", "Paytm", "PhonePe", "SBI YONO", "SBI YONO Lite", "super.money", "AiCoN", "Hisab by AiCoN", "GPL-3.0", "WhatsApp", "SMS", "PDF", "CSV", "UPI", "AI", "Google Drive", "OK", "Wi-Fi", "INR", "USD", "EUR", "GBP", "AED", "SAR", "SGD", "MYR", "CAD", "AUD", "Inter", "Anu", "Rahul", "Sana", "Dinner out", "Lunch", "Tea", "Metro card", "Phone plan", "Trip fund", "Part payment", "Side work", "Lent for books", "New laptop", "Borrowed for fuel"));
  static boolean allowed(String s) { return ALLOWED.contains(s) || s.matches("(?s)[A-Za-z0-9. ,:\\n]+") && s.matches("(?s).*(Qwen|Llama|Gemma).*") || s.matches(".*(Qwen|Llama|Gemma).* Instruct"); }
 
  interface Screen { void show() throws Exception; }
@@ -47,7 +47,7 @@ public class Stage3Test {
   for (String sec : new String[]{"look", "ai", "general", "money", "remind", "data", "about"}) ss.add(() -> { a.settingsSection = sec; Settings.open(a); });
   ss.add(() -> Pages.accounts(a)); ss.add(() -> Pages.budgets(a)); ss.add(() -> Pages.goals(a)); ss.add(() -> Pages.recurring(a));
   ss.add(() -> Pages.categories(a)); ss.add(() -> Pages.addGoal(a)); ss.add(() -> Pages.split(a));
-  ss.add(() -> ModelsPage.open(a)); ss.add(() -> YearReview.open(a)); ss.add(() -> OcrImport.open(a)); ss.add(() -> BankSms.open(a));
+  ss.add(() -> ModelsPage.open(a)); ss.add(() -> YearReview.open(a)); ss.add(() -> OcrImport.open(a)); ss.add(() -> BankSms.open(a)); ss.add(() -> UpiPage.open(a)); ss.add(() -> UpiPage.apps(a)); ss.add(() -> UpiPage.rules(a)); ss.add(() -> UpiPage.review(a));
   ss.add(() -> AutoRemind.open(a)); ss.add(() -> ChatPage.open(a));
   int idx = 0; for (Screen s : ss) { idx++; Set<String> one = new TreeSet<>(); try { s.show(); walk(a.root, one); for (String o : one) miss.add(o + (o.length() < 40 ? " @screen" + idx : "")); } catch (Throwable e) { miss.add("[screen failed] " + e); } }
   return miss;

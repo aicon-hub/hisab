@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.51 (test build)
+- UPI payment alerts (new, off by default): Hisab can read payment notifications from UPI apps on the phone and add them as entries. You turn it on in Settings > UPI payment alerts and give Notification access. Nothing is sent anywhere. Only the amount, name and result are kept, never the alert words.
+- Known apps: Google Pay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, Navi, super.money, MobiKwik, Freecharge, Airtel Thanks, PayZapp and bank apps (SBI YONO, FedMobile, HDFC, ICICI iMobile, Axis, Kotak, IDFC FIRST). Any other app can be turned on, or add one by its package name. Optional "any app" switch reads every app except messaging and email apps.
+- Settings: each app on or off; add automatically or ask me (all, or per app); account, category and mode per app; minimum amount; ignore words; payments out and money received separately; skip OTP and promo alerts; word-to-category rules; reading hours; same-payment window; a review list of what was read or ignored; custom formats with {amount} and {who}; a try box.
+- A payment seen in both the bank SMS and the UPI alert is added once (same amount within the window, one to one).
+
 ## 1.0.50 (test build)
 - Start-up: the plain "Hisab" spinner screen is gone. The AiCoN logo screen shows from the first moment and the logo animation plays while the ledger opens. The same screen is kept, so the animation does not restart. It uses the colours of your last run, saved in a small file with no entries or names.
 - Buy the developer a coffee: the QR is at the top. Only the UPI ID is shown (no name). Copy UPI ID button. Tapping the QR opens your UPI app with no amount set. Hisab only opens the app and never sees the payment.
