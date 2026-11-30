@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
   long t0 = System.currentTimeMillis(); build(); db.setPref("startScreenMs", "" + (System.currentTimeMillis() - t0));
   if (launching) showLaunch(); else splashView = null;
   StoreStart.remember(this);
-  LauncherIcons.apply(this);
+  LauncherIcons.apply(this); UpiNotif.syncGate(this, db);
   Reminders.schedule(this, db);
   AutoRemind.schedule(this, db);
   Diary.monthlyCheck(this, db, java.time.LocalDate.now());

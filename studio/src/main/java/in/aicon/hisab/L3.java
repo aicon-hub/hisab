@@ -30,6 +30,13 @@ final class L3 {
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
   {"Notes kept on (\\d+) days of (\\d+)", "$2-ൽ $1 ദിവസം കുറിപ്പുകൾ എഴുതി"},
   {"UPI ID: (.+)", "UPI ഐഡി: $1"},
+  {"(\\d+) waiting", "$1 കാത്തിരിക്കുന്നു"},
+  {"(\\d+) min", "$1 മിനിറ്റ്"},
+  {"(\\d+):00 to (\\d+):00", "$1:00 മുതൽ $2:00 വരെ"},
+  {"Would add an expense of (\\S+) to (.+)", "$2-ന് $1 ചെലവ് ചേർക്കും"},
+  {"Would add an expense of (\\S+)", "$1 ചെലവ് ചേർക്കും"},
+  {"Would add income of (\\S+) to (.+)", "$2-ൽ നിന്ന് $1 വരുമാനം ചേർക്കും"},
+  {"Would add income of (\\S+)", "$1 വരുമാനം ചേർക്കും"},
   {"Over by (.+)", "$1 അധികം"},
   {"Version (.+) test build", "പതിപ്പ് $1 ടെസ്റ്റ് ബിൽഡ്"},
   {"Last start: opened in (.+) ms, first screen in (.+) ms", "അവസാന തുടക്കം: $1 ms-ൽ തുറന്നു, ആദ്യ സ്ക്രീൻ $2 ms-ൽ"},
@@ -290,6 +297,122 @@ final class L3 {
   L.add("No UPI app found on this phone", "ഈ ഫോണിൽ UPI ആപ്പ് കണ്ടില്ല");
   L.add("Tap the QR to open your UPI app", "നിങ്ങളുടെ UPI ആപ്പ് തുറക്കാൻ QR-ൽ തൊടൂ");
   L.add("UPI QR code. Tap to open your UPI app", "UPI QR കോഡ്. UPI ആപ്പ് തുറക്കാൻ തൊടൂ");
+  L.add("UPI payment alerts", "UPI പേയ്‌മെന്റ് അലേർട്ടുകൾ");
+  L.add("Optional. Off until you switch it on", "ഐച്ഛികം. നിങ്ങൾ ഓൺ ആക്കുന്നതുവരെ ഓഫ്");
+  L.add("Hisab can read payment alerts from your UPI apps and add them as entries. This is off until you switch it on. Only the apps you allow are read. The alert text is read on this phone, used once to make the entry and then dropped. Nothing is stored except the entry, and nothing is sent anywhere.", "നിങ്ങളുടെ UPI ആപ്പുകളിലെ പേയ്‌മെന്റ് അലേർട്ടുകൾ Hisab-ന് വായിച്ച് എൻട്രികളായി ചേർക്കാം. നിങ്ങൾ ഓൺ ആക്കുന്നതുവരെ ഇത് ഓഫ് ആണ്. നിങ്ങൾ അനുവദിക്കുന്ന ആപ്പുകൾ മാത്രമേ വായിക്കൂ. അലേർട്ടിലെ വാചകം ഈ ഫോണിൽ വായിച്ച് എൻട്രി ഉണ്ടാക്കാൻ ഒരിക്കൽ ഉപയോഗിച്ച് ഉടൻ ഒഴിവാക്കും. എൻട്രി അല്ലാതെ ഒന്നും സൂക്ഷിക്കില്ല, ഒന്നും എവിടേക്കും അയക്കില്ല.");
+  L.add("Android notification access: on", "Android നോട്ടിഫിക്കേഷൻ ആക്‌സസ്: ഓൺ");
+  L.add("Android notification access: off", "Android നോട്ടിഫിക്കേഷൻ ആക്‌സസ്: ഓഫ്");
+  L.add("Read UPI payment alerts", "UPI പേയ്‌മെന്റ് അലേർട്ടുകൾ വായിക്കുക");
+  L.add("Choose an account first", "ആദ്യം ഒരു അക്കൗണ്ട് തിരഞ്ഞെടുക്കൂ");
+  L.add("Allow notification access?", "നോട്ടിഫിക്കേഷൻ ആക്‌സസ് അനുവദിക്കണോ?");
+  L.add("Android will open its notification access page. Find Hisab and switch it on. Hisab reads only the apps you allow here and drops every other alert at once. You can switch it off in Android at any time.", "Android അതിന്റെ നോട്ടിഫിക്കേഷൻ ആക്‌സസ് പേജ് തുറക്കും. അവിടെ Hisab കണ്ടെത്തി ഓൺ ആക്കൂ. ഇവിടെ നിങ്ങൾ അനുവദിക്കുന്ന ആപ്പുകൾ മാത്രമേ Hisab വായിക്കൂ, മറ്റെല്ലാ അലേർട്ടുകളും ഉടൻ ഒഴിവാക്കും. Android-ൽ എപ്പോൾ വേണമെങ്കിലും ഓഫ് ആക്കാം.");
+  L.add("Add entries to", "എൻട്രികൾ ചേർക്കേണ്ടത്");
+  L.add("Choose an account", "അക്കൗണ്ട് തിരഞ്ഞെടുക്കൂ");
+  L.add("When a payment is found", "പേയ്‌മെന്റ് കണ്ടെത്തുമ്പോൾ");
+  L.add("Add it for me", "എനിക്കുവേണ്ടി ചേർക്കുക");
+  L.add("Ask me first", "ആദ്യം എന്നോട് ചോദിക്കുക");
+  L.add("Same as main setting", "പ്രധാന ക്രമീകരണം പോലെ");
+  L.add("Add UPI entries to", "UPI എൻട്രികൾ ചേർക്കേണ്ട അക്കൗണ്ട്");
+  L.add("Add payments I make as expenses", "ഞാൻ നടത്തുന്ന പേയ്‌മെന്റുകൾ ചെലവായി ചേർക്കുക");
+  L.add("Also add money received as income", "ലഭിച്ച പണം വരുമാനമായും ചേർക്കുക");
+  L.add("Show a notice when an entry is added", "എൻട്രി ചേർക്കുമ്പോൾ അറിയിപ്പ് കാണിക്കുക");
+  L.add("Keep a short log of what was read", "വായിച്ചതിന്റെ ചെറിയ ലോഗ് സൂക്ഷിക്കുക");
+  L.add("The log keeps the amount, the name and the result. It never keeps the words of the alert.", "ലോഗിൽ തുകയും പേരും ഫലവും മാത്രം. അലേർട്ടിലെ വാചകം ഒരിക്കലും സൂക്ഷിക്കില്ല.");
+  L.add("Read any app that shows a UPI payment", "UPI പേയ്‌മെന്റ് കാണിക്കുന്ന ഏത് ആപ്പും വായിക്കുക");
+  L.add("With this on, Hisab looks at the text of every alert on this phone, in memory only, to find UPI payments. Alerts that are not UPI payments are dropped at once. Messaging and email apps are skipped. Turn it off to read only the apps in the list.", "ഇത് ഓണാണെങ്കിൽ, UPI പേയ്‌മെന്റുകൾ കണ്ടെത്താൻ ഈ ഫോണിലെ എല്ലാ അലേർട്ടുകളുടെയും വാചകം Hisab മെമ്മറിയിൽ മാത്രം പരിശോധിക്കും. UPI പേയ്‌മെന്റ് അല്ലാത്ത അലേർട്ടുകൾ ഉടൻ ഒഴിവാക്കും. മെസേജിങ്, ഇമെയിൽ ആപ്പുകൾ ഒഴിവാക്കും. ലിസ്റ്റിലെ ആപ്പുകൾ മാത്രം വായിക്കാൻ ഇത് ഓഫ് ആക്കൂ.");
+  L.add("Apps", "ആപ്പുകൾ");
+  L.add("Rules", "നിയമങ്ങൾ");
+  L.add("Minimum, words, categories, formats", "കുറഞ്ഞ തുക, വാക്കുകൾ, വിഭാഗങ്ങൾ, ഫോർമാറ്റുകൾ");
+  L.add("Review", "പരിശോധന");
+  L.add("Waiting, log, added", "കാത്തിരിക്കുന്നത്, ലോഗ്, ചേർത്തത്");
+  L.add("Try a notification text", "ഒരു അലേർട്ട് വാചകം പരീക്ഷിക്കൂ");
+  L.add("Clear UPI alert data", "UPI അലേർട്ട് ഡാറ്റ മായ്ക്കുക");
+  L.add("Clear UPI alert data?", "UPI അലേർട്ട് ഡാറ്റ മായ്ക്കണോ?");
+  L.add("This removes the log, the waiting list and the list of added entries kept here. Entries already in your ledger stay.", "ഇവിടെ സൂക്ഷിച്ച ലോഗ്, കാത്തിരിപ്പ് പട്ടിക, ചേർത്ത എൻട്രികളുടെ പട്ടിക എന്നിവ നീക്കും. ലെഡ്ജറിൽ ഉള്ള എൻട്രികൾ അതേപടി നിൽക്കും.");
+  L.add("Alert wording differs by app and version. The formats here are written from examples and are not checked on every phone. If an alert is missed, add the entry by hand. Entries from alerts go only to the account you chose.", "അലേർട്ടിലെ വാക്കുകൾ ആപ്പും പതിപ്പും അനുസരിച്ച് മാറും. ഇവിടത്തെ ഫോർമാറ്റുകൾ ഉദാഹരണങ്ങളിൽ നിന്ന് എഴുതിയതാണ്, എല്ലാ ഫോണിലും പരിശോധിച്ചിട്ടില്ല. ഒരു അലേർട്ട് വിട്ടുപോയാൽ എൻട്രി കൈകൊണ്ട് ചേർക്കൂ. അലേർട്ടിൽ നിന്നുള്ള എൻട്രികൾ നിങ്ങൾ തിരഞ്ഞെടുത്ത അക്കൗണ്ടിൽ മാത്രം ചേരും.");
+  L.add("Notification access page not found. Open Android Settings and look for Notification access", "നോട്ടിഫിക്കേഷൻ ആക്‌സസ് പേജ് കണ്ടില്ല. Android ക്രമീകരണത്തിൽ Notification access നോക്കൂ");
+  L.add("If Hisab is greyed out, open App info, tap the three dots and allow restricted settings", "Hisab ചാരനിറത്തിലാണെങ്കിൽ App info തുറന്ന് മൂന്ന് കുത്തുകളിൽ തൊട്ട് restricted settings അനുവദിക്കൂ");
+  L.add("Tap an app to change how it is read. The package names are written from memory and may not match every phone. If an app is missing, add it by package name.", "ഒരു ആപ്പിൽ തൊട്ട് അത് എങ്ങനെ വായിക്കണമെന്ന് മാറ്റാം. പാക്കേജ് പേരുകൾ ഓർമ്മയിൽ നിന്ന് എഴുതിയതാണ്, എല്ലാ ഫോണിലും ശരിയാകണമെന്നില്ല. ഒരു ആപ്പ് ഇല്ലെങ്കിൽ പാക്കേജ് പേര് ഉപയോഗിച്ച് ചേർക്കൂ.");
+  L.add("Apps you added", "നിങ്ങൾ ചേർത്ത ആപ്പുകൾ");
+  L.add("Add an app by package name", "പാക്കേജ് പേര് ഉപയോഗിച്ച് ആപ്പ് ചേർക്കുക");
+  L.add("Add an app", "ആപ്പ് ചേർക്കുക");
+  L.add("Package name (like com.example.pay)", "പാക്കേജ് പേര് (com.example.pay പോലെ)");
+  L.add("That is not a valid package name", "ഇത് ശരിയായ പാക്കേജ് പേര് അല്ല");
+  L.add("On", "ഓൺ");
+  L.add("Turn this app off", "ഈ ആപ്പ് ഓഫ് ആക്കുക");
+  L.add("Turn this app on", "ഈ ആപ്പ് ഓൺ ആക്കുക");
+  L.add("Remove this app", "ഈ ആപ്പ് നീക്കുക");
+  L.add("Remove this app?", "ഈ ആപ്പ് നീക്കണോ?");
+  L.add("Hisab will stop reading it.", "Hisab ഇത് വായിക്കുന്നത് നിർത്തും.");
+  L.add("Smallest amount to add", "ചേർക്കാനുള്ള കുറഞ്ഞ തുക");
+  L.add("Amount in rupees, 0 for none", "രൂപയിലെ തുക, ഇല്ലെങ്കിൽ 0");
+  L.add("Enter a number", "ഒരു സംഖ്യ നൽകൂ");
+  L.add("No minimum", "കുറഞ്ഞ തുക ഇല്ല");
+  L.add("Words to ignore", "അവഗണിക്കേണ്ട വാക്കുകൾ");
+  L.add("Words, separated by commas", "വാക്കുകൾ, കോമ ഇട്ട് വേർതിരിക്കുക");
+  L.add("Same payment in SMS and in the app", "SMS-ലും ആപ്പിലും വന്ന ഒരേ പേയ്‌മെന്റ്");
+  L.add("Minutes to treat as one payment, 0 to turn off", "ഒരു പേയ്‌മെന്റായി കണക്കാക്കേണ്ട മിനിറ്റ്, ഓഫ് ആക്കാൻ 0");
+  L.add("Never join", "ഒരിക്കലും ചേർക്കില്ല");
+  L.add("Read only between", "ഇതിനിടയിൽ മാത്രം വായിക്കുക");
+  L.add("From hour (0 to 23)", "തുടങ്ങുന്ന മണിക്കൂർ (0 മുതൽ 23 വരെ)");
+  L.add("To hour (0 to 23). Leave both empty for all day", "അവസാന മണിക്കൂർ (0 മുതൽ 23 വരെ). ദിവസം മുഴുവൻ എങ്കിൽ രണ്ടും ഒഴിച്ചിടൂ");
+  L.add("All day", "ദിവസം മുഴുവൻ");
+  L.add("Enter hours from 0 to 23", "0 മുതൽ 23 വരെയുള്ള മണിക്കൂർ നൽകൂ");
+  L.add("Skip offers, codes and requests", "ഓഫറുകൾ, കോഡുകൾ, അഭ്യർത്ഥനകൾ ഒഴിവാക്കുക");
+  L.add("Category rules", "വിഭാഗ നിയമങ്ങൾ");
+  L.add("If the name has the word, the entry goes to that category.", "പേരിൽ ആ വാക്ക് ഉണ്ടെങ്കിൽ എൻട്രി ആ വിഭാഗത്തിലേക്ക് പോകും.");
+  L.add("Remove this rule?", "ഈ നിയമം നീക്കണോ?");
+  L.add("Your own formats", "നിങ്ങളുടെ സ്വന്തം ഫോർമാറ്റുകൾ");
+  L.add("For an alert Hisab does not read, write it with {amount} and {who} in place of the number and the name. Example: Paid {amount} to {who}", "Hisab വായിക്കാത്ത ഒരു അലേർട്ടിന്, സംഖ്യയുടെയും പേരിന്റെയും സ്ഥാനത്ത് {amount}, {who} എന്ന് എഴുതൂ. ഉദാഹരണം: Paid {amount} to {who}");
+  L.add("Money received", "ലഭിച്ച പണം");
+  L.add("Payment made", "നടത്തിയ പേയ്‌മെന്റ്");
+  L.add("Remove this format?", "ഈ ഫോർമാറ്റ് നീക്കണോ?");
+  L.add("New category rule", "പുതിയ വിഭാഗ നിയമം");
+  L.add("Word in the name", "പേരിലെ വാക്ക്");
+  L.add("Next", "അടുത്തത്");
+  L.add("Enter a word", "ഒരു വാക്ക് നൽകൂ");
+  L.add("New format", "പുതിയ ഫോർമാറ്റ്");
+  L.add("Format, with {amount} and {who}", "{amount}, {who} ഉള്ള ഫോർമാറ്റ്");
+  L.add("The format needs {amount}", "ഫോർമാറ്റിൽ {amount} വേണം");
+  L.add("This format is for", "ഈ ഫോർമാറ്റ് ഇതിനാണ്");
+  L.add("Waiting for you", "നിങ്ങൾക്കായി കാത്തിരിക്കുന്നു");
+  L.add("Nothing is waiting.", "ഒന്നും കാത്തിരിക്കുന്നില്ല.");
+  L.add("Add it", "ചേർക്കുക");
+  L.add("Ignore", "അവഗണിക്കുക");
+  L.add("That account is gone. Choose another account", "ആ അക്കൗണ്ട് ഇല്ല. മറ്റൊരു അക്കൗണ്ട് തിരഞ്ഞെടുക്കൂ");
+  L.add("What was read", "വായിച്ചത്");
+  L.add("Nothing yet.", "ഇതുവരെ ഒന്നുമില്ല.");
+  L.add("Not read as a payment", "പേയ്‌മെന്റ് ആയി വായിച്ചില്ല");
+  L.add("Money received is off", "ലഭിച്ച പണം ഓഫ് ആണ്");
+  L.add("Payments out are off", "പുറത്തേക്കുള്ള പേയ്‌മെന്റുകൾ ഓഫ് ആണ്");
+  L.add("Below your minimum", "നിങ്ങളുടെ കുറഞ്ഞ തുകയ്ക്ക് താഴെ");
+  L.add("Has a word you ignore", "നിങ്ങൾ അവഗണിക്കുന്ന വാക്ക് ഉണ്ട്");
+  L.add("No account chosen", "അക്കൗണ്ട് തിരഞ്ഞെടുത്തിട്ടില്ല");
+  L.add("Added", "ചേർത്തു");
+  L.add("Added from UPI alerts", "UPI അലേർട്ടുകളിൽ നിന്ന് ചേർത്തത്");
+  L.add("Title", "ശീർഷകം");
+  L.add("Text", "വാചകം");
+  L.add("Google Pay", "Google Pay");
+  L.add("PhonePe", "PhonePe");
+  L.add("Paytm", "Paytm");
+  L.add("BHIM", "BHIM");
+  L.add("Amazon Pay", "Amazon Pay");
+  L.add("CRED", "CRED");
+  L.add("Navi", "Navi");
+  L.add("super.money", "super.money");
+  L.add("MobiKwik", "MobiKwik");
+  L.add("Freecharge", "Freecharge");
+  L.add("Airtel Thanks", "Airtel Thanks");
+  L.add("SBI YONO", "SBI YONO");
+  L.add("SBI YONO Lite", "SBI YONO Lite");
+  L.add("HDFC Bank", "HDFC Bank");
+  L.add("PayZapp", "PayZapp");
+  L.add("ICICI iMobile", "ICICI iMobile");
+  L.add("Axis Pay", "Axis Pay");
+  L.add("Axis Mobile", "Axis Mobile");
+  L.add("Kotak", "Kotak");
+  L.add("IDFC FIRST", "IDFC FIRST");
+  L.add("FedMobile", "FedMobile");
   L.add("Support the developer", "ഡെവലപ്പറെ പിന്തുണയ്ക്കൂ");
   L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തന്നെ തുടരും. ഇത് ഉപകാരപ്പെട്ടെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങി നൽകാം. ഇത് ഐച്ഛികമാണ്, ആപ്പിൽ ഒന്നും മാറില്ല.");
   L.add("UPI QR code", "UPI QR കോഡ്");

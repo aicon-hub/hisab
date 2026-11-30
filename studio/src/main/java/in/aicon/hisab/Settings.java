@@ -239,7 +239,8 @@ final class Settings {
    mo.addView(Ui.divider(a));
    mo.addView(item(a, "calendar", "Date format", dateStyleName(db.pref("dateStyle", "DMY")), () -> { List<String> labels = Arrays.asList("24 Nov", "Nov 24", "24.11.2026"), codes = Arrays.asList("DMY", "MDY", "NUM"); Sheets.pick(a, "Date format", labels, null, codes.indexOf(db.pref("dateStyle", "DMY")), i -> { db.setPref("dateStyle", codes.get(i)); a.restyle(); }); }));
    mo.addView(Ui.divider(a));
-   mo.addView(item(a,"sms","Bank SMS balances","Experimental",()->BankSms.open(a))); c.addView(mo);
+   mo.addView(item(a,"sms","Bank SMS balances","Experimental",()->BankSms.open(a)));
+   mo.addView(Ui.divider(a)); View upi=item(a,"bell","UPI payment alerts","Optional. Off until you switch it on",()->UpiPage.open(a)); upi.setTag("upiItem"); mo.addView(upi); c.addView(mo);
    }
 
    if (sec.equals("remind")) {
