@@ -10,3 +10,11 @@
 ## 13. Build 1.0.48 (this build only)
 - Trash ANR with 100,000 entries: FIX in tree. Paging, bulk statements, off-main bulk actions. Tests in Trash1048Test (4). Phone: items 1 to 6.
 - AI bulk delete scale: CHANGED to 500 ids per statement. Phone: item 7.
+
+## 14. Build 1.0.49 (this build only)
+- Flicker and long load reported on 1.0.48 recordings: FIX in tree (SQL totals, single rebuild on look change). Tests in Perf1049Test. Phone: items 1 to 6.
+- About showed Version 1.0.43: FIX (reads installed version). Phone: item 7.
+- Store open time on a big ledger: NOT changed, now measured (About line). Phone: item 1.
+- 1.0.47 items (voice, food words, Insights swipe): no new evidence from the phone yet.
+- Launch screen colour name, About logo, support QR (Salman 1:16 PM): ADDED. Tests in Brand1049Test. Phone: items 8 to 10.
+- Malayalam: "Over by" now translated (regex), found by the screen-text test.

@@ -131,6 +131,44 @@ final class Store extends Sql {
   try (Cursor c = getReadableDatabase().rawQuery("SELECT cat,SUM(amount) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=? GROUP BY cat", new String[]{from, to})) { while (c.moveToNext()) m.put(c.getLong(0), c.getLong(1)); }
   return m;
  }
+ /** Income and expense totals between two days, summed by the database. Index 0 is income, 1 is expense. */
+ long[] kindTotals(String from, String to) {
+  long[] r = new long[2];
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind,SUM(amount) FROM tx WHERE deleted=0 AND day>=? AND day<=? GROUP BY kind", new String[]{from, to})) { while (c.moveToNext()) { String k = c.getString(0); if ("income".equals(k)) r[0] = c.getLong(1); else if ("expense".equals(k)) r[1] = c.getLong(1); } }
+  return r;
+ }
+ /** Days that have at least one live entry between two days, without loading the entries. */
+ java.util.Set<String> entryDays(String from, String to) {
+  java.util.Set<String> m = new java.util.HashSet<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT day FROM tx WHERE deleted=0 AND day>=? AND day<=?", new String[]{from, to})) { while (c.moveToNext()) m.add(c.getString(0)); }
+  return m;
+ }
+ /** Spending per day between two days, summed by the database. */
+ Map<String, Long> expenseByDay(String from, String to) {
+  Map<String, Long> m = new HashMap<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT day,SUM(amount) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=? GROUP BY day", new String[]{from, to})) { while (c.moveToNext()) m.put(c.getString(0), c.getLong(1)); }
+  return m;
+ }
+ /** The biggest spending notes between two days, summed by the database. Ties keep a stable order. */
+ java.util.LinkedHashMap<String, Long> topNotes(String from, String to, int limit) {
+  java.util.LinkedHashMap<String, Long> m = new java.util.LinkedHashMap<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT note,SUM(amount) s FROM tx WHERE deleted=0 AND kind='expense' AND note<>'' AND day>=? AND day<=? GROUP BY note ORDER BY s DESC, note LIMIT " + limit, new String[]{from, to})) { while (c.moveToNext()) m.put(c.getString(0), c.getLong(1)); }
+  return m;
+ }
+ /** Income and expense per month for a run of months starting at the given month. Index 0 is income, 1 is expense; each array has n slots. */
+ long[][] monthlyTotals(java.time.YearMonth first, int n) {
+  long[][] r = new long[2][n];
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT substr(day,1,7),kind,SUM(amount) FROM tx WHERE deleted=0 AND day>=? AND day<=? GROUP BY 1,2", new String[]{Fmt.from(first), Fmt.to(first.plusMonths(n - 1))})) {
+   while (c.moveToNext()) { int idx; try { idx = (int) java.time.temporal.ChronoUnit.MONTHS.between(first, java.time.YearMonth.parse(c.getString(0))); } catch (Exception e) { continue; } if (idx < 0 || idx >= n) continue; if ("income".equals(c.getString(1))) r[0][idx] += c.getLong(2); else if ("expense".equals(c.getString(1))) r[1][idx] += c.getLong(2); }
+  }
+  return r;
+ }
+ /** Spending per account between two days, summed by the database. */
+ Map<Long, Long> expenseByAccount(String from, String to) {
+  Map<Long, Long> m = new HashMap<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT account,SUM(amount) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=? GROUP BY account", new String[]{from, to})) { while (c.moveToNext()) m.put(c.getLong(0), c.getLong(1)); }
+  return m;
+ }
  long expenseSum(String from, String to) {
   try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM tx WHERE deleted=0 AND kind='expense' AND day>=? AND day<=?", new String[]{from, to})) { return c.moveToFirst() ? c.getLong(0) : 0; }
  }

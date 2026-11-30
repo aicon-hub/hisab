@@ -13,9 +13,10 @@ final class HomePage {
  static View build(MainActivity a) {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
   LocalDate today = LocalDate.now(); YearMonth ym = YearMonth.from(today);
-  List<Store.Tx> month = db.txs(Fmt.from(ym), Fmt.to(ym)); Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
-  long spent = 0, income = 0, budgeted = 0; Map<Long, Long> budget = db.budgets(), byCat = new HashMap<>();
-  for (Store.Tx t : month) { if (t.kind.equals("expense")) { spent += t.amount; byCat.merge(t.cat, t.amount, Long::sum); if (budget.containsKey(t.cat)) budgeted += t.amount; } else if (t.kind.equals("income")) income += t.amount; }
+  Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
+  Map<Long, Long> budget = db.budgets(), byCat = db.expenseByCat(Fmt.from(ym), Fmt.to(ym));
+  long[] totals = db.kindTotals(Fmt.from(ym), Fmt.to(ym)); long income = totals[0], spent = totals[1], budgeted = 0;
+  for (Map.Entry<Long, Long> e : byCat.entrySet()) if (budget.containsKey(e.getKey())) budgeted += e.getValue();
   long totalBudget = 0; for (long k : budget.keySet()) totalBudget += db.effectiveLimit(k, ym);
   Profile.syncGooglePhoto(a);
   c.addView(greeting(a, today));
@@ -107,8 +108,8 @@ final class HomePage {
    int dir = Integer.compare(back[0], lastBack[0]); lastBack[0] = back[0];
    holder.removeAllViews();
    LocalDate end = today.minusDays(7L * back[0]), start = end.minusDays(6);
-   long[] v = new long[7]; String[] lb = new String[7]; List<Store.Tx> wk = db.txs(start.toString(), end.toString());
-   for (int i = 0; i < 7; i++) { LocalDate d = start.plusDays(i); lb[i] = d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.NARROW, L.locale()); for (Store.Tx t : wk) if (t.kind.equals("expense") && t.day.equals(d.toString())) v[i] += t.amount; }
+   long[] v = new long[7]; String[] lb = new String[7]; Map<String, Long> wk = db.expenseByDay(start.toString(), end.toString());
+   for (int i = 0; i < 7; i++) { LocalDate d = start.plusDays(i); lb[i] = d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.NARROW, L.locale()); Long dv = wk.get(d.toString()); if (dv != null) v[i] = dv; }
    long sum = 0; for (long x : v) sum += x;
    LinearLayout inner = Ui.col(a);
    LinearLayout hd = Ui.row(a); LinearLayout tt = Ui.col(a);
