@@ -1,5 +1,9 @@
 package in.aicon.hisab;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -26,17 +30,36 @@ final class Brand {
   return row;
  }
 
- /** Page with the bundled UPI QR code. Scanning is done by the user's own UPI app. */
+ /** The same link the QR holds. No amount is set, so the user types it in their own UPI app. */
+ static String upiLink() { return "upi://pay?pa=" + UPI_ID + "&pn=" + android.net.Uri.encode(PAYEE) + "&cu=INR"; }
+
+ /** The hand-off to the user's UPI app. Hisab only opens the app. It never sees or handles the payment. */
+ static void openUpiApp(MainActivity a) {
+  Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(upiLink()));
+  try { a.startActivity(Intent.createChooser(i, L.t("Open in a UPI app"))); }
+  catch (android.content.ActivityNotFoundException | SecurityException e) { a.toast("No UPI app found on this phone", null); }
+ }
+
+ static void copyUpiId(MainActivity a) {
+  ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+  if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("UPI ID", UPI_ID));
+  a.toast("Copied", null);
+ }
+
+ /** Page with the bundled UPI QR code at the top. Tapping it opens the user's UPI app. */
  static void supportPage(MainActivity a) {
   Kit.page(a, "Support the developer", null, null, c -> {
-   c.addView(Ui.text(a, "Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", 13.5f, Ui.muted, false));
+   c.setGravity(Gravity.CENTER_HORIZONTAL);
    ImageView qr = new ImageView(a); qr.setImageResource(R.drawable.upi_qr); qr.setTag("upiQr"); qr.setBackgroundColor(0xFFFFFFFF); qr.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8)); qr.setAdjustViewBounds(true);
-   qr.setContentDescription(L.t("UPI QR code"));
-   c.addView(qr, Ui.lpm(Ui.dp(260), Ui.dp(260), 0, 16, 0, 0));
-   c.addView(Ui.text(a, "Scan it with any UPI app", 13.5f, Ui.ink, true), Ui.lpm(-2, -2, 0, 12, 0, 0));
-   c.addView(Ui.text(a, "UPI ID: " + UPI_ID, 13, Ui.muted, false), Ui.lpm(-2, -2, 0, 4, 0, 0));
-   c.addView(Ui.text(a, "Name: " + PAYEE, 13, Ui.muted, false), Ui.lpm(-2, -2, 0, 2, 0, 0));
-   c.addView(Ui.text(a, "Hisab does not handle payments. Your UPI app does.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 12, 0, 0));
+   qr.setContentDescription(L.t("UPI QR code. Tap to open your UPI app"));
+   Ui.tap(qr, () -> openUpiApp(a));
+   c.addView(qr, Ui.lpm(Ui.dp(260), Ui.dp(260), 0, 4, 0, 0));
+   c.addView(Ui.text(a, "Tap the QR to open your UPI app", 13, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0));
+   TextView id = Ui.text(a, "UPI ID: " + UPI_ID, 15, Ui.ink, true); id.setTag("upiId"); c.addView(id, Ui.lpm(-2, -2, 0, 14, 0, 0));
+   TextView copy = Ui.button(a, L.t("Copy UPI ID"), true); copy.setTag("copyUpi"); Ui.tap(copy, () -> copyUpiId(a));
+   c.addView(copy, Ui.lpm(-2, -2, 0, 10, 0, 0));
+   c.addView(Ui.text(a, "Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", 13.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 22, 0, 0));
+   c.addView(Ui.text(a, "Hisab does not handle payments. Your UPI app does.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   });
  }
 }

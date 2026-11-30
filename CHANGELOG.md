@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.50 (test build)
+- Start-up: the plain "Hisab" spinner screen is gone. The AiCoN logo screen shows from the first moment and the logo animation plays while the ledger opens. The same screen is kept, so the animation does not restart. It uses the colours of your last run, saved in a small file with no entries or names.
+- Buy the developer a coffee: the QR is at the top. Only the UPI ID is shown (no name). Copy UPI ID button. Tapping the QR opens your UPI app with no amount set. Hisab only opens the app and never sees the payment.
+- Look changes: a rebuilt page is put back at its scroll position before its first frame, so it no longer jumps up for one frame.
+
 ## 1.0.49 (test build)
 - Home opens much faster with very many entries. The month totals, week bars, streak and month forecast now come from the database instead of loading every entry (the streak alone read all 100,000 entries). On a computer test with 100,000 entries, building Home went from about 2.4 s to about 0.4 s.
 - Insights uses the same totals for the month, six months, busiest days, top notes and cash against digital.
