@@ -20,8 +20,9 @@ final class InsightsPage {
   Ui.tap(l, () -> { a.insightMonth = ym.minusMonths(stepM); a.refresh(); }); Ui.tap(r, () -> { a.insightMonth = ym.plusMonths(stepM); a.refresh(); }); c.addView(nav);
   if (sv[0] instanceof SwipeScroll) ((SwipeScroll) sv[0]).onSwipe = dir -> { Ui.buzzTick(sv[0]); a.insightMonth = a.insightMonth.plusMonths((long) dir * stepM); a.refresh(); };
 
-  List<Store.Tx> month = db.txs(Fmt.from(ym), Fmt.to(ym)); Map<Long, Store.Cat> cats = db.categoryMap(); long in = 0, out = 0; Map<Long, Long> byCat = new HashMap<>(); Map<String, Long> byNote = new HashMap<>(); long[] week = new long[7];
-  for (Store.Tx t : month) { if (t.kind.equals("income")) in += t.amount; if (t.kind.equals("expense")) { out += t.amount; byCat.merge(t.cat, t.amount, Long::sum); if (!t.note.isEmpty()) byNote.merge(t.note, t.amount, Long::sum); week[LocalDate.parse(t.day).getDayOfWeek().getValue() - 1] += t.amount; } }
+  Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Long> byCat = db.expenseByCat(Fmt.from(ym), Fmt.to(ym)); long[] tot = db.kindTotals(Fmt.from(ym), Fmt.to(ym)); long in = tot[0], out = tot[1];
+  Map<String, Long> byNote = db.topNotes(Fmt.from(ym), Fmt.to(ym), 4); long[] week = new long[7];
+  for (Map.Entry<String, Long> e : db.expenseByDay(Fmt.from(ym), Fmt.to(ym)).entrySet()) week[LocalDate.parse(e.getKey()).getDayOfWeek().getValue() - 1] += e.getValue();
   // saved card
   LinearLayout top = Ui.card(a); long saved = in - out; int rate = in > 0 ? (int) Math.round(100.0 * saved / in) : 0;
   top.addView(Ui.label(a, "Kept this month")); TextView big = Ui.big(a, Fmt.money(saved), 36, saved < 0 ? Ui.neg : Ui.ink); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); top.addView(big);
@@ -73,10 +74,9 @@ final class InsightsPage {
 
   // six months
   c.addView(Kit.sectionHead(a, "Six months", null, null));
-  long[] mi = new long[6], mo = new long[6]; String[] ml = new String[6]; YearMonth first = ym.minusMonths(5);
-  List<Store.Tx> six = db.txs(Fmt.from(first), Fmt.to(ym));
+  long[] mi, mo; String[] ml = new String[6]; YearMonth first = ym.minusMonths(5);
+  long[][] sixT = db.monthlyTotals(first, 6); mi = sixT[0]; mo = sixT[1];
   for (int i = 0; i < 6; i++) ml[i] = Fmt.monthShort(first.plusMonths(i));
-  for (Store.Tx t : six) { int idx = (int) java.time.temporal.ChronoUnit.MONTHS.between(first, YearMonth.from(LocalDate.parse(t.day))); if (idx < 0 || idx > 5) continue; if (t.kind.equals("income")) mi[idx] += t.amount; if (t.kind.equals("expense")) mo[idx] += t.amount; }
   LinearLayout tc = Ui.card(a); LinearLayout lg = Ui.row(a); lg.addView(dot(a, Ui.dark ? 0xFF3A3E49 : 0xFFD9D2C2), Ui.lp(Ui.dp(10), Ui.dp(10))); lg.addView(Ui.text(a, "  Income      ", 12, Ui.muted, true)); lg.addView(dot(a, Ui.dark ? Ui.accent : Ui.ink), Ui.lp(Ui.dp(10), Ui.dp(10))); lg.addView(Ui.text(a, "  Spent", 12, Ui.muted, true)); tc.addView(lg);
   tc.addView(new Charts.Pairs(a, mi, mo, ml), Ui.lpm(-1, Ui.dp(170), 0, 12, 0, 0)); c.addView(tc);
 
@@ -96,7 +96,7 @@ final class InsightsPage {
 
   // spending calendar heatmap
   c.addView(Kit.sectionHead(a, "Spending calendar", null, null));
-  Map<String, Long> byDay = new HashMap<>(); long maxDay = 0; for (Store.Tx t : month) if (t.kind.equals("expense")) byDay.merge(t.day, t.amount, Long::sum); for (long v : byDay.values()) maxDay = Math.max(maxDay, v);
+  Map<String, Long> byDay = db.expenseByDay(Fmt.from(ym), Fmt.to(ym)); long maxDay = 0; for (long v : byDay.values()) maxDay = Math.max(maxDay, v);
   LinearLayout hc = Ui.card(a);
   LinearLayout dh = Ui.row(a); for (String dw : new String[]{"M","T","W","T","F","S","S"}) { TextView hv = Ui.text(a, dw, 11, Ui.muted, true); hv.setGravity(Gravity.CENTER); dh.addView(hv, Ui.weight(1)); } hc.addView(dh, Ui.lpm(-1, -2, 0, 0, 0, 4));
   int lead = ym.atDay(1).getDayOfWeek().getValue() - 1, days = ym.lengthOfMonth(), day = 1;
@@ -113,7 +113,7 @@ final class InsightsPage {
 
   // cash vs digital split
   Map<Long, Store.Acc> accMap = Kit.accMap(db); long cashOut = 0, digOut = 0;
-  for (Store.Tx t : month) if (t.kind.equals("expense")) { Store.Acc ac = accMap.get(t.account); if (ac != null && ac.kind.equals("cash")) cashOut += t.amount; else digOut += t.amount; }
+  for (Map.Entry<Long, Long> e : db.expenseByAccount(Fmt.from(ym), Fmt.to(ym)).entrySet()) { Store.Acc ac = accMap.get(e.getKey()); if (ac != null && ac.kind.equals("cash")) cashOut += e.getValue(); else digOut += e.getValue(); }
   if (out > 0) { c.addView(Kit.sectionHead(a, "Cash or digital", null, null)); LinearLayout kc = Ui.card(a);
    LinearLayout kr = Ui.row(a); kr.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
    LinearLayout k1 = Ui.col(a); k1.addView(Ui.text(a, "Cash", 13, Ui.muted, true)); k1.addView(Ui.big(a, Fmt.money(cashOut), 20, Ui.ink)); kr.addView(k1, Ui.weight(1));

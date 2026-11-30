@@ -43,7 +43,7 @@ final class Settings {
  }
  static void choose(MainActivity a, String title, String key, String[] options, String current, boolean rebuild) {
   List<String> o = Arrays.asList(options);
-  Sheets.pick(a, title, o, null, o.indexOf(current), i -> { a.db.setPref(key, o.get(i)); if (rebuild) { a.applyTheme(); a.build(); } else a.refresh(); a.refresh(); });
+  Sheets.pick(a, title, o, null, o.indexOf(current), i -> { a.db.setPref(key, o.get(i)); if (rebuild) a.restyle(); else a.refresh(); });
  }
 
  static String titleOf(String s) {
@@ -117,6 +117,7 @@ final class Settings {
      if (si > 0) hub.addView(Ui.divider(a));
      hub.addView(item(a, secs[si][0], secs[si][1], secs[si][2], () -> { a.settingsSection = id; open(a); a.settingsSection = ""; }));
     }
+    hub.addView(Ui.divider(a)); View coffee = item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
     c.addView(hub);
     return;
    }
@@ -137,7 +138,7 @@ final class Settings {
     d.setBackground(on ? Ui.outline(Ui.accentFor(a, nmx), Ui.ink, 14, 2.2f) : Ui.shape(Ui.accentFor(a, nmx), 14));
     sw.addView(d, Ui.lpm(Ui.dp(28), Ui.dp(28), 4, 0, 0, 0));
     d.setContentDescription(L.t(nmx));
-    Ui.tap(d, () -> { db.setPref("accent", nmx); a.applyTheme(); a.build(); a.refresh(); });
+    Ui.tap(d, () -> { db.setPref("accent", nmx); a.restyle(); });
    }
    HorizontalScrollView colourScroll=new HorizontalScrollView(a);
    colourScroll.setHorizontalScrollBarEnabled(true);
@@ -160,7 +161,7 @@ final class Settings {
    Switch sh = Ui.toggle(a);
    sh.setChecked(db.flag("pureBlack", false));
    pb.addView(sh);
-   sh.setOnCheckedChangeListener((v, on) -> { db.setPref("pureBlack", on ? "1" : "0"); a.applyTheme(); a.build(); a.refresh(); });
+   sh.setOnCheckedChangeListener((v, on) -> { db.setPref("pureBlack", on ? "1" : "0"); a.restyle(); });
    look.addView(pb);
    look.addView(Ui.divider(a));
    look.addView(item(a, "edit", "Font", db.pref("font", "Inter"), () -> choose(a, "Font", "font", new String[]{"Inter", "System", "Lora", "Poppins"}, db.pref("font", "Inter"), true)));
@@ -236,7 +237,7 @@ final class Settings {
    mo.addView(Ui.divider(a));
    mo.addView(item(a, "ledger", "Number grouping", db.pref("grouping", "Indian"), () -> choose(a, "Number grouping", "grouping", new String[]{"Indian", "International", "None"}, db.pref("grouping", "Indian"), true)));
    mo.addView(Ui.divider(a));
-   mo.addView(item(a, "calendar", "Date format", dateStyleName(db.pref("dateStyle", "DMY")), () -> { List<String> labels = Arrays.asList("24 Nov", "Nov 24", "24.11.2026"), codes = Arrays.asList("DMY", "MDY", "NUM"); Sheets.pick(a, "Date format", labels, null, codes.indexOf(db.pref("dateStyle", "DMY")), i -> { db.setPref("dateStyle", codes.get(i)); a.applyTheme(); a.build(); a.refresh(); }); }));
+   mo.addView(item(a, "calendar", "Date format", dateStyleName(db.pref("dateStyle", "DMY")), () -> { List<String> labels = Arrays.asList("24 Nov", "Nov 24", "24.11.2026"), codes = Arrays.asList("DMY", "MDY", "NUM"); Sheets.pick(a, "Date format", labels, null, codes.indexOf(db.pref("dateStyle", "DMY")), i -> { db.setPref("dateStyle", codes.get(i)); a.restyle(); }); }));
    mo.addView(Ui.divider(a));
    mo.addView(item(a,"sms","Bank SMS balances","Experimental",()->BankSms.open(a))); c.addView(mo);
    }
@@ -332,15 +333,17 @@ final class Settings {
    TextView t = Ui.text(a, "Free and open source under GPL-3.0. No ads, no tracking, no server. Your entries stay on this phone. Hisab never charges or adds interest.", 13.5f, Ui.muted, false);
    t.setPadding(0, Ui.dp(8), 0, Ui.dp(10));
    ab.addView(t);
-   ab.addView(Ui.text(a, "Version 1.0.43 test build", 12.5f, Ui.muted, true));
+   ab.addView(Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true));
+   String st = a.db.pref("startOpenMs", ""); if (!st.isEmpty()) ab.addView(Ui.text(a, "Last start: opened in " + st + " ms, first screen in " + a.db.pref("startScreenMs", "?") + " ms", 12, Ui.muted, false));
    ab.addView(item(a, "info", "Install says a different certificate?", "Steps for the one-time update after the signing key changed", () -> Sheets.confirm(a, "Install says a different certificate?", UPDATE_HELP, "Got it", () -> { })));
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));
    ab.addView(Ui.divider(a), Ui.lpm(-1, -2, 0, 14, 0, 0));
    ab.addView(item(a, "share", "Share Hisab with a friend", "Recommend the app and how to install it", () -> shareHisab(a)));
+   ab.addView(item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)));
    ab.addView(item(a, "info", "Section guides", "Short explanations, shown once per section · tap to see them again", () -> { a.db.getWritableDatabase().delete("prefs", "k LIKE 'infoSeen_%'", null); a.toast("Guides will show again when you open each section", null); a.refresh(); }));
    c.addView(ab);
    LinearLayout note=Ui.card(a);
-   note.addView(Ui.text(a,"A note from AiCoN",18,Ui.ink,true));
+   LinearLayout nh=Ui.row(a); nh.setGravity(Gravity.CENTER_VERTICAL); nh.addView(Brand.logo(a,40)); TextView nt=Ui.text(a,"A note from AiCoN",18,Ui.ink,true); nt.setPadding(Ui.dp(12),0,0,0); nh.addView(nt); note.addView(nh);
    note.addView(Ui.text(a,"Hisab is a free, open source money app. Your records stay on your phone. This is a test build, so tell us what is broken or missing.",14,Ui.muted,false),Ui.lpm(-1,-2,0,10,0,14));
    String[][] links={{"WhatsApp channel","https://whatsapp.com/channel/0029VawGIGTD38CRJde0fl1c","whatsapp"},{"Telegram community","https://t.me/AiCoN4tech","telegram"},{"AiCoN website","https://aicon-hub.github.io/","globe"}};
    for(int li=0;li<links.length;li++){
@@ -489,5 +492,10 @@ final class Settings {
    a.startActivity(Intent.createChooser(send, "Share Hisab"));
   }
   catch (Exception e) { a.toast("No app can share right now", null); }
+ }
+
+ /** The installed version name, for the About line. */
+ static String versionName(android.content.Context c) {
+  try { String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; return v == null ? "" : v; } catch (Exception e) { return ""; }
  }
 }

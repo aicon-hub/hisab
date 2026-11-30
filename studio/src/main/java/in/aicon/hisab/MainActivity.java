@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
    if (Ui.motion(root)) { root.setAlpha(0f); root.setScaleX(1.04f); root.setScaleY(1.04f); root.post(() -> root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360).setInterpolator(new DecelerateInterpolator(2f)).start()); }
   }
   launching = b == null && Ui.motion(root) && !getIntent().getBooleanExtra("noLaunch", false);
-  build();
+  long t0 = System.currentTimeMillis(); build(); db.setPref("startScreenMs", "" + (System.currentTimeMillis() - t0));
   if (launching) showLaunch();
   LauncherIcons.apply(this);
   Reminders.schedule(this, db);
@@ -226,12 +226,20 @@ public class MainActivity extends Activity {
   root.removeView(dock); buildDock();
  }
 
+ /** One rebuild after a look change (theme, accent, font, pure black, date style): colours, tab, dock and open screens, each built once. */
+ void restyle() { applyTheme(); build(); refreshLayers(); }
+
  /** Rebuild the visible tab and any open layers after data changes. */
  void refresh() {
   int sy = 0; View cur = tabHost.getChildCount() > 0 ? tabHost.getChildAt(0) : null; if (cur instanceof ScrollView) sy = cur.getScrollY();
   tabHost.removeAllViews(); View v;
   switch (tab) { case 1: v = LedgerPage.build(this); break; case 3: v = InsightsPage.build(this); break; case 4: v = PeoplePage.build(this); break; default: v = HomePage.build(this); }
   tabHost.addView(v, new FrameLayout.LayoutParams(-1, -1)); final int fy = sy; if (v instanceof ScrollView) v.post(() -> v.scrollTo(0, fy));
+  refreshLayers();
+ }
+
+ /** Rebuild the content of every open layer, in place. */
+ void refreshLayers() {
   for (Layer l : new ArrayList<>(layers)) if (l.build != null && l.content != null) {
    int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; final int fly = ly; if (n instanceof ScrollView) n.post(() -> n.scrollTo(0, fly));
   }
@@ -326,9 +334,7 @@ public class MainActivity extends Activity {
   LinearLayout m = Ui.col(this); m.setGravity(Gravity.CENTER_HORIZONTAL);
   Charts.Logo logo = new Charts.Logo(this); logo.setTag("launchLogo"); m.addView(logo, Ui.lp(Ui.dp(112), Ui.dp(112)));
   Wordmark word = new Wordmark(this, Ui.ink); m.addView(word, Ui.lpm(Ui.dp(112), Ui.dp(44), 0, 20, 0, 0));
-  TextView colour = Ui.text(this, "● " + L.t(db.pref("accent", "Lime")), 13, Ui.ink, true);
-  colour.setBackground(Ui.shape(Ui.accent, 20)); colour.setPadding(Ui.dp(16),Ui.dp(9),Ui.dp(16),Ui.dp(9)); colour.setTextColor(Ui.onAccent);
-  m.addView(colour, Ui.lpm(-2,-2,0,16,0,0));
+  m.addView(Brand.byLine(this, Ui.ink), Ui.lpm(-2,-2,0,18,0,0));
   f.addView(m, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER)); return f;
  }
  void showLaunch() {

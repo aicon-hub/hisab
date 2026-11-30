@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.49 (test build)
+- Home opens much faster with very many entries. The month totals, week bars, streak and month forecast now come from the database instead of loading every entry (the streak alone read all 100,000 entries). On a computer test with 100,000 entries, building Home went from about 2.4 s to about 0.4 s.
+- Insights uses the same totals for the month, six months, busiest days, top notes and cash against digital.
+- Changing the look (Appearance, accent colour, Pure black, date format) now rebuilds the screens once, not three times. The Appearance sheet no longer sits frozen for seconds.
+- Launch screen: the colour name is gone. It now shows the AiCoN logo and "by AiCoN".
+- Settings > About: the AiCoN logo is on "A note from AiCoN". New "Buy the developer a coffee" (in the main Settings list and in About) opens a page with a UPI QR code (a bundled picture). Hisab does not handle or read any payment.
+- Settings > About shows the real version and the time the last start took (store open, first screen), so slow starts can be measured on the phone.
+
 ## 1.0.48 (test build)
 - Trash with very many entries no longer freezes the app. It shows 50 rows at a time with Show more, and a count at the top.
 - Trash has Restore all and Empty the Trash. Both ask first, run with a progress card, save a safety copy first, and can be undone for 24 hours.

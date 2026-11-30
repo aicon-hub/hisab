@@ -10,8 +10,7 @@ final class Habits {
 
  /** Days in a row with at least one entry, counting back from today (or from yesterday if today has none yet). */
  static int streak(Store db, LocalDate today) {
-  Set<String> days = new HashSet<>();
-  for (Store.Tx t : db.txs(today.minusDays(400).toString(), today.toString())) days.add(t.day);
+  Set<String> days = db.entryDays(today.minusDays(400).toString(), today.toString());
   LocalDate d = days.contains(today.toString()) ? today : today.minusDays(1);
   int n = 0;
   while (days.contains(d.toString())) { n++; d = d.minusDays(1); }
@@ -23,8 +22,7 @@ final class Habits {
 
  /** Share of this month's income kept so far, in whole percent (may be negative); null with no income yet. */
  static Integer savedPct(Store db, LocalDate day) {
-  java.time.YearMonth ym = java.time.YearMonth.from(day); long inc = 0, out = 0;
-  for (Store.Tx t : db.txs(ym.atDay(1).toString(), ym.atEndOfMonth().toString())) { if (t.kind.equals("income")) inc += t.amount; else if (t.kind.equals("expense")) out += t.amount; }
+  java.time.YearMonth ym = java.time.YearMonth.from(day); long[] tot = db.kindTotals(ym.atDay(1).toString(), ym.atEndOfMonth().toString()); long inc = tot[0], out = tot[1];
   if (inc <= 0) return null;
   return (int) Math.round((inc - out) * 100.0 / inc);
  }

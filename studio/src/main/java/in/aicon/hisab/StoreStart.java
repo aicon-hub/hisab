@@ -17,7 +17,7 @@ final class StoreStart {
   a.setContentView(splash(a));
   new Thread(() -> {
    Throwable failed = null;
-   try { warm(db); } catch (Throwable t) { failed = t; CrashLog.note(a, "StoreStart.warm", t); }
+   long t0 = System.currentTimeMillis(); try { warm(db); db.setPref("startOpenMs", "" + (System.currentTimeMillis() - t0)); } catch (Throwable t) { failed = t; CrashLog.note(a, "StoreStart.warm", t); }
    final Throwable err = failed;
    a.runOnUiThread(() -> { if (a.isDestroyed() || a.isFinishing()) return; if (err == null) ready.run(); else a.setContentView(failure(a)); });
   }, "hisab-open-store").start();

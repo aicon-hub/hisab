@@ -29,7 +29,11 @@ final class L3 {
   {"Active: (.+)", "സജീവം: $1"},
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
   {"Notes kept on (\\d+) days of (\\d+)", "$2-ൽ $1 ദിവസം കുറിപ്പുകൾ എഴുതി"},
+  {"UPI ID: (.+)", "UPI ഐഡി: $1"},
+  {"Name: (.+)", "പേര്: $1"},
+  {"Over by (.+)", "$1 അധികം"},
   {"Version (.+) test build", "പതിപ്പ് $1 ടെസ്റ്റ് ബിൽഡ്"},
+  {"Last start: opened in (.+) ms, first screen in (.+) ms", "അവസാന തുടക്കം: $1 ms-ൽ തുറന്നു, ആദ്യ സ്ക്രീൻ $2 ms-ൽ"},
   {"Biggest day: (.+)", "ഏറ്റവും വലിയ ദിവസം: $1"},
   {"At this pace, (.+) ends around " + AMT, "ഈ വേഗത്തിൽ പോയാൽ $1 അവസാനിക്കുമ്പോൾ ചെലവ് ഏകദേശം $2 ആകും"},
   {"This month so far: " + AMT + "\\s+·\\s+same (\\d+) days last month: " + AMT, "ഈ മാസം ഇതുവരെ: $1  ·  കഴിഞ്ഞ മാസത്തെ ഇതേ $2 ദിവസം: $3"},
@@ -279,6 +283,14 @@ final class L3 {
   L.add("Voice typing stopped", "വോയ്സ് ടൈപ്പിങ് നിന്നു");
   L.add("Android blocks SMS for apps not from a store. In App info, allow restricted settings, then allow SMS", "സ്റ്റോറിൽ നിന്നല്ലാത്ത ആപ്പുകൾക്ക് Android SMS തടയുന്നു. ആപ്പ് വിവരത്തിൽ നിയന്ത്രിത ക്രമീകരണങ്ങൾ അനുവദിക്കുക, എന്നിട്ട് SMS അനുവദിക്കുക");
   L.add("Top notes", "പ്രധാന കുറിപ്പുകൾ");
+  L.add("by AiCoN", "AiCoN-ന്റെ");
+  L.add("Buy the developer a coffee", "ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങി നൽകൂ");
+  L.add("Optional. Scan a UPI QR code", "ഐച്ഛികം. UPI QR കോഡ് സ്കാൻ ചെയ്യൂ");
+  L.add("Support the developer", "ഡെവലപ്പറെ പിന്തുണയ്ക്കൂ");
+  L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തന്നെ തുടരും. ഇത് ഉപകാരപ്പെട്ടെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങി നൽകാം. ഇത് ഐച്ഛികമാണ്, ആപ്പിൽ ഒന്നും മാറില്ല.");
+  L.add("UPI QR code", "UPI QR കോഡ്");
+  L.add("Scan it with any UPI app", "ഏതെങ്കിലും UPI ആപ്പ് ഉപയോഗിച്ച് സ്കാൻ ചെയ്യൂ");
+  L.add("Hisab does not handle payments. Your UPI app does.", "ഹിസാബ് പണമിടപാട് കൈകാര്യം ചെയ്യില്ല. നിങ്ങളുടെ UPI ആപ്പ് ചെയ്യും.");
   L.add("Version, share Hisab", "പതിപ്പ്, ഹിസാബ് പങ്കിടുക");
   L.add("WHO'S IN (BESIDES YOU)", "ആരൊക്കെയുണ്ട് (നിങ്ങളെ കൂടാതെ)");
   L.add("WhatsApp opens the chat with the message written; Android does not allow apps to send WhatsApp messages automatically, so you press send there. SMS is sent by your phone without another tap when SMS is chosen. Standard carrier SMS charges apply to SMS. Reminders go only to people who owe you right now, never about what you owe others.", "WhatsApp സന്ദേശം എഴുതിയ നിലയിൽ ചാറ്റ് തുറക്കും. ആപ്പുകൾക്ക് WhatsApp സന്ദേശങ്ങൾ സ്വയം അയക്കാൻ ആൻഡ്രോയിഡ് അനുവദിക്കില്ല, അതിനാൽ അവിടെ അയക്കുക ബട്ടൺ നിങ്ങൾ തന്നെ അമർത്തണം. SMS തിരഞ്ഞെടുത്താൽ വീണ്ടും തൊടാതെ ഫോൺ തന്നെ അയക്കും. SMS-ന് മൊബൈൽ കമ്പനിയുടെ സാധാരണ SMS നിരക്ക് ബാധകമാണ്. ഓർമ്മപ്പെടുത്തലുകൾ ഇപ്പോൾ നിങ്ങൾക്ക് തരാനുള്ളവർക്ക് മാത്രമാണ്, നിങ്ങൾ മറ്റുള്ളവർക്ക് കൊടുക്കാനുള്ളതിനെക്കുറിച്ച് ഒരിക്കലും അല്ല.");

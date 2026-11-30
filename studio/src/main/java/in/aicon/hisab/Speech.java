@@ -62,8 +62,7 @@ final class Speech {
 
  /** "Read out" summary of the month so far. */
  static String monthLine(Store db, YearMonth ym) {
-  long in = 0, out = 0;
-  for (Store.Tx t : db.txs(Fmt.from(ym), Fmt.to(ym))) { if (t.kind.equals("income")) in += t.amount; if (t.kind.equals("expense")) out += t.amount; }
+  long[] tot = db.kindTotals(Fmt.from(ym), Fmt.to(ym)); long in = tot[0], out = tot[1];
   return L.isMl() ? "ഈ മാസം വരവ് " + money(in) + ", ചെലവ് " + money(out) + ", ബാക്കി " + money(in - out) + "."
     : "This month you received " + money(in) + ", spent " + money(out) + ", and kept " + money(in - out) + ".";
  }
