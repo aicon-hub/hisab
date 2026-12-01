@@ -14,8 +14,8 @@ final class Pages {
  static String plain(long m) { return EntrySheet.Ledger_plain(m); }
  static View row(MainActivity a, String icon, int tone, String title, String sub, String right, int rightColor, Runnable tap) {
   LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(11), 0, Ui.dp(11)); r.addView(Ui.badge(a, icon, 42, tone, tone == Ui.surface2 ? Ui.ink : 0xFF14151A), Ui.lpm(Ui.dp(42), Ui.dp(42), 0, 0, 14, 0));
-  LinearLayout m = Ui.col(a); m.addView(Ui.text(a, title, 15.5f, Ui.ink, true)); if (sub != null) { TextView s = Ui.text(a, sub, 12.5f, Ui.muted, false); s.setPadding(0, Ui.dp(3), 0, 0); m.addView(s); } r.addView(m, Ui.weight(1));
-  if (right != null) r.addView(Ui.text(a, right, 14.5f, rightColor, true)); if (tap != null) Ui.tap(r, tap); return r;
+  LinearLayout m = Ui.col(a); TextView tt = Ui.text(a, title, 15.5f, Ui.ink, true); tt.setMaxLines(2); tt.setEllipsize(android.text.TextUtils.TruncateAt.END); m.addView(tt); if (sub != null) { TextView s = Ui.text(a, sub, 12.5f, Ui.muted, false); s.setPadding(0, Ui.dp(3), 0, 0); s.setMaxLines(2); s.setEllipsize(android.text.TextUtils.TruncateAt.END); m.addView(s); } r.addView(m, Ui.weight(1));
+  if (right != null) { TextView rt = Ui.text(a, right, 14.5f, rightColor, true); rt.setSingleLine(true); rt.setPadding(Ui.dp(10), 0, 0, 0); r.addView(rt); } if (tap != null) Ui.tap(r, tap); return r;
  }
 
  static void accounts(MainActivity a) {

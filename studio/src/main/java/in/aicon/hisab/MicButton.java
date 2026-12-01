@@ -44,7 +44,8 @@ final class MicButton extends FrameLayout {
   if (pulse != null) { pulse.cancel(); pulse = null; } if (eq != null) { eq.cancel(); eq = null; }
   boolean motion = Ui.motion(this);
   glyph.setAlpha(on && motion ? 0f : 1f); bars.setAlpha(on && motion ? 1f : 0f);
-  if (!on || !motion) { ring.setAlpha(0f); ring2.setAlpha(0f); for (View b : bar) b.setScaleY(1f); return; }
+  if (on && !motion) { frame(0.2f); return; }
+  if (!on) { ring.setAlpha(0f); ring2.setAlpha(0f); for (View b : bar) b.setScaleY(1f); return; }
   pulse = ValueAnimator.ofFloat(0f, 1f); pulse.setDuration(1400); pulse.setRepeatCount(ValueAnimator.INFINITE);
   pulse.addUpdateListener(x -> frame((float) x.getAnimatedValue()));
   pulse.start();

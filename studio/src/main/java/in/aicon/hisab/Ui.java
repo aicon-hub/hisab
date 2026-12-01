@@ -120,8 +120,17 @@ final class Ui {
  static View divider(Context c) { View v = new View(c); v.setBackgroundColor(line); v.setLayoutParams(lp(-1, Math.max(1, dp(0.6f)))); return v; }
 
  /** A switch tinted to the theme accent instead of the platform default teal. */
+ /** A switch sitting in a plain row next to its label: tapping anywhere on the row flips it, not only the small switch. A row that already does something when tapped is left alone. */
+ private static final View.OnAttachStateChangeListener ROW_TAP = new View.OnAttachStateChangeListener() {
+  @Override public void onViewAttachedToWindow(View v) {
+   if (!(v.getParent() instanceof LinearLayout)) return; LinearLayout p = (LinearLayout) v.getParent();
+   if (p.getOrientation() != LinearLayout.HORIZONTAL || p.isClickable() || p.hasOnClickListeners() || p.getChildCount() < 2) return;
+   p.setOnClickListener(x -> ((Switch) v).toggle());
+  }
+  @Override public void onViewDetachedFromWindow(View v) {}
+ };
  static Switch toggle(Context c) {
-  Switch s = new Switch(c);
+  Switch s = new Switch(c); s.addOnAttachStateChangeListener(ROW_TAP);
   s.setOnTouchListener((x, e) -> { if (e.getActionMasked() == MotionEvent.ACTION_UP) buzz(x, android.view.HapticFeedbackConstants.CLOCK_TICK); return false; });
   int[][] states = {new int[]{android.R.attr.state_checked}, new int[]{}};
   s.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{accent, dark ? muted : 0xFFFFFFFF}));
@@ -190,15 +199,15 @@ final class Ui {
   v.setOnClickListener(x -> r.run());
   v.setOnTouchListener((x, e) -> {
    int a = e.getActionMasked();
-   if (a == MotionEvent.ACTION_DOWN) { buzzTick(x); x.animate().scaleX(.965f).scaleY(.965f).setDuration(90).start(); }
-   else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { if (a == MotionEvent.ACTION_UP) Motion.noteTap(x); x.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(2f)).start(); }
+   if (a == MotionEvent.ACTION_DOWN) { buzzTick(x); if (motion(x)) x.animate().scaleX(.965f).scaleY(.965f).setDuration(90).start(); }
+   else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { if (a == MotionEvent.ACTION_UP) Motion.noteTap(x); if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(2f)).start(); else { x.setScaleX(1f); x.setScaleY(1f); } }
    return false;
   });
  }
 
  static TextView pill(Context c, String s, boolean selected) {
   TextView t = text(c, s, 13, selected ? onAccent : ink, true);
-  t.setPadding(dp(14), dp(9), dp(14), dp(9)); t.setGravity(Gravity.CENTER);
+  t.setPadding(dp(14), dp(9), dp(14), dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(dp(44));
   t.setBackground(selected ? shape(accent, 20) : outline(0, line, 20, 1)); return t;
  }
 

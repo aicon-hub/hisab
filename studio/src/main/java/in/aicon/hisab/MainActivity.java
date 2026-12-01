@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
   int kbm = Math.max(keyboardInset, Math.max(0, ownKb - bottomInset));
   hp.bottomMargin = kbm; layerHost.setLayoutParams(hp);
   FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) tabHost.getLayoutParams(); tp.bottomMargin = Math.max(0, ownKb); tabHost.setLayoutParams(tp);
-  for (Layer l : layers) l.panel.setPadding(0, l.sheet ? 0 : topInset, 0, bottomInset);
+  for (Layer l : layers) { l.panel.setPadding(0, l.sheet ? 0 : topInset, 0, bottomInset); if (l.sheet) { FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) l.panel.getLayoutParams(); if (sp.topMargin != topInset) { sp.topMargin = topInset; l.panel.setLayoutParams(sp); } } }
  }
 
  /** Full rebuild only for an explicit theme change. */
@@ -230,7 +230,15 @@ public class MainActivity extends Activity {
  }
 
  /** One rebuild after a look change (theme, accent, font, pure black, date style): colours, tab, dock and open screens, each built once. */
- void restyle() { applyTheme(); build(); refreshLayers(); }
+ void restyle() { applyTheme(); build(); refreshLayers(); recolourLayers(); }
+
+ /** Open screens keep the colours they were opened with, so a look change must repaint their panel and scrim too. */
+ void recolourLayers() {
+  for (Layer l : layers) {
+   l.panel.setBackground(l.sheet ? topRounded(Ui.surface, 30) : new android.graphics.drawable.ColorDrawable(Ui.bg));
+   if (l.holder.getChildCount() > 0) l.holder.getChildAt(0).setBackgroundColor(Ui.scrim);
+  }
+ }
 
  /** Puts a rebuilt page back at its old scroll position before its first frame is drawn, so it never shows one frame at the top. */
  static void keepScroll(View v, int y) {
@@ -262,7 +270,7 @@ public class MainActivity extends Activity {
   View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
   l.panel = new FrameLayout(this);
   FrameLayout.LayoutParams pp;
-  if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); l.panel.setBackground(topRounded(Ui.surface, 30)); scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
+  if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset; l.panel.setBackground(topRounded(Ui.surface, 30)); scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
   else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackgroundColor(Ui.bg); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
   l.holder.addView(l.panel, pp);
   l.content = build.get(); l.panel.addView(l.content, sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1));
@@ -338,7 +346,7 @@ public class MainActivity extends Activity {
   final View mine = t; if (!sticky) t.postDelayed(() -> { if (toastView == mine) dismissToast(); }, 4200);
  }
  FrameLayout layerHostRoot() { return root; }
- void dismissToast() { if (toastView != null) { View v = toastView; toastView = null; v.animate().alpha(0).setDuration(160).withEndAction(() -> root.removeView(v)).start(); } }
+ void dismissToast() { if (toastView != null) { View v = toastView; toastView = null; if (Ui.motion(v)) v.animate().alpha(0).setDuration(160).withEndAction(() -> root.removeView(v)).start(); else root.removeView(v); } }
 
  FrameLayout launchView() {
   FrameLayout f = new FrameLayout(this); f.setTag("launchReveal"); f.setElevation(Ui.dp(64)); f.setBackgroundColor(Ui.bg);
@@ -354,7 +362,8 @@ public class MainActivity extends Activity {
   FrameLayout f = launchView(); playLaunch(f); return f;
  }
  private void playLaunch(FrameLayout f) {
-  View content = f.getChildAt(0); content.setAlpha(0); content.setScaleX(.96f); content.setScaleY(.96f);
+  View content = f.getChildAt(0); if (!Ui.motion(f)) { ((Charts.Logo) f.findViewWithTag("launchLogo")).play(); return; }
+  content.setAlpha(0); content.setScaleX(.96f); content.setScaleY(.96f);
   content.animate().alpha(1).scaleX(1).scaleY(1).setDuration(420).setInterpolator(new DecelerateInterpolator(1.6f)).start();
   ((Charts.Logo) f.findViewWithTag("launchLogo")).play();
  }
@@ -369,6 +378,7 @@ public class MainActivity extends Activity {
   splashView = null;
   root.addView(f, new FrameLayout.LayoutParams(-1, -1));
   f.setClickable(false); f.postDelayed(() -> {
+   if (!Ui.motion(f)) { root.removeView(f); launching = false; return; }
    tabHost.setAlpha(0); tabHost.setTranslationY(Ui.dp(8));
    tabHost.animate().alpha(1).translationY(0).setDuration(300).start();
    f.animate().alpha(0).setDuration(300).withEndAction(() -> { root.removeView(f); launching = false; }).start();
@@ -376,7 +386,7 @@ public class MainActivity extends Activity {
  }
 
  @Override public void onConfigurationChanged(Configuration c) {
-  super.onConfigurationChanged(c); if (ready) { applyTheme(); build(); }
+  super.onConfigurationChanged(c); if (ready) restyle();
  }
 
  void request(Intent i, Consumer<Intent> cb) { request(i, cb, null); }
