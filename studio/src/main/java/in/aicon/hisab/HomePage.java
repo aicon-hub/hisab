@@ -135,7 +135,7 @@ final class HomePage {
     return true;
    }
    if (ac == android.view.MotionEvent.ACTION_UP || ac == android.view.MotionEvent.ACTION_CANCEL) {
-    holder.animate().translationX(0).setDuration(160).start();
+    if (Ui.motion(holder)) holder.animate().translationX(0).setDuration(160).start(); else holder.setTranslationX(0);
     if (ac == android.view.MotionEvent.ACTION_UP && drag[0]) {
      if (dx > Ui.dp(48)) { Ui.buzzTick(vv); back[0]++; drawWeek.run(); }        // swipe right: earlier 7 days, no limit
      else if (dx < -Ui.dp(48) && back[0] > 0) { Ui.buzzTick(vv); back[0]--; drawWeek.run(); } // swipe left: towards this week

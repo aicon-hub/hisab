@@ -448,5 +448,6 @@ final class L3 {
   L.add("Move", "മാറ്റുക"); L.add("Next month", "അടുത്ത മാസം"); L.add("Previous month", "മുൻ മാസം");
   L.add("Say it", "പറയുക"); L.add("Send", "അയക്കുക"); L.add("Wallpaper", "വാൾപേപ്പർ"); L.add("owes you", "നിങ്ങൾക്ക് തരാനുണ്ട്");
   L.add("Hisab AI. Ask about your money. Runs on this phone.", "ഹിസാബ് AI. നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കുക. ഈ ഫോണിൽ പ്രവർത്തിക്കുന്നു.");
+  L.add("That is the largest amount Hisab can hold", "ഇതാണ് ഹിസാബിന് സൂക്ഷിക്കാവുന്ന ഏറ്റവും വലിയ തുക");
  }
 }

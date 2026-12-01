@@ -28,9 +28,9 @@ final class Kit {
  }
 
  static View sectionHead(MainActivity a, String text, String action, Runnable onAction) {
-  LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(26), 0, Ui.dp(12));
+  LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(action == null ? 26 : 14), 0, Ui.dp(action == null ? 12 : 0));
   r.addView(Ui.text(a, text, 17, Ui.ink, true), Ui.weight(1));
-  if (action != null) { TextView x = Ui.text(a, action, 13, Ui.muted, true); x.setPadding(Ui.dp(8), Ui.dp(4), 0, Ui.dp(4)); r.addView(x); Ui.tap(x, onAction); }
+  if (action != null) { TextView x = Ui.text(a, action, 13, Ui.muted, true); x.setPadding(Ui.dp(12), 0, 0, 0); x.setMinHeight(Ui.dp(48)); x.setGravity(Gravity.CENTER_VERTICAL | Gravity.END); r.addView(x); Ui.tap(x, onAction); }
   return r;
  }
 
@@ -49,12 +49,12 @@ final class Kit {
   Store.Cat c = cats.get(t.cat); int tone = Ui.surface2;
   FrameLayout b = Ui.badge(a, iconOf(t, cats), 44, t.kind.equals("expense") || t.kind.equals("income") ? tone : Ui.surface2, Ui.ink);
   r.addView(b, Ui.lpm(Ui.dp(44), Ui.dp(44), 0, 0, 14, 0));
-  LinearLayout m = Ui.col(a); m.addView(Ui.text(a, titleOf(t, cats, people), 15, Ui.ink, true));
+  LinearLayout m = Ui.col(a); TextView tt = Ui.text(a, titleOf(t, cats, people), 15, Ui.ink, true); tt.setMaxLines(2); tt.setEllipsize(android.text.TextUtils.TruncateAt.END); m.addView(tt);
   Store.Acc ac = accs.get(t.account); String sub = (t.kind.equals("expense") || t.kind.equals("income") ? (c == null ? "" : c.name + " · ") : kindName(t.kind) + " · ") + (ac == null ? "" : ac.name) + (t.kind.equals("transfer") && accs.get(t.dest) != null ? " to " + accs.get(t.dest).name : "") + (showDate ? " · " + Fmt.shortDate(t.day) : "");
   TextView st = Ui.text(a, sub, 12.5f, Ui.muted, false); st.setPadding(0, Ui.dp(4), 0, 0); st.setSingleLine(true); st.setEllipsize(android.text.TextUtils.TruncateAt.END); m.addView(st);
   r.addView(m, Ui.weight(1));
   int sign = t.kind.equals("transfer") ? 0 : Store.sign(t.kind); String amt = (sign > 0 ? "+" : sign < 0 ? "-" : "") + Fmt.money(t.amount);
-  TextView am = Ui.text(a, amt, 15, sign > 0 ? Ui.pos : Ui.ink, true); am.setPadding(Ui.dp(10), 0, 0, 0); r.addView(am);
+  TextView am = Ui.text(a, amt, 15, sign > 0 ? Ui.pos : Ui.ink, true); am.setPadding(Ui.dp(10), 0, 0, 0); am.setSingleLine(true); r.addView(am);
   Ui.tap(r, () -> a.openTx(t)); return r;
  }
 

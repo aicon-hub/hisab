@@ -12,6 +12,8 @@ final class EntrySheet {
 
  static final class S { String kind; StringBuilder expr = new StringBuilder(); long account, dest, cat, person; LocalDate day = LocalDate.now(); String note = ""; String tags = ""; long id; }
 
+ /** Whole-number digits one amount may hold. Ledger.parse refuses more than 10, so typing stops there instead of failing later with a wrong message. */
+ static final int MAX_INT_DIGITS = 10;
  static long eval(String e) {
   if (e.isEmpty()) return -1; long total = 0; int sign = 1; StringBuilder cur = new StringBuilder();
   for (int i = 0; i <= e.length(); i++) {
@@ -70,13 +72,14 @@ final class EntrySheet {
     if (key instanceof FrameLayout && !okKey) key.setBackground(Ui.shape(Ui.surface2, 20)); else if (okKey) key.setBackground(Ui.shape(Ui.dark ? Ui.accent : Ui.ink, 20));
     key.setContentDescription(L.t(k.equals("<") ? "Delete digit" : okKey ? "Save" : k));
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(56), 1); lp.setMargins(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); r.addView(key, lp);
+    if (k.equals("<")) key.setOnLongClickListener(v -> { s.expr.setLength(0); show.run(); Ui.buzzTick(v); return true; });
     Ui.tap(key, () -> {
      String e = s.expr.toString();
      if (k.equals("<")) { if (e.length() > 0) s.expr.setLength(e.length() - 1); }
      else if (okKey) { if (e.contains("+") || e.contains("-")) { long v = eval(e); if (v > 0) { s.expr.setLength(0); s.expr.append(Ledger_plain(v)); } } else save(a, s, ref); }
      else if (op) { if (e.length() > 0 && !e.endsWith("+") && !e.endsWith("-")) s.expr.append(k); }
      else if (k.equals(".")) { String last = e.substring(Math.max(e.lastIndexOf('+'), e.lastIndexOf('-')) + 1); if (!last.contains(".")) s.expr.append(last.isEmpty() ? "0." : "."); }
-     else { String last = e.substring(Math.max(e.lastIndexOf('+'), e.lastIndexOf('-')) + 1); int dot = last.indexOf('.'); if (dot >= 0 && last.length() - dot > 2) return; if (last.equals("0") && !k.equals("00")) s.expr.setLength(e.length() - 1); if (last.isEmpty() && k.equals("00")) return; if (s.expr.length() < 18) s.expr.append(k); }
+     else { String last = e.substring(Math.max(e.lastIndexOf('+'), e.lastIndexOf('-')) + 1); int dot = last.indexOf('.'); if (dot >= 0 && last.length() - dot > 2) return; if (last.equals("0") && !k.equals("00")) s.expr.setLength(e.length() - 1); if (last.isEmpty() && k.equals("00")) return; if (dot < 0 && last.length() + k.length() > MAX_INT_DIGITS) { a.toast("That is the largest amount Hisab can hold", null); return; } if (s.expr.length() < 18) s.expr.append(k); }
      show.run(); okIcon(key, s);
     });
    }
@@ -107,7 +110,7 @@ final class EntrySheet {
  }
  /** A small hint chip next to the account/date chips: explains what they do, for new users. */
  static View infoChip(MainActivity a) {
-  LinearLayout l = Ui.row(a); l.setGravity(Gravity.CENTER); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(11), Ui.dp(9), Ui.dp(11), Ui.dp(9));
+  LinearLayout l = Ui.row(a); l.setGravity(Gravity.CENTER); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(11), Ui.dp(9), Ui.dp(11), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44));
   l.addView(Ui.icon(a, "info", 18, Ui.muted)); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, () -> chipGuide(a)); return l;
  }
  static void chipGuide(MainActivity a) {
@@ -126,7 +129,7 @@ final class EntrySheet {
  }
 
  static View chip(MainActivity a, String icon, String text, Runnable r) {
-  LinearLayout l = Ui.row(a); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(14), Ui.dp(9)); l.addView(Ui.icon(a, icon, 18, Ui.ink)); TextView t = Ui.text(a, text, 13.5f, Ui.ink, true); t.setPadding(Ui.dp(7), 0, 0, 0); l.addView(t); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, r); return l;
+  LinearLayout l = Ui.row(a); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(14), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44)); l.addView(Ui.icon(a, icon, 18, Ui.ink)); TextView t = Ui.text(a, text, 13.5f, Ui.ink, true); t.setPadding(Ui.dp(7), 0, 0, 0); l.addView(t); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, r); return l;
  }
 
  static void renderCats(MainActivity a, S s, LinearLayout box) {

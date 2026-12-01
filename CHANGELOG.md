@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.52 (test build)
+Screen fixes from a code review of every screen. No new features.
+- Animations off now means off everywhere: the press-down shrink on every tap, the week card snap-back, the toast fade and the start-up logo fade no longer animate. Before, a tap still shrank the tile.
+- The mic button shows the sound bars while it listens even with animations off. Before it showed nothing, so you could not tell it was listening.
+- A look or dark-mode change now repaints screens that are open (their background and dim layer). Before, an open page could keep the old colours.
+- A tall sheet (the new entry sheet with the keyboard up) stays below the status bar.
+- Amounts stop at 10 whole digits and say so. Before, longer numbers were accepted while typing and then refused on save with "Enter an amount first".
+- Hold the delete key on the keypad to clear the amount.
+- Long notes and names are cut at two lines with "..." in entry rows and list rows, and the amount stays on one line.
+- Tapping the label of a switch row flips the switch, not only the small switch.
+- Bigger touch areas: See all, Edit, Manage links, type pills, entry chips, and the ledger month, calendar and filter buttons (44 dp or more).
+
 ## 1.0.51 (test build)
 - UPI payment alerts (new, off by default): Hisab can read payment notifications from UPI apps on the phone and add them as entries. You turn it on in Settings > UPI payment alerts and give Notification access. Nothing is sent anywhere. Only the amount, name and result are kept, never the alert words.
 - Known apps: Google Pay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, Navi, super.money, MobiKwik, Freecharge, Airtel Thanks, PayZapp and bank apps (SBI YONO, FedMobile, HDFC, ICICI iMobile, Axis, Kotak, IDFC FIRST). Any other app can be turned on, or add one by its package name. Optional "any app" switch reads every app except messaging and email apps.

@@ -32,3 +32,12 @@
 - Dedupe against SMS: ADDED, amount within a window, one to one. Phone: item 6.
 - Salman's "other follow-ups": none were stated, none done.
 - NOT done: credit dedupe against SMS, same payment in two accounts, any check on a real device.
+
+## 17. Build 1.0.52 (this build only)
+- Screen review requested by Salman 11:03 PM ("first detail analysis, then decide, maximum optimise"): done by reading the code of every screen and the shared view helpers. Tests in Ui1052Test (14). Of the 13 tests written first, 12 failed on the 1.0.51 code.
+- Animations off: tap shrink, week card, toast, start-up fade FIXED. Phone: items 1, 2.
+- Mic listening shown without motion: FIXED. Phone: item 2.
+- Open screens repainted on a look or dark-mode change: FIXED in code. The 1.0.50 blank Look frame is NOT proven the same bug. Phone: items 3, 4.
+- Tall sheet below the status bar: FIXED. Phone: item 5.
+- Amount length, delete-hold, long text, switch rows, touch size: FIXED. Phone: items 6 to 10.
+- NOT done: category not chosen in a new entry still saves as the last category without showing it selected; a sum of two big numbers can pass the limit; fonts above Large are not checked; no change to Home or Insights layout.
