@@ -93,8 +93,10 @@ final class Icons {
   P.put("pen", "M17 3A2.83 2.83 0 1 1 21 7L7.5 20.5L2 22L3.5 16.5Z");
   P.put("cap", "M22 10L12 5L2 10L12 15L22 10Z M6 12V17C9 19 15 19 18 17V12 M22 10V16");
   P.put("cycle", circle(5.5, 17.5, 3.5) + circle(18.5, 17.5, 3.5) + "M5.5 17.5L9 8H14 M12 6H15L18.5 17.5");
+  MoreIcons.load(P);
  }
- static final String[] CATEGORY_ICONS = {"food", "groceries", "transport", "fuel", "shopping", "bills", "health", "fun", "education", "travel", "phone", "home", "gift", "coin", "fitness", "pet", "rent", "wifi", "subscription", "charity", "repair", "beauty", "work", "baby", "insurance", "tax", "water", "laundry", "electronics", "printer", "laptop", "pen", "cap", "cycle", "other"};
+ static final String[] CATEGORY_ICONS = all(new String[]{"food", "groceries", "transport", "fuel", "shopping", "bills", "health", "fun", "education", "travel", "phone", "home", "gift", "coin", "fitness", "pet", "rent", "wifi", "subscription", "charity", "repair", "beauty", "work", "baby", "insurance", "tax", "water", "laundry", "electronics", "printer", "laptop", "pen", "cap", "cycle"});
+ static String[] all(String[] base) { List<String> l = new ArrayList<>(Arrays.asList(base)); l.addAll(Arrays.asList(MoreIcons.ids())); l.add("other"); return l.toArray(new String[0]); }
 
  /** Google's multicolour G mark (48 unit grid, fill paths from Google's sign-in brand asset). */
  static android.graphics.drawable.Drawable google() {

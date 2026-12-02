@@ -50,6 +50,7 @@ final class UpiPage {
  static void open(MainActivity a) {
   Kit.page(a, "UPI payment alerts", null, null, c -> {
    c.addView(Ui.text(a, "Hisab can read payment alerts from your UPI apps and add them as entries. This is off until you switch it on. Only the apps you allow are read. The alert text is read on this phone, used once to make the entry and then dropped. Nothing is stored except the entry, and nothing is sent anywhere.", 13.5f, Ui.muted, false));
+   c.addView(Ui.text(a, "If a notification only says Protected message, your phone's app lock is hiding the amount, and Hisab cannot read it. Turn off hide notification content for your bank app, or use bank SMS. Banks send an SMS to the payer. For money received, many send one only for larger credits, so small credits may need a manual entry.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
    boolean access = UpiNotif.accessOn(a);
    c.addView(Ui.text(a, access ? "Android notification access: on" : "Android notification access: off", 13, access ? Ui.ink : Ui.neg, true), Ui.lpm(-1, -2, 0, 10, 0, 0));
    Switch main = Ui.toggle(a); main.setText(L.t("Read UPI payment alerts")); main.setTextColor(Ui.ink); main.setTag("upiMain"); main.setChecked(a.db.flag("upiNotif", false));

@@ -41,3 +41,8 @@
 - Tall sheet below the status bar: FIXED. Phone: item 5.
 - Amount length, delete-hold, long text, switch rows, touch size: FIXED. Phone: items 6 to 10.
 - NOT done: category not chosen in a new entry still saves as the last category without showing it selected; a sum of two big numbers can pass the limit; fonts above Large are not checked; no change to Home or Insights layout.
+
+## 18. Build 1.0.53 (this build only)
+- 1.0.52 item 1 (Reduce motion not found, Salman 6:26 AM): the switch was under Your data only and my checklist pointed to Look. FIXED: also under Look > Touch and motion. Test in Ui1052Test. Phone: item 1.
+- 1.0.52 item 8 (Home buttons feel insensitive or laggy): root cause NOT proven. One likely cause FIXED: with animations off a press showed nothing; now it dims at once. Tests in Ui1052Test. Phone: items 2 to 4. Late screen draw after a tap (screen built before it draws) is NOT changed.
+- Also in 1.0.53: currency picker, category move and delete by touch and hold, 107 icons, UPI hint. Tests: Ui1053Test. Phone: items 5 to 10. Not done: drag to reorder; hidden app-lock notifications.

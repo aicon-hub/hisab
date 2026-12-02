@@ -35,7 +35,7 @@ final class TravelFx {
  /** Sheet for the entry screen: foreign amount, currency and rate in, home amount out. */
  static void ask(MainActivity a, java.util.function.BiConsumer<Long, String> done) {
   Store db = a.db;
-  Sheets.form(a, "Foreign amount", new String[]{"Amount in the other currency", "Currency code (like USD)", "Rate: 1 unit = how much of your currency"}, new String[]{"", db.pref("fxCode", ""), db.pref("fxRate", "")}, new int[]{Sheets.NUMBER, Sheets.TEXT, Sheets.NUMBER}, "Convert", v -> {
+  Sheets.form(a, "Foreign amount", new String[]{"Amount in the other currency", "Currency code (like USD)", "Rate: 1 unit = how much of your currency"}, new String[]{"", db.pref("fxCode", ""), db.pref("fxRate", "")}, new int[]{Sheets.NUMBER, Sheets.CODE, Sheets.NUMBER}, "Convert", v -> {
    long f = Ledger.parse(v[0].trim().isEmpty() ? "x" : v[0].trim()); String code = parseCode(v[1]); BigDecimal rate = parseRate(v[2]);
    long home = convert(f, rate);
    if (home <= 0 || code == null) { a.toast("Check the amount, currency code and rate", null); return; }
