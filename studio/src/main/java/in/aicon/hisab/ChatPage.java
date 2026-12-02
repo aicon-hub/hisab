@@ -167,7 +167,7 @@ final class ChatPage {
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
   String fixed = FixedFacts.answer(a, s);
   if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return; }
-  ChatBrain.Reply r = ChatBrain.ask(a.db, s, LocalDate.now());
+  ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
   if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return; }
   if (!r.act.isEmpty()) {
    if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return; }

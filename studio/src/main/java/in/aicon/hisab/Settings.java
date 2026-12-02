@@ -183,6 +183,7 @@ final class Settings {
    ai.addView(Ui.text(a,"The model sees your numbers. Hisab works them out exactly; the model only words them. Off: the model never sees your data.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
    Privacy.toggle(a,ai,"Write to my Hisab data","chatWrite",false,()->{});
    ai.addView(Ui.text(a,"Chat can add, edit or delete entries, always with a Confirm card first.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
+   Privacy.toggle(a,ai,"Hisab brain (offline helper for chat)","brainOn",true,null);
    Privacy.toggle(a,ai,"Store chat history on this phone","chatSave",false,()->{ a.db.setPref("chatAsked","1"); if(!a.db.flag("chatSave",false)) a.db.setPref("chatLog",""); });
    ai.addView(Ui.divider(a)); ai.addView(item(a,"settings","Speed and threads","Engine details, threads, speed test",()->ChatPage.settings(a)));
    c.addView(ai);
