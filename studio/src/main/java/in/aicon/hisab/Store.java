@@ -89,7 +89,24 @@ final class Store extends Sql {
  List<Cat> categories(String kind) {
   List<Cat> l = new ArrayList<>();
   try (Cursor c = getReadableDatabase().rawQuery("SELECT id,name,kind,icon FROM category" + (kind == null ? "" : " WHERE kind=?") + " ORDER BY id", kind == null ? null : new String[]{kind})) { while (c.moveToNext()) { Cat x = new Cat(); x.id = c.getLong(0); x.name = c.getString(1); x.kind = c.getString(2); x.icon = c.getString(3); l.add(x); } }
+  if (kind != null) applyOrder(l, pref("catOrder_" + kind, ""));
   return l;
+ }
+
+ /** Puts the saved order first (ids joined by commas); categories not in it keep id order at the end. */
+ static void applyOrder(List<Cat> l, String saved) {
+  if (saved == null || saved.isEmpty()) return;
+  final List<String> order = Arrays.asList(saved.split(","));
+  l.sort((p, q) -> { int a = order.indexOf("" + p.id), b = order.indexOf("" + q.id); return Integer.compare(a < 0 ? Integer.MAX_VALUE : a, b < 0 ? Integer.MAX_VALUE : b); });
+ }
+
+ /** Moves a category one place earlier (-1) or later (+1) inside its own kind; false at the end of the list. */
+ boolean moveCategory(long id, int step) {
+  Cat me = null; for (Cat x : categories(null)) if (x.id == id) me = x; if (me == null) return false;
+  List<Cat> l = categories(me.kind); int i = -1; for (int k = 0; k < l.size(); k++) if (l.get(k).id == id) i = k;
+  int j = i + step; if (i < 0 || j < 0 || j >= l.size()) return false;
+  Collections.swap(l, i, j); StringBuilder sb = new StringBuilder(); for (Cat x : l) sb.append(sb.length() == 0 ? "" : ",").append(x.id);
+  setPref("catOrder_" + me.kind, sb.toString()); changed(); return true;
  }
  long addCategory(String name, String kind, String icon) { ContentValues v = new ContentValues(); v.put("name", name); v.put("kind", kind); v.put("icon", icon); long id = getWritableDatabase().insert("category", null, v); changed(); return id; }
  void updateCategory(Cat x) { ContentValues v = new ContentValues(); v.put("name", x.name); v.put("icon", x.icon); getWritableDatabase().update("category", v, "id=?", new String[]{"" + x.id}); changed(); }

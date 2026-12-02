@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.53 (test build)
+- Reduce motion is now also in Settings > Look > Touch and motion (it was only under Your data).
+- With animations off, a pressed button dims at once and returns when you lift your finger, so taps still show a response. In 1.0.52 there was no response at all.
+- Foreign amount: the currency code is a list (Gulf and Arab currencies, USD, EUR, GBP, CNY, CAD and more) with an Other code option to type any code.
+- Categories: touch and hold a category (on the Categories page or the entry screen) to move it earlier or later, or delete it.
+- Category icons: 107 more icons.
+- UPI page: a note on Protected message alerts and bank SMS limits.
+
 ## 1.0.52 (test build)
 Screen fixes from a code review of every screen. No new features.
 - Animations off now means off everywhere: the press-down shrink on every tap, the week card snap-back, the toast fade and the start-up logo fade no longer animate. Before, a tap still shrank the tile.

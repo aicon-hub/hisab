@@ -44,7 +44,26 @@ final class Sheets {
  }
  /** Field type: tap to pick a date from a calendar instead of typing yyyy-mm-dd. */
  static final int DATE = -7;
+ /** Field type: tap to pick a currency code from a list, with a way to type any other code. */
+ static final int CODE = -8;
+ static final String[][] CODES = {{"AED", "UAE dirham"}, {"SAR", "Saudi riyal"}, {"QAR", "Qatari riyal"}, {"KWD", "Kuwaiti dinar"}, {"OMR", "Omani rial"}, {"BHD", "Bahraini dinar"}, {"JOD", "Jordanian dinar"}, {"EGP", "Egyptian pound"}, {"USD", "US dollar"}, {"EUR", "Euro"}, {"GBP", "British pound"}, {"CNY", "Chinese yuan"}, {"CAD", "Canadian dollar"}, {"AUD", "Australian dollar"}, {"SGD", "Singapore dollar"}, {"MYR", "Malaysian ringgit"}, {"JPY", "Japanese yen"}, {"CHF", "Swiss franc"}, {"LKR", "Sri Lankan rupee"}, {"THB", "Thai baht"}, {"TRY", "Turkish lira"}, {"NZD", "New Zealand dollar"}};
  static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, NUMBER = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+
+ /** Turns a field into a currency picker: tap opens the list; "Other code" lets the user type any three letters. */
+ static void codeField(MainActivity a, EditText e) {
+  e.setFocusable(false); e.setFocusableInTouchMode(false); e.setCursorVisible(false); e.setHint(L.t("Tap to pick a currency"));
+  e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+  e.setOnClickListener(v -> {
+   List<String> labels = new ArrayList<>(); int sel = -1;
+   for (int i = 0; i < CODES.length; i++) { labels.add(CODES[i][0] + "  " + L.t(CODES[i][1])); if (CODES[i][0].equals(e.getText().toString().trim().toUpperCase(java.util.Locale.ROOT))) sel = i; }
+   labels.add(L.t("Other code"));
+   pick(a, "Currency", labels, null, sel, idx -> {
+    if (idx < CODES.length) { e.setText(CODES[idx][0]); return; }
+    e.setText(""); e.setFocusable(true); e.setFocusableInTouchMode(true); e.setCursorVisible(true); e.setHint(L.t("Type 3 letters, like NOK")); e.requestFocus();
+    android.view.inputmethod.InputMethodManager m = (android.view.inputmethod.InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE); if (m != null) m.showSoftInput(e, 0);
+   });
+  });
+ }
 
  /** Turns a field into a date picker: tap opens a calendar, long-press clears it. Value is yyyy-mm-dd or empty. */
  static void dateField(MainActivity a, EditText e) {
@@ -59,7 +78,7 @@ final class Sheets {
  /** Form with labelled fields. Calls back with the values, in order. */
  static void form(MainActivity a, String title, String[] labels, String[] initial, int[] types, String action, Consumer<String[]> done, Runnable delete) {
   LinearLayout c = sheetBody(a, title); EditText[] es = new EditText[labels.length];
-  for (int i = 0; i < labels.length; i++) { TextView l = Ui.label(a, labels[i]); l.setPadding(Ui.dp(4), Ui.dp(10), 0, Ui.dp(6)); c.addView(l); es[i] = field(a, labels[i], initial[i], types[i] == DATE ? InputType.TYPE_CLASS_TEXT : types[i]); if (types[i] == DATE) dateField(a, es[i]); c.addView(es[i]); }
+  for (int i = 0; i < labels.length; i++) { TextView l = Ui.label(a, labels[i]); l.setPadding(Ui.dp(4), Ui.dp(10), 0, Ui.dp(6)); c.addView(l); es[i] = field(a, labels[i], initial[i], types[i] == DATE || types[i] == CODE ? InputType.TYPE_CLASS_TEXT : types[i]); if (types[i] == DATE) dateField(a, es[i]); if (types[i] == CODE) codeField(a, es[i]); c.addView(es[i]); }
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   TextView ok = Ui.button(a, action, true); c.addView(ok, Ui.lpm(-1, -2, 0, 20, 0, 0));
   Ui.tap(ok, () -> { String[] v = new String[es.length]; for (int i = 0; i < es.length; i++) v[i] = es[i].getText().toString().trim(); done.accept(v); a.close(ref[0]); });

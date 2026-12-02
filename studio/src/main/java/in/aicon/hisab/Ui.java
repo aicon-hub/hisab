@@ -194,13 +194,16 @@ final class Ui {
   if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) gather(((ViewGroup) v).getChildAt(i), b, depth + 1);
  }
 
+ /** With animations off a press still has to look pressed, so the tile dims at once, with no animation, and returns when the finger lifts. */
+ static final float PRESSED_ALPHA = 0.6f;
  static void tap(View v, Runnable r) {
   v.setClickable(true); v.setAccessibilityDelegate(SPEAK); TouchPad.ensure(v);
   v.setOnClickListener(x -> r.run());
+  final float[] rest = {1f};
   v.setOnTouchListener((x, e) -> {
    int a = e.getActionMasked();
-   if (a == MotionEvent.ACTION_DOWN) { buzzTick(x); if (motion(x)) x.animate().scaleX(.965f).scaleY(.965f).setDuration(90).start(); }
-   else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { if (a == MotionEvent.ACTION_UP) Motion.noteTap(x); if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(2f)).start(); else { x.setScaleX(1f); x.setScaleY(1f); } }
+   if (a == MotionEvent.ACTION_DOWN) { buzzTick(x); if (motion(x)) x.animate().scaleX(.965f).scaleY(.965f).setDuration(90).start(); else { rest[0] = x.getAlpha(); x.setAlpha(rest[0] * PRESSED_ALPHA); } }
+   else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { if (a == MotionEvent.ACTION_UP) Motion.noteTap(x); if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(2f)).start(); else { x.setScaleX(1f); x.setScaleY(1f); x.setAlpha(rest[0]); } }
    return false;
   });
  }

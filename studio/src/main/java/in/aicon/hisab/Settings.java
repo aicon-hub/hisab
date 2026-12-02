@@ -168,6 +168,8 @@ final class Settings {
    look.addView(Ui.divider(a));
    look.addView(item(a, "edit", "Text size", db.pref("textScale", "Standard"), () -> choose(a, "Text size", "textScale", new String[]{"Compact", "Standard", "Large"}, db.pref("textScale", "Standard"), true)));
    look.addView(Ui.divider(a));
+   look.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> touchAndMotion(a)));
+   look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Custom accent colour", db.pref("accent", "Lime").equals("Custom") ? db.pref("accentHex", "#C7F23A") : "Off", () -> customAccent(a)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "home", "Customise Home screen", null, () -> HomeCustom.open(a))); c.addView(look);
@@ -285,7 +287,7 @@ final class Settings {
    if (Undo.available(a, System.currentTimeMillis())) { da.addView(item(a, "download", "Undo last import, clear or restore", null, "Brings back your entries, people and settings as they were before. Available for 24 hours.", () -> Sheets.confirm(a, "Undo last import, clear or restore", L.t("Brings back your entries, people and settings as they were before. Available for 24 hours."), "Undo", () -> Undo.undoNow(a)))); da.addView(Ui.divider(a)); }
    da.addView(item(a, "google", "Google Drive backup", DriveBackup.toggleValue(DriveBackup.enabled(db), DriveBackup.account(db)), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> DriveBackup.toggle(a)));
    da.addView(Ui.divider(a));
-    da.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> Kit.page(a, "Touch and motion", null, null, vc -> { Privacy.toggle(a, vc, "Vibration on every tap", "haptics", true, () -> Ui.haptics = a.db.flag("haptics", true)); Privacy.toggle(a, vc, "Reduce motion", "reduceMotion", Ui.reduce, () -> Ui.reduce = a.db.flag("reduceMotion", false)); vc.addView(Ui.text(a, "Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", 13, Ui.muted, false)); vc.addView(Ui.text(a, "A light tick on every tap, key and switch, a firmer buzz when something is saved, and a double buzz for a wrong PIN. Uses the vibration motor directly as an alarm-type vibration, so it works even if the phone's own touch vibration is off. Silent mode may still mute it on some phones.", 13, Ui.muted, false)); })));
+    da.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> touchAndMotion(a)));
     da.addView(Ui.divider(a));
     da.addView(item(a, "user", "Profiles", "Active: " + Profiles.name(a, Profiles.active(a)), () -> Profiles.open(a)));
     da.addView(Ui.divider(a));
@@ -498,5 +500,10 @@ final class Settings {
  /** The installed version name, for the About line. */
  static String versionName(android.content.Context c) {
   try { String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; return v == null ? "" : v; } catch (Exception e) { return ""; }
+ }
+
+ /** Vibration and reduce motion. Reached from Look and from Your data. */
+ static void touchAndMotion(MainActivity a) {
+  Kit.page(a, "Touch and motion", null, null, vc -> { Privacy.toggle(a, vc, "Vibration on every tap", "haptics", true, () -> Ui.haptics = a.db.flag("haptics", true)); Privacy.toggle(a, vc, "Reduce motion", "reduceMotion", Ui.reduce, () -> Ui.reduce = a.db.flag("reduceMotion", false)); vc.addView(Ui.text(a, "Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", 13, Ui.muted, false)); vc.addView(Ui.text(a, "A light tick on every tap, key and switch, a firmer buzz when something is saved, and a double buzz for a wrong PIN. Uses the vibration motor directly as an alarm-type vibration, so it works even if the phone's own touch vibration is off. Silent mode may still mute it on some phones.", 13, Ui.muted, false)); });
  }
 }

@@ -104,6 +104,15 @@ final class Pages {
   for(int i=0;i<icons.length;i+=4){LinearLayout row=Ui.row(a);for(int j=i;j<Math.min(i+4,icons.length);j++){String icon=icons[j];LinearLayout cell=Ui.col(a);cell.setGravity(Gravity.CENTER);cell.setPadding(Ui.dp(6),Ui.dp(12),Ui.dp(6),Ui.dp(12));cell.addView(Ui.badge(a,icon,48,icon.equals(current)?Ui.accent:Ui.surface2,Ui.ink));cell.addView(Ui.text(a,Fmt.title(icon),11,Ui.muted,false));row.addView(cell,Ui.weight(1));Ui.tap(cell,()->{a.close(layer[0]);done.accept(icon);});}body.addView(row);}
   layer[0]=Sheets.show(a,body);
  }
+ /** Touch and hold on a category: move it one place earlier or later, or delete it. Calls back after any change. */
+ static void catMenu(MainActivity a, Store.Cat x, Runnable changed) {
+  Sheets.pick(a, x.name, Arrays.asList("Move earlier", "Move later", "Delete category"), Arrays.asList("up", "down", "bin"), -1, i -> {
+   if (i == 0) { if (!a.db.moveCategory(x.id, -1)) a.toast("Already first", null); changed.run(); }
+   else if (i == 1) { if (!a.db.moveCategory(x.id, 1)) a.toast("Already last", null); changed.run(); }
+   else Sheets.confirm(a, "Delete this category?", "Entries in it move to Others. Budgets for it are removed.", "Delete", () -> { a.db.deleteCategory(x.id); changed.run(); });
+  });
+ }
+
  static void categories(MainActivity a) {
   Store db = a.db;
   Runnable add = () -> Sheets.pick(a, "New category for", Arrays.asList("Spending", "Income"), Arrays.asList("up", "download"), -1, i -> Sheets.form(a, "New category", new String[]{"Name"}, new String[]{""}, new int[]{Sheets.TEXT}, "Add", v -> {
@@ -111,7 +120,7 @@ final class Pages {
   Kit.page(a, "Categories", "plus", add, c -> {
    for (String kind : new String[]{"expense", "income"}) { c.addView(Ui.label(a, kind.equals("expense") ? "Spending" : "Income")); ((LinearLayout.LayoutParams) c.getChildAt(c.getChildCount() - 1).getLayoutParams()).bottomMargin = Ui.dp(8);
     LinearLayout card = Ui.card(a); card.setPadding(Ui.dp(16), Ui.dp(6), Ui.dp(16), Ui.dp(6)); List<Store.Cat> cs = db.categories(kind);
-    for (int i = 0; i < cs.size(); i++) { Store.Cat x = cs.get(i); if (i > 0) card.addView(Ui.divider(a)); card.addView(row(a, x.icon, Kit.tone(x.id), x.name, null, null, 0, () -> Sheets.form(a, "Edit category", new String[]{"Name"}, new String[]{x.name}, new int[]{Sheets.TEXT}, "Save", v -> { if (!v[0].isEmpty()) { x.name = v[0]; db.updateCategory(x); a.refresh(); iconPicker(a,CategoryIcons.suggest(x.name),icon->{x.icon=icon;db.updateCategory(x);a.refresh();}); } }, () -> { db.deleteCategory(x.id); a.refresh(); }))); }
+    for (int i = 0; i < cs.size(); i++) { Store.Cat x = cs.get(i); if (i > 0) card.addView(Ui.divider(a)); View rv = row(a, x.icon, Kit.tone(x.id), x.name, null, null, 0, () -> Sheets.form(a, "Edit category", new String[]{"Name"}, new String[]{x.name}, new int[]{Sheets.TEXT}, "Save", v -> { if (!v[0].isEmpty()) { x.name = v[0]; db.updateCategory(x); a.refresh(); iconPicker(a,CategoryIcons.suggest(x.name),icon->{x.icon=icon;db.updateCategory(x);a.refresh();}); } }, () -> { db.deleteCategory(x.id); a.refresh(); })); rv.setOnLongClickListener(v -> { catMenu(a, x, a::refresh); return true; }); card.addView(rv); }
     c.addView(card, Ui.lpm(-1, -2, 0, 0, 0, 20)); }
   });
  }

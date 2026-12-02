@@ -137,4 +137,21 @@ public class Ui1052Test {
    View b = byDesc(page, d); assertNotNull(d, b); android.view.ViewGroup.LayoutParams lp = b.getLayoutParams(); assertTrue(d, lp.width >= Ui.dp(44) && lp.height >= Ui.dp(44));
   }
  }
+ @Test public void withAnimationsOffAPressStillLooksPressed() throws Exception {
+  MainActivity a = ShotTest.start(false); Ui.reduce = true;
+  try {
+   View v = new View(a); Ui.tap(v, () -> {});
+   touch(v, MotionEvent.ACTION_DOWN); assertEquals(Ui.PRESSED_ALPHA, v.getAlpha(), 0.001f); assertEquals(1f, v.getScaleX(), 0f);
+   touch(v, MotionEvent.ACTION_UP); assertEquals(1f, v.getAlpha(), 0f);
+   v.setAlpha(0.5f); touch(v, MotionEvent.ACTION_DOWN); touch(v, MotionEvent.ACTION_CANCEL); assertEquals(0.5f, v.getAlpha(), 0.001f);
+  } finally { Ui.reduce = false; }
+ }
+
+ @Test public void reduceMotionCanBeFoundInTheLookSection() throws Exception {
+  MainActivity a = ShotTest.start(false); a.settingsSection = "look"; Settings.open(a);
+  View page = a.layers.get(a.layers.size() - 1).panel;
+  TextView item = byText(page, "Touch and motion"); assertNotNull(item);
+  Settings.touchAndMotion(a); View sub = a.layers.get(a.layers.size() - 1).panel;
+  assertNotNull(byText(sub, "Reduce motion"));
+ }
 }
