@@ -1,0 +1,400 @@
+how much is left	query_balance	1.000000000	-1			
+rent 499 rupees	add_expense	1.000000000	49900	rent		
+കഴിഞ്ഞ മാസം വാടകക്ക് ചെലവായ തുക	query_spend	1.000000000	-1	rent		
+മലയാളം ഇടൂ	set_setting	1.000000000	-1		language	ml
+യാത്ര എല്ലാം മായ്ക്കൂ	delete_filter	1.000000000	-1	travel		
+what is the weather	out_of_scope	1.000000000	-1			
+total spent on bills today	query_spend	1.000000000	-1	bills		
+വാടക എൻട്രികൾ ഒഴിവാക്കൂ	delete_filter	1.000000000	-1	rent		
+what is the weather	out_of_scope	1.000000000	-1			
+enable light theme	set_setting	1.000000000	-1		theme	light
+ബാലൻസ് പറയൂ	query_balance	1.000000000	-1			
+നീ എന്ത് ചെയ്യും	help	1.000000000	-1			
+കാലാവസ്ഥ എങ്ങനെ	out_of_scope	1.000000000	-1			
+translate hello to French	out_of_scope	1.000000000	-1	rent		
+income 120	add_income	1.000000000	12000			
+balance please	query_balance	1.000000000	-1			
+നീ എന്ത് ചെയ്യും	help	1.000000000	-1			
+enable reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+നീ എന്ത് ചെയ്യും	help	1.000000000	-1			
+കാലാവസ്ഥ എങ്ങനെ	out_of_scope	1.000000000	-1			
+balance please	query_balance	1.000000000	-1			
+clear food entries	delete_filter	1.000000000	-1	food		
+Meera gave me 5000	add_income	1.000000000	500000			
+മലയാളം ആക്കൂ	set_setting	1.000000000	-1		language	ml
+Joby gave me 250	add_income	1.000000000	25000			
+മലയാളം ആക്കൂ	set_setting	1.000000000	-1		language	ml
+നീ എന്ത് ചെയ്യും	help	1.000000000	-1			
+fuel 120 rupees	add_expense	1.000000000	12000	fuel		
+Meera എനിക്ക് 45 രൂപ തന്നു	add_income	1.000000000	4500			
+ബാലൻസ് പറയൂ	query_balance	1.000000000	-1			
+120 രൂപയ്ക്ക് ഭക്ഷണം വാങ്ങി	add_expense	1.000000000	12000	food		
+എത്ര ബാക്കി ഉണ്ട്	query_balance	1.000000000	-1			
+change to dark theme	set_setting	1.000000000	-1		theme	dark
+വരുമാനം 45 രൂപ	add_income	1.000000000	4500			
+എത്ര ബാക്കി ഉണ്ട്	query_balance	1.000000000	-1			
+ഡാർക്ക് തീം ആക്കൂ	set_setting	1.000000000	-1		theme	dark
+കാലാവസ്ഥ എങ്ങനെ	out_of_scope	1.000000000	-1			
+ഹലോ ഫ്രഞ്ചിൽ പറയൂ	out_of_scope	1.000000000	-1			
+ഡാർക്ക് തീം ആക്കൂ	set_setting	1.000000000	-1		theme	dark
+enable Malayalam	set_setting	1.000000000	-1		language	ml
+wipe all tea	delete_filter	1.000000000	-1	tea		
+bought rent for one twenty	add_expense	1.000000000	12000	rent		
+what do you do	help	1.000000000	-1			
+ഭക്ഷണം 20 രൂപ	add_expense	1.000000000	2000	food		
+clear groceries entries	delete_filter	1.000000000	-1	groceries		
+പെട്രോൾ എൻട്രികൾ ഒഴിവാക്കൂ	delete_filter	1.000000000	-1	fuel		
+ഈ മാസം ബില്ല്ക്ക് ചെലവായ തുക	query_spend	1.000000000	-1	bills		
+എത്ര ബാക്കി ഉണ്ട്	query_balance	1.000000000	-1			
+change to dark theme	set_setting	1.000000000	-1		theme	dark
+clear bills entries	delete_filter	1.000000000	-1	bills		
+income 499	add_income	1.000000000	49900			
+rent 1200 rupees	add_expense	1.000000000	120000	rent		
+bought travel for twenty	add_expense	1.000000000	2000	travel		
+നീ എന്ത് ചെയ്യും	help	1.000000000	-1			
+change to light theme	set_setting	1.000000000	-1		theme	light
+ഈ മാസം മരുന്ന്ക്ക് ചെലവായ തുക	query_spend	1.000000000	-1	medicine		
+Meera എനിക്ക് 60 രൂപ തന്നു	add_income	1.000000000	6000			
+Anu എനിക്ക് 45 രൂപ തന്നു	add_income	1.000000000	4500			
+ഹലോ ഫ്രഞ്ചിൽ പറയൂ	out_of_scope	1.000000000	-1			
+change to light theme	set_setting	1.000000000	-1		theme	light
+ബാലൻസ് പറയൂ	query_balance	1.000000000	-1			
+ഹലോ ഫ്രഞ്ചിൽ പറയൂ	out_of_scope	1.000000000	-1			
+wipe all tea	delete_filter	1.000000000	-1	tea		
+income 20	add_income	1.000000000	2000			
+ബാലൻസ് പറയൂ	query_balance	1.000000000	-1			
+കാലാവസ്ഥ എങ്ങനെ	out_of_scope	1.000000000	-1			
+Sana gave me 499	add_income	1.000000000	49900			
+rent four ninety nine rupees	add_expense	1.000000000	49900	rent		
+how much is left	query_balance	1.000000000	-1			
+enable reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+clear bills entries	delete_filter	1.000000000	-1	bills		
+Joby എനിക്ക് നൂറ്റിയിരുപത് രൂപ തന്നു	add_income	1.000000000	12000			
+സഹായം	help	1.000000000	-1			
+ഇന്ന് ചായക്ക് ചെലവായ തുക	query_spend	1.000000000	-1	tea		
+Ravi gave me 5000	add_income	1.000000000	500000			
+എത്ര ബാക്കി ഉണ്ട്	query_balance	1.000000000	-1			
+income 250	add_income	1.000000000	25000			
+change to reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+വരുമാനം നാൽപ്പത്തിയഞ്ച് രൂപ	add_income	1.000000000	4500			
+പെട്രോൾ 499 രൂപ	add_expense	1.000000000	49900	fuel		
+ഇനി എത്ര ഉണ്ട്	query_balance	1.000000000	-1			
+what did I spend on tea	query_spend	1.000000000	-1	tea		
+ഗൈഡ് ചെയ്യൂ	help	0.999999967	-1			
+how does this work	help	1.000000000	-1			
+എനിക്ക് വിഷമം ഉണ്ട്	out_of_scope	1.000000000	-1			
+ബില്ല്യ്ക്കായി 20 രൂപ മുടക്കി	add_expense	1.000000000	2000	bills		
+book movie tickets	out_of_scope	1.000000000	-1			
+ഈ മാസം ചായയ്ക്ക് 60 രൂപ പോയി	add_expense	1.000000000	6000	tea		
+i want reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+spent 1200 in travel	add_expense	1.000000000	120000	travel		
+ബില്ല് ചെലവുകൾ എത്ര വന്നു	query_spend	1.000000000	-1	bills		
+യാത്ര എൻട്രികൾ മായ്ക്കൂ	delete_filter	1.000000000	-1	travel		
+travel how much last month	query_spend	1.000000000	-1	travel		
+499 rs travel	add_expense	1.000000000	49900	travel		
+show my balance	query_balance	1.000000000	-1			
+പലചരക്ക്യ്ക്കായി 120 രൂപ മുടക്കി	add_expense	1.000000000	12000	groceries		
+show my balance	query_balance	1.000000000	-1			
+നിലവിലെ ബാക്കി എത്ര	query_balance	1.000000000	-1			
+credit 5000	add_income	1.000000000	500000			
+show my balance	query_balance	1.000000000	-1			
+credit 499	add_income	1.000000000	49900			
+പെട്രോൾ കാശ് 120 ചെലവ്	add_expense	1.000000000	12000	fuel		
+book movie tickets	out_of_scope	1.000000000	-1			
+what is 25 plus 30	out_of_scope	1.000000000	2500			
+പെട്രോൾ രേഖകൾ നീക്കൂ	delete_filter	1.000000000	-1	fuel		
+വാടകയ്ക്കായി 20 രൂപ മുടക്കി	add_expense	1.000000000	2000	rent		
+book movie tickets	out_of_scope	1.000000000	-1			
+പെട്രോൾ എൻട്രികൾ മായ്ക്കൂ	delete_filter	1.000000000	-1	fuel		
+medicine cost me 20	add_expense	1.000000000	2000	medicine		
+show my balance	query_balance	1.000000000	-1			
+പലചരക്ക് രേഖകൾ നീക്കൂ	delete_filter	1.000000000	-1	groceries		
+1200 came in	add_income	1.000000000	120000			
+show my balance	query_balance	1.000000000	-1			
+what is 25 plus 30	out_of_scope	1.000000000	2500			
+നിലവിലെ ബാക്കി എത്ര	query_balance	1.000000000	-1			
+spent 5000 in tea	add_expense	1.000000000	500000	tea		
+guide me	help	1.000000000	-1			
+ഇന്ന് ബില്ല് ക് എത്ര പോയി	query_spend	1.000000000	-1	bills		
+1200 rs travel	add_expense	1.000000000	120000	travel		
+യാത്രയ്ക്കായി 250 രൂപ മുടക്കി	add_expense	1.000000000	25000	travel		
+മലയാളം പ്രവർത്തിപ്പിക്കൂ	set_setting	1.000000000	-1		language	ml
+spent 20 in tea	add_expense	1.000000000	2000	tea		
+sing a song	out_of_scope	1.000000000	-1			
+i want light theme	set_setting	1.000000000	-1		theme	light
+കഴിഞ്ഞ മാസം ചായയ്ക്ക് 499 രൂപ പോയി	add_expense	1.000000000	49900	tea		
+what remains	query_balance	1.000000000	-1			
+bills cost me 499	add_expense	1.000000000	49900	bills		
+ഓപ്ഷനുകൾ എന്തൊക്കെ	help	1.000000000	-1			
+ഈ മാസം പെട്രോൾയ്ക്ക് 120 രൂപ പോയി	add_expense	1.000000000	12000	fuel		
+5000 രൂപ അക്കൗണ്ടിൽ വന്നു	add_income	1.000000000	500000			
+fuel cost me 45	add_expense	1.000000000	4500	fuel		
+book movie tickets	out_of_scope	1.000000000	-1			
+ആനിമേഷൻ കുറയ്ക്കുക പ്രവർത്തിപ്പിക്കൂ	set_setting	1.000000000	-1		reduce_motion	on
+what is 25 plus 30	out_of_scope	1.000000000	2500			
+current balance	query_balance	1.000000000	-1	rent		
+current balance	query_balance	1.000000000	-1	rent		
+സിനിമ ടിക്കറ്റ് ബുക്ക് ചെയ്യൂ	out_of_scope	0.999999999	-1			
+medicine how much yesterday	query_spend	1.000000000	-1	medicine		
+forget food	delete_filter	1.000000000	-1	food		
+സിനിമ ടിക്കറ്റ് ബുക്ക് ചെയ്യൂ	out_of_scope	0.999999999	-1			
+what are the options	help	1.000000000	-1	rent	reduce_motion	on
+current balance	query_balance	1.000000000	-1	rent		
+ബാക്കി തുക കാണിക്കൂ	query_balance	1.000000000	-1			
+വാടകയിൽ മുടക്കിയത് എത്ര	query_spend	1.000000000	-1	rent		
+ഓപ്ഷനുകൾ എന്തൊക്കെ	help	1.000000000	-1			
+book movie tickets	out_of_scope	1.000000000	-1			
+activate reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+കഴിഞ്ഞ മാസം ചായയ്ക്ക് ആയിരത്തിയിരുനൂറ് രൂപ പോയി	add_expense	1.000000000	120000	tea		
+ഓപ്ഷനുകൾ എന്തൊക്കെ	help	1.000000000	-1			
+ഓപ്ഷനുകൾ എന്തൊക്കെ	help	1.000000000	-1			
+five thousand came in	add_income	1.000000000	500000			
+how does this work	help	1.000000000	-1			
+60 രൂപ അക്കൗണ്ടിൽ വന്നു	add_income	1.000000000	6000			
+sing a song	out_of_scope	1.000000000	-1			
+i want reduce motion	set_setting	1.000000000	-1		reduce_motion	on
+ബില്ല് എൻട്രികൾ മായ്ക്കൂ	delete_filter	1.000000000	-1	bills		
+drop tea records	delete_filter	1.000000000	-1	tea		
+sing a song	out_of_scope	1.000000000	-1			
+my salary is 1200	add_income	1.000000000	120000			
+ആനിമേഷൻ കുറയ്ക്കുക വേണം	set_setting	1.000000000	-1		reduce_motion	on
+ഡാർക്ക് തീംവേണം	set_setting	1.000000000	-1		theme	dark
+പലചരക്ക് ചെലവുകൾ എത്ര വ്നനു	query_spend	1.000000000	-1	groceries		
+expensse for groceries	query_spend	0.999989388	-1	groceries		
+പലചര്ക്രേഖകൾനീക്കൂ	delete_filter	1.000000000	-1	groceries		
+ഓപ്ഷനുകൾ എന്തൊകക്െ	help	1.000000000	-1			
+ഇന്ന്പലചരക്ക്യ്ക്ക്120രൂപപോയി	add_expense	1.000000000	12000	groceries		
+what re the options	help	1.000000000	-1	rent	reduce_motion	on
+spent20inrent	add_expense	1.000000000	2000	rent		
+sixtycame in	add_income	1.000000000	6000			
+ഭക്ഷണംയിൽമുകട്കിയത്എത്ര	query_spend	1.000000000	-1	food		
+നിലവിലെ ബാക്ി എത്ര	query_balance	1.000000000	-1			
+പെട്രോൾ രഖകൾ നീക്കൂ	delete_filter	1.000000000	-1	fuel		
+sohw my balance	query_balance	1.000000000	-1			
+what are te options	help	1.000000000	-1	rent	reduce_motion	on
+whatdidIspendonbills	query_spend	1.000000000	-1	bills		
+activateMalayalam	set_setting	1.000000000	-1		language	ml
+fuel how much this month	query_spend	1.000000000	-1	fuel		
+പലചരക്ക്യിൽ മുടക്കിയത്എത്ര	query_spend	1.000000000	-1	groceries		
+forget mediine	delete_filter	1.000000000	-1	rent		
+current balance	query_balance	1.000000000	-1	rent		
+499രൂപകയ്യിൽവന്നു	add_income	1.000000000	49900			
+പലചരക്ക്യിൽമുടക്കിയത്എത്ര	query_spend	1.000000000	-1	groceries		
+what i 25 plus 30	out_of_scope	1.000000000	2500			
+ബാക്കി തുക കാണിക്കൂ	query_balance	1.000000000	-1			
+drop feul records	delete_filter	1.000000000	-1	fuel		
+how des this work	help	1.000000000	-1			
+spent 20 it ea	add_expense	1.000000000	2000	rent		
+കഴിഞ്ഞ മാസം മരുന്ന് ക് എത്ര ോയി	query_spend	1.000000000	-1	medicine		
+നലിവിലെബാക്കിഎത്ര	query_balance	1.000000000	-1			
+മരുന്ന് ചെലവുകൾ എത്ര വന്നു	query_spend	1.000000000	-1	medicine		
+വാടക കാശ് അയ്യായിരം െചലവ്	add_expense	1.000000000	500000	rent		
+forgetfuel	delete_filter	1.000000000	-1	fuel		
+my salry is 250	add_income	1.000000000	25000			
+4 5came in	add_income	0.999999999	4500			
+വാടക രേഖകൾ നീക്കൂ	delete_filter	1.000000000	-1	rent		
+ബാക്കി തുക കാണി്കകൂ	query_balance	1.000000000	-1			
+droptarvelrecords	delete_filter	1.000000000	-1	travel		
+ഡാർക്ക് തീം പ്രവർത്തി്പപിക്കൂ	set_setting	1.000000000	-1		theme	dark
+whatremains	query_balance	1.000000000	-1			
+credit 0500	add_income	1.000000000	50000			
+ഭക്ഷണംയിൽ മുടക്കിയത് എത്ര	query_spend	1.000000000	-1	food		
+ഈമാസംചായയ്ക്ക്60രൂപോപയി	add_expense	1.000000000	6000	tea		
+spent20inret	add_expense	1.000000000	2000	rent		
+സിിനമടിക്കറ്റ്ബുക്ക്ചെയ്യൂ	out_of_scope	0.849240211	-1			
+bookmovietickets	out_of_scope	1.000000000	-1			
+current balane	query_balance	1.000000000	-1	rent		
+howdoesthiswork	help	1.000000000	-1			
+ഇനി എത്ര ഉണ്ട്	query_balance	1.000000000	-1			
+നലവിലെ ബാക്ക ിഎത്ര	query_balance	1.000000000	-1			
+ഗൈഡ് ചെ്യൂ	help	1.000000000	-1			
+120രൂപകയയ്ിൽവന്നു	add_income	1.000000000	12000			
+ഇന ിഎത്ര ഉ്ട്	query_balance	1.000000000	-1			
+actaite Malayalam	set_setting	1.000000000	-1		language	ml
+what are th eoptions	help	1.000000000	-1	rent	reduce_motion	on
+പലചരക്ക് ചെലുകൾ എത്ര വന്നു	query_spend	1.000000000	-1	groceries		
+വടാക എൻട്രികൾ മായ്ക്കൂ	delete_filter	1.000000000	-1	rent		
+20came in	add_income	1.000000000	2000			
+spen t120 in rent	add_expense	1.000000000	12000	rent		
+what is 25p lus 30	out_of_scope	1.000000000	2500			
+whatarehteoptions	help	1.000000000	-1	rent	reduce_motion	on
+ഇന്നലെ ിബല്ല് ക് എത്ര പോയി	query_spend	1.000000000	-1	bills		
+mysalaris499	add_income	1.000000000	49900			
+expnsesfortravel	query_spend	1.000000000	-1	travel		
+ആനിമേഷൻകുറയക്കുകവേണം	set_setting	1.000000000	-1		reduce_motion	on
+activate ligt theme	set_setting	1.000000000	-1		theme	light
+what did  Ispend on bills	query_spend	1.000000000	-1	bills		
+യാതര രഖേകൾ നീക്കൂ	delete_filter	1.000000000	-1	travel		
+drop travel rceords	delete_filter	1.000000000	-1	travel		
+വാടക എൻട്രികൾ മയാ്ക്കൂ	delete_filter	1.000000000	-1	rent		
+expensesfortea	query_spend	1.000000000	-1	tea		
+singasong	out_of_scope	1.000000000	-1			
+499cmein	add_income	0.999999881	49900			
+what did I sepnd on travel	query_spend	1.000000000	-1	travel		
+വാടകയ്ക്കായി 02 രൂപ മുടക്കി	add_expense	1.000000000	200	rent		
+മലയാളം പ്രവർത്ിതപ്പിക്കൂ	set_setting	1.000000000	-1		language	ml
+ഡാർക്ക്തീംപ്രവർത്തിപ്പിക്കൂ	set_setting	1.000000000	-1		theme	dark
+പെട്രോൾ ചെലവുകൾ എത്രവ ന്നു	query_spend	1.000000000	-1	fuel		
+activatedarktheme	set_setting	1.000000000	-1		theme	dark
+drop bills ecords	delete_filter	1.000000000	-1	bills		
+5000 രൂപ അക്കൗണ്ടിൽവ ന്നു	add_income	1.000000000	500000			
+fuel maykkku	delete_filter	1.000000000	-1	fuel		
+bills clear cheyyu	delete_filter	1.000000000	-1	bills		
+cinema ticket book cheyyu	out_of_scope	1.000000000	-1			
+teayil 120 mutakki	add_expense	1.000000000	12000	tea		
+tea maykkku	delete_filter	1.000000000	-1	tea		
+bills aake ethra today	query_spend	1.000000000	-1	bills		
+forty five income vannu	add_income	1.000000000	4500			
+travel ethra chelav ayi	query_spend	1.000000000	-1	travel		
+enikku twelve hundred kitti	add_income	1.000000000	120000			
+cinema ticket book cheyyu	out_of_scope	1.000000000	-1			
+5000 income vannu	add_income	1.000000000	500000			
+bills maykkku	delete_filter	1.000000000	-1	bills		
+kalavastha parayu	out_of_scope	1.000000000	-1			
+cinema ticket book cheyyu	out_of_scope	1.000000000	-1			
+groceriesyil 250 mutakki	add_expense	1.000000000	25000	groceries		
+bills clear cheyyu	delete_filter	1.000000000	-1	bills		
+Malayalam cheyyu	set_setting	1.000000000	-1		language	ml
+medicine aake ethra today	query_spend	1.000000000	-1	medicine		
+balance entha	query_balance	1.000000000	-1	rent		
+tea ethra chelav ayi	query_spend	1.000000000	-1	tea		
+medicine maykkku	delete_filter	1.000000000	-1	medicine		
+kalavastha parayu	out_of_scope	1.000000000	-1			
+reduce motion cheyyu	set_setting	1.000000000	-1		reduce_motion	on
+light theme ittu	set_setting	1.000000000	-1		theme	light
+food maykkku	delete_filter	1.000000000	-1	food		
+fuel aake ethra last month	query_spend	1.000000000	-1	fuel		
+food clear cheyyu	delete_filter	1.000000000	-1	food		
+Malayalam cheyyu	set_setting	1.000000000	-1		language	ml
+light theme cheyyu	set_setting	1.000000000	-1		theme	light
+kalavastha parayu	out_of_scope	1.000000000	-1			
+travel aake ethra this month	query_spend	1.000000000	-1	travel		
+499 income vannu	add_income	1.000000000	49900			
+medicine ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+travel clear cheyyu	delete_filter	1.000000000	-1	travel		
+tea maykkku	delete_filter	1.000000000	-1	tea		
+balance entha	query_balance	1.000000000	-1	rent		
+medicine ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+kalavastha parayu	out_of_scope	1.000000000	-1			
+medicine clear cheyyu	delete_filter	1.000000000	-1	medicine		
+kalavastha parayu	out_of_scope	1.000000000	-1			
+ningalkku entha kazhiyum	help	1.000000000	-1	rent		
+food clear cheyyu	delete_filter	1.000000000	-1	food		
+baaki ethra	query_balance	1.000000000	-1			
+45 income vannu	add_income	1.000000000	4500			
+food maykkku	delete_filter	1.000000000	-1	food		
+travel ethra chelav ayi	query_spend	1.000000000	-1	travel		
+250 fuel spent	add_expense	1.000000000	25000	fuel		
+medicine ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+dark theme ittu	set_setting	1.000000000	-1		theme	dark
+reduce motion cheyyu	set_setting	1.000000000	-1		reduce_motion	on
+kalavastha parayu	out_of_scope	1.000000000	-1			
+Malayalam cheyyu	set_setting	1.000000000	-1		language	ml
+kalavastha parayu	out_of_scope	1.000000000	-1			
+120 bills spent	add_expense	1.000000000	12000	bills		
+food aake ethra yesterday	query_spend	1.000000000	-1	food	theme	dark
+tea clear cheyyu	delete_filter	1.000000000	-1	tea		
+balance entha	query_balance	1.000000000	-1	rent		
+groceries maykkku	delete_filter	1.000000000	-1	groceries		
+food aake ethra this month	query_spend	1.000000000	-1	food	theme	dark
+499 income vannu	add_income	1.000000000	49900			
+bills clear cheyyu	delete_filter	1.000000000	-1	bills		
+kalavastha parayu	out_of_scope	1.000000000	-1			
+reduce motion cheyyu	set_setting	1.000000000	-1		reduce_motion	on
+sahayam	help	1.000000000	-1			
+reduce motion ittu	set_setting	1.000000000	-1		reduce_motion	on
+499 bills spent	add_expense	1.000000000	49900	bills		
+medicine aake ethra today	query_spend	1.000000000	-1	medicine		
+medicine maykkku	delete_filter	1.000000000	-1	medicine		
+balance entha	query_balance	1.000000000	-1	rent		
+enikku twelve hundred kitti	add_income	1.000000000	120000			
+1200 income vannu	add_income	1.000000000	120000			
+fuel clear cheyyu	delete_filter	1.000000000	-1	fuel		
+medicine ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+light theme cheyyu	set_setting	1.000000000	-1		theme	light
+balance entha	query_balance	1.000000000	-1	rent		
+balance entha	query_balance	1.000000000	-1	rent		
+Malayalam ittu	set_setting	1.000000000	-1		language	ml
+fuelyil 20 mutakki	add_expense	1.000000000	2000	fuel		
+baaki ethra	query_balance	1.000000000	-1			
+ningalkku entha kazhiyum	help	1.000000000	-1	rent		
+cinema icket book cheyyu	out_of_scope	1.000000000	-1			
+499 grocerie sspent	add_expense	1.000000000	49900	groceries		
+cineam ticket book cheyyu	out_of_scope	1.000000000	-1			
+20 medicie spent	add_expense	1.000000000	2000	rent		
+mdicnie ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+sahyaam	help	1.000000000	-1			
+balace enhta	query_balance	1.000000000	-1	rent		
+darkthemeitu	set_setting	1.000000000	-1		theme	dark
+tavel ethra chelav ayi	query_spend	1.000000000	-1	travel		
+forty five icnome vannu	add_income	1.000000000	4500			
+travel aak ethra today	query_spend	1.000000000	-1	travel		
+ningalkku entha kaziyum	help	1.000000000	-1	rent		
+5000incomevannu	add_income	1.000000000	500000			
+sahayam	help	1.000000000	-1			
+ningalkku enhta kazhiyum	help	1.000000000	-1	rent		
+bils aake ethra yesterday	query_spend	1.000000000	-1	bills		
+baaki etha	query_balance	1.000000000	-1			
+travelyil two fift ymutakki	add_expense	1.000000000	25000	travel		
+reducemotonittu	set_setting	1.000000000	-1		reduce_motion	on
+tea ethra chlav ayi	query_spend	1.000000000	-1	tea		
+enikku60kitti	add_income	1.000000000	6000			
+trave clear cheyyu	delete_filter	1.000000000	-1	travel		
+sahaym	help	1.000000000	-1			
+bakiethra	query_balance	1.000000000	-1			
+ningalkkuenthakazhiym	help	1.000000000	-1	rent		
+Malayalam cheyyu	set_setting	1.000000000	-1		language	ml
+120 bils spent	add_expense	1.000000000	12000	bills		
+baance entha	query_balance	0.905277312	-1	rent		
+ningalkkuenthakazhiyum	help	1.000000000	-1	rent		
+enikku 20 kitti	add_income	1.000000000	2000			
+on etwenty income vannu	add_income	1.000000000	2000	rent		
+shayam	help	1.000000000	-1			
+balance ntha	query_balance	1.000000000	-1	rent		
+1200incomevannu	add_income	1.000000000	120000			
+cinematicketbookcheyyu	out_of_scope	1.000000000	-1			
+mediine ethra chelav ayi	query_spend	1.000000000	-1	medicine		
+fuelmaykkku	delete_filter	1.000000000	-1	fuel		
+cinematicketbookcheyyu	out_of_scope	1.000000000	-1			
+rent maykkku	delete_filter	1.000000000	-1	rent		
+medicieyilfortyfivemutakki	add_expense	1.000000000	4500	medicine		
+enikku250ktti	add_income	1.000000000	25000			
+cinematicket book cheyyu	out_of_scope	1.000000000	-1			
+travelaakeethratoday	query_spend	1.000000000	-1	travel		
+reduce moton ittu	set_setting	1.000000000	-1		reduce_motion	on
+billsyil 5000 umtakki	add_expense	1.000000000	500000	bills		
+bill sethra chelav ayi	query_spend	1.000000000	-1	bills		
+enikku5000 kitti	add_income	1.000000000	500000			
+ningalkku entha kazhiyum	help	1.000000000	-1	rent		
+balanceentha	query_balance	1.000000000	-1	rent		
+fivethousandrentspent	add_expense	1.000000000	500000	rent		
+retnyil250mutakki	add_expense	1.000000000	25000	rent		
+cinematicketbookcheyyu	out_of_scope	1.000000000	-1			
+bills aake ethar today	query_spend	1.000000000	-1	bills		
+enikku 499 kitti	add_income	1.000000000	49900			
+cinematicketbookcheyyu	out_of_scope	1.000000000	-1			
+balanceentha	query_balance	1.000000000	-1	rent		
+ninglakkuenthakazhiyum	help	1.000000000	-1	rent		
+cinema ticket book cheyyu	out_of_scope	1.000000000	-1			
+120income avnnu	add_income	1.000000000	12000			
+medicineethracheavayi	query_spend	1.000000000	-1	medicine		
+enikku250kitti	add_income	1.000000000	25000			
+cinemaitcketbookcheyyu	out_of_scope	1.000000000	-1			
+balanceentha	query_balance	1.000000000	-1	rent		
+food ethra chealv ayi	query_spend	1.000000000	-1	food		
+enikku6k0itti	add_income	1.000000000	600			
+kalavatsha parayu	out_of_scope	1.000000000	-1			
+Malayalamtitu	set_setting	1.000000000	-1		language	ml
+kalavastha aaryu	out_of_scope	0.999999760	-1			
+trvelclearcheyyu	delete_filter	1.000000000	-1	travel		
+sixtyincomevannu	add_income	1.000000000	6000			
+cinema ticket ook cheyyu	out_of_scope	1.000000000	-1			
+baaki ethra	query_balance	1.000000000	-1			
+45medicinespent	add_expense	1.000000000	4500	medicine		
+bills ethr chelav ayi	query_spend	1.000000000	-1	bills		
+mediinemaykkku	delete_filter	1.000000000	-1	medicine		
+medicine ethra hcelav ayi	query_spend	1.000000000	-1	medicine		
+kalavasthaparayu	out_of_scope	1.000000000	-1			
+medicineethrachelavayi	query_spend	1.000000000	-1	medicine		
+blance entha	query_balance	0.993894914	-1	rent		
+balaceentha	query_balance	1.000000000	-1	rent		

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.54 (test build)
+- Hisab brain: a small offline model (about 1.7 MB, from the hisab-brain repo) helps Chat when the normal rules do not understand a sentence. It names the action (add expense, add income, what is left, how much spent, help, dark or light mode, reduce motion) and finds the amount, category or setting. The sentence is then run through the normal rules, so every change still shows the Confirm card. It never deletes.
+- Settings > Hisab AI > "Hisab brain (offline helper for chat)" switch, on by default. Nothing leaves the phone.
+
 ## 1.0.53 (test build)
 - Reduce motion is now also in Settings > Look > Touch and motion (it was only under Your data).
 - With animations off, a pressed button dims at once and returns when you lift your finger, so taps still show a response. In 1.0.52 there was no response at all.

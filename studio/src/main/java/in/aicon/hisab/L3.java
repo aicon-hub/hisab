@@ -482,6 +482,7 @@ final class L3 {
   L.add("Entries in it move to Others. Budgets for it are removed.", "ഇതിലെ എൻട്രികൾ 'മറ്റുള്ളവ'യിലേക്ക് മാറും. ഇതിന്റെ ബജറ്റുകൾ നീക്കം ചെയ്യും.");
   L.add("If a notification only says Protected message, your phone's app lock is hiding the amount, and Hisab cannot read it. Turn off hide notification content for your bank app, or use bank SMS. Banks send an SMS to the payer. For money received, many send one only for larger credits, so small credits may need a manual entry.", "നോട്ടിഫിക്കേഷനിൽ 'Protected message' എന്ന് മാത്രം കണ്ടാൽ, ഫോണിന്റെ ആപ്പ് ലോക്ക് തുക മറച്ചിരിക്കുകയാണ്, ഹിസാബിന് അത് വായിക്കാനാവില്ല. ബാങ്ക് ആപ്പിന് 'നോട്ടിഫിക്കേഷൻ ഉള്ളടക്കം മറയ്ക്കുക' ഓഫ് ചെയ്യുക, അല്ലെങ്കിൽ ബാങ്ക് SMS ഉപയോഗിക്കുക. പണം അയച്ച ആൾക്ക് ബാങ്ക് SMS അയക്കും. പണം കിട്ടിയാൽ പല ബാങ്കുകളും വലിയ തുകയ്ക്ക് മാത്രമേ SMS അയക്കൂ, അതുകൊണ്ട് ചെറിയ തുകകൾ കൈകൊണ്ട് ചേർക്കേണ്ടി വരാം.");
   MoreIcons.translate();
+  L.add("Hisab brain (offline helper for chat)", "ഹിസാബ് ബ്രെയിൻ (ചാറ്റിന് ഓഫ്‌ലൈൻ സഹായി)");
   L.add("That is the largest amount Hisab can hold", "ഇതാണ് ഹിസാബിന് സൂക്ഷിക്കാവുന്ന ഏറ്റവും വലിയ തുക");
  }
 }
