@@ -46,3 +46,7 @@
 - 1.0.52 item 1 (Reduce motion not found, Salman 6:26 AM): the switch was under Your data only and my checklist pointed to Look. FIXED: also under Look > Touch and motion. Test in Ui1052Test. Phone: item 1.
 - 1.0.52 item 8 (Home buttons feel insensitive or laggy): root cause NOT proven. One likely cause FIXED: with animations off a press showed nothing; now it dims at once. Tests in Ui1052Test. Phone: items 2 to 4. Late screen draw after a tap (screen built before it draws) is NOT changed.
 - Also in 1.0.53: currency picker, category move and delete by touch and hold, 107 icons, UPI hint. Tests: Ui1053Test. Phone: items 5 to 10. Not done: drag to reorder; hidden app-lock notifications.
+
+## 19. Build 1.0.54 (this build only)
+- Hisab brain (parent task 5:06 PM, from the hisab-brain agent's model): PORTED to Java, offline, optional switch (on). Used only when the chat rules fail; Confirm card kept; deletes never started. Tests: BrainParityTest (400 cases equal to Python), BrainRescueTest. Phone: items 1 to 11.
+- NOT done: delete or edit rewriting, language change, categories beyond 8, any measure of load time on a phone, any real-phrasing accuracy.
