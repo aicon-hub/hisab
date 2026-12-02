@@ -41,9 +41,19 @@ final class Settings {
   Ui.tap(go, () -> { a.db.setPref(key, "1"); a.close(ref[0]); tap.run(); });
   ref[0] = Sheets.show(a, c);
  }
+ static View paletteSwatches(MainActivity a) {
+  LinearLayout row = Ui.row(a); row.setPadding(0, 0, 0, Ui.dp(10)); String cur = a.db.pref("palette", Palettes.DEFAULT);
+  for (String n : Palettes.choices()) {
+   int[] sh = Palettes.shades(n); View d = new View(a); boolean on = n.equals(cur); int col = sh == null ? Ui.accentFor(a, "Lime") : 0xFF000000 | sh[3];
+   d.setBackground(on ? Ui.outline(col, Ui.ink, 14, 2.2f) : Ui.shape(col, 14)); d.setContentDescription(L.t(n));
+   row.addView(d, Ui.lpm(Ui.dp(28), Ui.dp(28), 4, 0, 0, 0)); Ui.tap(d, () -> { a.db.setPref("palette", n); a.restyle(); });
+  }
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); hs.addView(row); return hs;
+ }
+
  static void choose(MainActivity a, String title, String key, String[] options, String current, boolean rebuild) {
   List<String> o = Arrays.asList(options);
-  Sheets.pick(a, title, o, null, o.indexOf(current), i -> { a.db.setPref(key, o.get(i)); if (rebuild) a.restyle(); else a.refresh(); });
+  Sheets.pick(a, title, o, null, o.indexOf(current), i -> { a.db.setPref(key, o.get(i)); if (key.equals("accent")) a.db.setPref("palette", Palettes.DEFAULT); if (rebuild) a.restyle(); else a.refresh(); });
  }
 
  static String titleOf(String s) {
@@ -127,6 +137,10 @@ final class Settings {
    LinearLayout look = Ui.card(a); look.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
    look.addView(item(a, "moon", "Appearance", db.pref("appearance", "System"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
    look.addView(Ui.divider(a));
+   look.addView(item(a, "spark", "Colour theme", db.pref("palette", Palettes.DEFAULT), () -> choose(a, "Colour theme", "palette", Palettes.choices(), db.pref("palette", Palettes.DEFAULT), true)));
+   look.addView(paletteSwatches(a));
+   if (!db.pref("palette", Palettes.DEFAULT).equals(Palettes.DEFAULT)) look.addView(item(a, "edit", "Customise this theme", "Change any colour, or reset", () -> customiseTheme(a)));
+   look.addView(Ui.divider(a));
    LinearLayout sw = Ui.row(a);
    sw.setPadding(0, Ui.dp(14), 0, Ui.dp(14));
    sw.addView(Ui.text(a, "Accent", 15.5f, Ui.ink, true), Ui.weight(1));
@@ -138,7 +152,7 @@ final class Settings {
     d.setBackground(on ? Ui.outline(Ui.accentFor(a, nmx), Ui.ink, 14, 2.2f) : Ui.shape(Ui.accentFor(a, nmx), 14));
     sw.addView(d, Ui.lpm(Ui.dp(28), Ui.dp(28), 4, 0, 0, 0));
     d.setContentDescription(L.t(nmx));
-    Ui.tap(d, () -> { db.setPref("accent", nmx); a.restyle(); });
+    Ui.tap(d, () -> { db.setPref("accent", nmx); db.setPref("palette", Palettes.DEFAULT); a.restyle(); });
    }
    HorizontalScrollView colourScroll=new HorizontalScrollView(a);
    colourScroll.setHorizontalScrollBarEnabled(true);
@@ -479,10 +493,49 @@ final class Settings {
   draw.run();
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   TextView use = Ui.button(a, "Use this colour", true); c.addView(use, Ui.lpm(-1, -2, 0, 18, 0, 0));
-  Ui.tap(use, () -> { a.db.setPref("accentHex", MainActivity.hexOf(0xFF000000 | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2])); a.db.setPref("accent", "Custom"); a.applyTheme(); a.build(); a.closeAll(); });
+  Ui.tap(use, () -> { a.db.setPref("accentHex", MainActivity.hexOf(0xFF000000 | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2])); a.db.setPref("accent", "Custom"); a.db.setPref("palette", Palettes.DEFAULT); a.applyTheme(); a.build(); a.closeAll(); });
   TextView back = Ui.button(a, "Back to named colours", false); c.addView(back, Ui.lpm(-1, -2, 0, 10, 0, 0));
   Ui.tap(back, () -> { if (a.db.pref("accent", "Lime").equals("Custom")) { a.db.setPref("accent", "Lime"); a.applyTheme(); a.build(); } a.close(ref[0]); });
   ref[0] = Sheets.show(a, c);
+ }
+
+ /** Lists the seven colours of the chosen theme. Tap one to change it; changes are kept per theme and per light or dark mode. */
+ static void customiseTheme(MainActivity a) {
+  final String name = a.db.pref("palette", Palettes.DEFAULT); final boolean dk = Ui.dark;
+  LinearLayout c = Sheets.sheetBody(a, "Customise this theme");
+  c.addView(Ui.text(a, "Changes here apply to the mode you are in now, light or dark.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 8));
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  int[] now = Palettes.colours(name, dk, a.db.flag("pureBlack", false), Palettes.overrides(a.db, name, dk));
+  for (int i = 0; i < Palettes.PARTS.length; i++) {
+   final int part = i; LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(10), 0, Ui.dp(10));
+   View sw = new View(a); sw.setBackground(Ui.outline(now[i], Ui.line, 14, 1.2f)); r.addView(sw, Ui.lpm(Ui.dp(28), Ui.dp(28), 0, 0, 12, 0));
+   r.addView(Ui.text(a, Palettes.PARTS[i], 15, Ui.ink, true), Ui.weight(1)); r.addView(Ui.text(a, MainActivity.hexOf(now[i]), 13, Ui.muted, false));
+   Ui.tap(r, () -> colourSheet(a, Palettes.PARTS[part], now[part], col -> { a.db.setPref(Palettes.key(name, dk, part), MainActivity.hexOf(col)); a.applyTheme(); a.build(); a.closeAll(); }));
+   c.addView(r);
+  }
+  TextView reset = Ui.button(a, "Reset to the theme colours", false); c.addView(reset, Ui.lpm(-1, -2, 0, 14, 0, 0));
+  Ui.tap(reset, () -> { Palettes.reset(a.db, name); a.applyTheme(); a.build(); a.closeAll(); });
+  ref[0] = Sheets.show(a, c);
+ }
+
+ /** One colour, three sliders. Calls back with the chosen colour. */
+ static void colourSheet(MainActivity a, String title, int start, java.util.function.IntConsumer done) {
+  LinearLayout c = Sheets.sheetBody(a, title); final int[] rgb = {(start >> 16) & 0xFF, (start >> 8) & 0xFF, start & 0xFF};
+  View preview = new View(a); TextView hex = Ui.text(a, "", 14, Ui.muted, true); hex.setGravity(Gravity.CENTER);
+  Runnable draw = () -> { int col = 0xFF000000 | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]; preview.setBackground(Ui.shape(col, 26)); hex.setText(MainActivity.hexOf(col)); };
+  preview.setLayoutParams(Ui.lp(-1, Ui.dp(56))); c.addView(preview); c.addView(hex, Ui.lpm(-1, -2, 0, 10, 0, 4));
+  String[] names = {"Red", "Green", "Blue"};
+  for (int i = 0; i < 3; i++) {
+   final int idx = i; LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(6)); r.addView(Ui.text(a, names[i], 13.5f, Ui.ink, true), Ui.lp(Ui.dp(56), -2));
+   android.widget.SeekBar sb = new android.widget.SeekBar(a); sb.setMax(255); sb.setProgress(rgb[i]); r.addView(sb, Ui.weight(1));
+   sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+    public void onProgressChanged(android.widget.SeekBar s, int p, boolean u) { rgb[idx] = p; draw.run(); }
+    public void onStartTrackingTouch(android.widget.SeekBar s) {} public void onStopTrackingTouch(android.widget.SeekBar s) {}
+   });
+   c.addView(r);
+  }
+  draw.run(); TextView use = Ui.button(a, "Use this colour", true); c.addView(use, Ui.lpm(-1, -2, 0, 18, 0, 0));
+  Ui.tap(use, () -> done.accept(0xFF000000 | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2])); Sheets.show(a, c);
  }
 
  /** Share the app with a friend: a personal recommendation, not a referral, plus the public download link. */

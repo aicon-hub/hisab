@@ -483,6 +483,27 @@ final class L3 {
   L.add("If a notification only says Protected message, your phone's app lock is hiding the amount, and Hisab cannot read it. Turn off hide notification content for your bank app, or use bank SMS. Banks send an SMS to the payer. For money received, many send one only for larger credits, so small credits may need a manual entry.", "നോട്ടിഫിക്കേഷനിൽ 'Protected message' എന്ന് മാത്രം കണ്ടാൽ, ഫോണിന്റെ ആപ്പ് ലോക്ക് തുക മറച്ചിരിക്കുകയാണ്, ഹിസാബിന് അത് വായിക്കാനാവില്ല. ബാങ്ക് ആപ്പിന് 'നോട്ടിഫിക്കേഷൻ ഉള്ളടക്കം മറയ്ക്കുക' ഓഫ് ചെയ്യുക, അല്ലെങ്കിൽ ബാങ്ക് SMS ഉപയോഗിക്കുക. പണം അയച്ച ആൾക്ക് ബാങ്ക് SMS അയക്കും. പണം കിട്ടിയാൽ പല ബാങ്കുകളും വലിയ തുകയ്ക്ക് മാത്രമേ SMS അയക്കൂ, അതുകൊണ്ട് ചെറിയ തുകകൾ കൈകൊണ്ട് ചേർക്കേണ്ടി വരാം.");
   MoreIcons.translate();
   L.add("Hisab brain (offline helper for chat)", "ഹിസാബ് ബ്രെയിൻ (ചാറ്റിന് ഓഫ്‌ലൈൻ സഹായി)");
+  L.add("Default", "സാധാരണ");
+  L.add("Background", "പശ്ചാത്തലം");
+  L.add("Surface", "പ്രതലം");
+  L.add("Cards", "കാർഡുകൾ");
+  L.add("Soft text", "മങ്ങിയ അക്ഷരം");
+  L.add("Lines", "വരകൾ");
+  L.add("Colour theme", "നിറ തീം");
+  L.add("Customise this theme", "ഈ തീം ഇഷ്ടാനുസരണം മാറ്റുക");
+  L.add("Change any colour, or reset", "ഏത് നിറവും മാറ്റാം, അല്ലെങ്കിൽ പഴയതാക്കാം");
+  L.add("Reset to the theme colours", "തീമിന്റെ നിറങ്ങളിലേക്ക് മടങ്ങുക");
+  L.add("Changes here apply to the mode you are in now, light or dark.", "ഇവിടത്തെ മാറ്റം ഇപ്പോഴത്തെ മോഡിന് (ലൈറ്റ് അല്ലെങ്കിൽ ഡാർക്ക്) മാത്രം ബാധകം.");
+  L.add("Midnight Emerald", "മിഡ്‌നൈറ്റ് എമറാൾഡ്");
+  L.add("Sunset Coral", "സൺസെറ്റ് കോറൽ");
+  L.add("Arctic Ice", "ആർട്ടിക് ഐസ്");
+  L.add("Royal Sapphire", "റോയൽ സഫയർ");
+  L.add("Champagne Gold", "ഷാംപെയ്ൻ ഗോൾഡ്");
+  L.add("Dusty Rose", "ഡസ്റ്റി റോസ്");
+  L.add("Cyber Lime", "സൈബർ ലൈം");
+  L.add("Teal Ocean", "ടീൽ ഓഷ്യൻ");
+  L.add("Amethyst", "അമെഥിസ്റ്റ്");
+  L.add("Burnt Copper", "ബേൺറ്റ് കോപ്പർ");
   L.add("That is the largest amount Hisab can hold", "ഇതാണ് ഹിസാബിന് സൂക്ഷിക്കാവുന്ന ഏറ്റവും വലിയ തുക");
  }
 }
