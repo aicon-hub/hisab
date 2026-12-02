@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.55 (test build)
+- Ten colour themes from Salman's palettes: Midnight Emerald, Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose, Cyber Lime, Teal Ocean, Amethyst, Burnt Copper. Settings > Look > Colour theme (a swatch row and a list). Default stays the normal look.
+- Customise this theme: change the background, surface, cards, text, soft text, lines and accent of the chosen theme with colour sliders, or reset to the theme colours. Changes are kept per theme and for light or dark mode separately.
+- Picking an accent colour or a custom accent colour switches the colour theme back to Default.
+
 ## 1.0.54 (test build)
 - Hisab brain: a small offline model (about 1.7 MB, from the hisab-brain repo) helps Chat when the normal rules do not understand a sentence. It names the action (add expense, add income, what is left, how much spent, help, dark or light mode, reduce motion) and finds the amount, category or setting. The sentence is then run through the normal rules, so every change still shows the Confirm card. It never deletes.
 - Settings > Hisab AI > "Hisab brain (offline helper for chat)" switch, on by default. Nothing leaves the phone.

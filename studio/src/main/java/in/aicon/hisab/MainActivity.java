@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
   String mode = db.pref("appearance", "System");
   boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
   boolean dark = mode.equals("Dark") || (mode.equals("System") && sysDark);
-  Ui.theme(this, dark, db.flag("pureBlack", false), db.pref("accent", "Lime"), db.pref("font", "Inter"), textScale(), parseHex(db.pref("accentHex", "")));
+  Ui.theme(this, dark, db.flag("pureBlack", false), db.pref("accent", "Lime"), db.pref("font", "Inter"), textScale(), parseHex(db.pref("accentHex", "")), db.pref("palette", Palettes.DEFAULT), Palettes.overrides(db, db.pref("palette", Palettes.DEFAULT), dark));
   if(root!=null)LauncherIcons.apply(this);
   StoreStart.remember(this);
   Window w = getWindow(); w.getDecorView().setBackgroundColor(Ui.bg);

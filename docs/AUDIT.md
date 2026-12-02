@@ -50,3 +50,7 @@
 ## 19. Build 1.0.54 (this build only)
 - Hisab brain (parent task 5:06 PM, from the hisab-brain agent's model): PORTED to Java, offline, optional switch (on). Used only when the chat rules fail; Confirm card kept; deletes never started. Tests: BrainParityTest (400 cases equal to Python), BrainRescueTest. Phone: items 1 to 11.
 - NOT done: delete or edit rewriting, language change, categories beyond 8, any measure of load time on a phone, any real-phrasing accuracy.
+
+## 20. Build 1.0.55 (this build only)
+- Ten colour themes from Salman's palettes plus per-colour customisation and reset (parent 11:16 PM): ADDED. Default look unchanged. Tests in Palette1055Test (6). Phone: items 1 to 12.
+- NOT done: no check of every screen by eye on a device; charts and pie colours unchanged; launcher icon does not follow the theme; glow styling not reproduced.

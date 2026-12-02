@@ -40,7 +40,9 @@ final class Ui {
 
  static void theme(Context c, boolean isDark, boolean pureBlack, String accentName, String font) { theme(c, isDark, pureBlack, accentName, font, 1f, customHex); }
 
- static void theme(Context c, boolean isDark, boolean pureBlack, String accentName, String font, float textScale, int customAccent) {
+ static void theme(Context c, boolean isDark, boolean pureBlack, String accentName, String font, float textScale, int customAccent) { theme(c, isDark, pureBlack, accentName, font, textScale, customAccent, Palettes.DEFAULT, null); }
+
+ static void theme(Context c, boolean isDark, boolean pureBlack, String accentName, String font, float textScale, int customAccent, String palette, int[] overrides) {
   density = c.getResources().getDisplayMetrics().density;
   scale = textScale <= 0 ? 1f : textScale;
   customHex = customAccent;
@@ -57,6 +59,7 @@ final class Ui {
    bg = 0xFFF4F0E8; surface = 0xFFFFFFFF; surface2 = 0xFFECE7DC;
    ink = 0xFF15161A; muted = 0xFF625E56; line = 0xFFE3DDCF; pos = 0xFF0E6B44; neg = 0xFFB3202A; scrim = 0x8C101114;
   }
+  Palettes.paint(palette, isDark, pureBlack, overrides);
   Typeface inter = load(c, "inter", 400), interB = load(c, "inter", 650), lora = load(c, "lora", 500), loraB = load(c, "lora", 650), pop = load(c, "poppins", 400), popB = load(c, "poppins", 600);
   Typeface sys = Typeface.create("sans-serif", Typeface.NORMAL), sysB = Typeface.create("sans-serif-medium", Typeface.NORMAL);
   switch (font) {
