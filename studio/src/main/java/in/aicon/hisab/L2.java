@@ -258,6 +258,19 @@ final class L2 {
   L.add("Add a goal", "ലക്ഷ്യം ചേർക്കുക");
   L.add("Add a repeat", "ആവർത്തനം ചേർക്കുക");
   L.add("Type it: tea 40", "എഴുതൂ: ചായ 40");
+  L.add("Search", "തിരയുക");
+  L.add("Clear search", "തിരച്ചിൽ മായ്ക്കുക");
+  L.add("Hold to confirm", "ഉറപ്പാക്കാൻ അമർത്തിപ്പിടിക്കുക");
+  L.add("Deleted", "നീക്കി");
+  L.add("Delete forever", "എന്നേക്കായി നീക്കുക");
+  L.add("Slide to confirm", "ഉറപ്പാക്കാൻ സ്ലൈഡ് ചെയ്യുക");
+  L.add("Release to confirm", "ഉറപ്പാക്കാൻ വിടുക");
+  L.add("Listening", "കേൾക്കുന്നു");
+  L.add("Fewer", "കുറവ്");
+  L.add("More", "കൂടുതൽ");
+  L.add("How many people", "എത്ര പേർ");
+  L.add("Slider", "സ്ലൈഡർ");
+  L.add("Switch", "സ്വിച്ച്");
   L.add("No voice typing on this phone. Turn on Google voice typing in Android settings, or type instead.", "ഈ ഫോണിൽ ശബ്ദ ടൈപ്പിംഗ് ഇല്ല. ആൻഡ്രോയിഡ് ക്രമീകരണത്തിൽ ഗൂഗിൾ വോയ്സ് ടൈപ്പിംഗ് ഓണാക്കുക, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക.");
  }
 }

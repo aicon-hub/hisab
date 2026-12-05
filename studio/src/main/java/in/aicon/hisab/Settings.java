@@ -172,10 +172,9 @@ final class Settings {
    LinearLayout pb = Ui.row(a);
    pb.setPadding(0, Ui.dp(13), 0, Ui.dp(13));
    pb.addView(Ui.text(a, "Pure black in dark mode", 15.5f, Ui.ink, true), Ui.weight(1));
-   Switch sh = Ui.toggle(a);
-   sh.setChecked(db.flag("pureBlack", false));
-   pb.addView(sh);
-   sh.setOnCheckedChangeListener((v, on) -> { db.setPref("pureBlack", on ? "1" : "0"); a.restyle(); });
+   ThemeSwitch sh = new ThemeSwitch(a, db.flag("pureBlack", false), on -> { db.setPref("pureBlack", on ? "1" : "0"); a.restyle(); });
+   sh.setContentDescription(L.t("Pure black in dark mode"));
+   pb.addView(sh, Ui.lp(Ui.dp(64), Ui.dp(48)));
    look.addView(pb);
    look.addView(Ui.divider(a));
    look.addView(item(a, "edit", "Font", db.pref("font", "Inter"), () -> choose(a, "Font", "font", new String[]{"Inter", "System", "Lora", "Poppins"}, db.pref("font", "Inter"), true)));
@@ -357,6 +356,8 @@ final class Settings {
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));
    ab.addView(Ui.divider(a), Ui.lpm(-1, -2, 0, 14, 0, 0));
    ab.addView(item(a, "share", "Share Hisab with a friend", "Recommend the app and how to install it", () -> shareHisab(a)));
+   ShareBloom bloom = new ShareBloom(a, "Share", () -> shareHisab(a));
+   ab.addView(bloom, Ui.lpm(-2, Ui.dp(44), 0, 4, 0, 10));
    ab.addView(item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)));
    ab.addView(item(a, "info", "Section guides", "Short explanations, shown once per section · tap to see them again", () -> { a.db.getWritableDatabase().delete("prefs", "k LIKE 'infoSeen_%'", null); a.toast("Guides will show again when you open each section", null); a.refresh(); }));
    c.addView(ab);
@@ -483,11 +484,9 @@ final class Settings {
   for (int i = 0; i < 3; i++) {
    final int idx = i; LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
    r.addView(Ui.text(a, names[i], 13.5f, Ui.ink, true), Ui.lp(Ui.dp(56), -2));
-   android.widget.SeekBar sb = new android.widget.SeekBar(a); sb.setMax(255); sb.setProgress(rgb[i]); r.addView(sb, Ui.weight(1));
-   sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-    public void onProgressChanged(android.widget.SeekBar s, int p, boolean u) { rgb[idx] = p; draw.run(); }
-    public void onStartTrackingTouch(android.widget.SeekBar s) {} public void onStopTrackingTouch(android.widget.SeekBar s) {}
-   });
+   ElasticSlider sb = new ElasticSlider(a); sb.setMax(255); sb.setValue(rgb[i]); sb.setTint(new int[]{0xFFFF6B6B, 0xFF51CF66, 0xFF74C0FC}[i]); sb.setContentDescription(L.t(names[i]));
+   r.addView(sb, Ui.weight(1));
+   sb.setOnValue(v -> { rgb[idx] = v; draw.run(); });
    c.addView(r);
   }
   draw.run();
@@ -527,11 +526,9 @@ final class Settings {
   String[] names = {"Red", "Green", "Blue"};
   for (int i = 0; i < 3; i++) {
    final int idx = i; LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(6)); r.addView(Ui.text(a, names[i], 13.5f, Ui.ink, true), Ui.lp(Ui.dp(56), -2));
-   android.widget.SeekBar sb = new android.widget.SeekBar(a); sb.setMax(255); sb.setProgress(rgb[i]); r.addView(sb, Ui.weight(1));
-   sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-    public void onProgressChanged(android.widget.SeekBar s, int p, boolean u) { rgb[idx] = p; draw.run(); }
-    public void onStartTrackingTouch(android.widget.SeekBar s) {} public void onStopTrackingTouch(android.widget.SeekBar s) {}
-   });
+   ElasticSlider sb = new ElasticSlider(a); sb.setMax(255); sb.setValue(rgb[i]); sb.setTint(new int[]{0xFFFF6B6B, 0xFF51CF66, 0xFF74C0FC}[i]); sb.setContentDescription(L.t(names[i]));
+   r.addView(sb, Ui.weight(1));
+   sb.setOnValue(v -> { rgb[idx] = v; draw.run(); });
    c.addView(r);
   }
   draw.run(); TextView use = Ui.button(a, "Use this colour", true); c.addView(use, Ui.lpm(-1, -2, 0, 18, 0, 0));

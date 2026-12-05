@@ -56,8 +56,8 @@ final class Brand {
    c.addView(qr, Ui.lpm(Ui.dp(260), Ui.dp(260), 0, 4, 0, 0));
    c.addView(Ui.text(a, "Tap the QR to open your UPI app", 13, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0));
    TextView id = Ui.text(a, "UPI ID: " + UPI_ID, 15, Ui.ink, true); id.setTag("upiId"); c.addView(id, Ui.lpm(-2, -2, 0, 14, 0, 0));
-   TextView copy = Ui.button(a, L.t("Copy UPI ID"), true); copy.setTag("copyUpi"); Ui.tap(copy, () -> copyUpiId(a));
-   c.addView(copy, Ui.lpm(-2, -2, 0, 10, 0, 0));
+   LiquidCopy copy = new LiquidCopy(a, "copy", "Copy UPI ID", "Copied", () -> copyUpiId(a)); copy.setTag("copyUpi");
+   c.addView(copy, Ui.lpm(-2, Ui.dp(52), 0, 10, 0, 0));
    c.addView(Ui.text(a, "Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", 13.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 22, 0, 0));
    c.addView(Ui.text(a, "Hisab does not handle payments. Your UPI app does.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   });
