@@ -135,6 +135,14 @@ final class Settings {
 
    if (sec.equals("look")) {
    LinearLayout look = Ui.card(a); look.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
+   LinearLayout gl = Ui.row(a);
+   gl.setPadding(0, Ui.dp(13), 0, Ui.dp(13));
+   gl.addView(Ui.text(a, "Liquid glass look", 15.5f, Ui.ink, true), Ui.weight(1));
+   ThemeSwitch gsw = new ThemeSwitch(a, Glass.ui, on -> { db.setPref("glassUi", on ? "1" : "0"); Glass.ui = on; a.restyle(); });
+   gsw.setTag("glassUi"); gsw.setContentDescription(L.t("Liquid glass look"));
+   gl.addView(gsw, Ui.lp(Ui.dp(64), Ui.dp(48)));
+   look.addView(gl);
+   look.addView(Ui.divider(a));
    look.addView(item(a, "moon", "Appearance", db.pref("appearance", "System"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Colour theme", db.pref("palette", Palettes.DEFAULT), () -> choose(a, "Colour theme", "palette", Palettes.choices(), db.pref("palette", Palettes.DEFAULT), true)));
@@ -555,6 +563,6 @@ final class Settings {
 
  /** Vibration and reduce motion. Reached from Look and from Your data. */
  static void touchAndMotion(MainActivity a) {
-  Kit.page(a, "Touch and motion", null, null, vc -> { Privacy.toggle(a, vc, "Vibration on every tap", "haptics", true, () -> Ui.haptics = a.db.flag("haptics", true)); Privacy.toggle(a, vc, "Reduce motion", "reduceMotion", Ui.reduce, () -> Ui.reduce = a.db.flag("reduceMotion", false)); vc.addView(Ui.text(a, "Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", 13, Ui.muted, false)); vc.addView(Ui.text(a, "A light tick on every tap, key and switch, a firmer buzz when something is saved, and a double buzz for a wrong PIN. Uses the vibration motor directly as an alarm-type vibration, so it works even if the phone's own touch vibration is off. Silent mode may still mute it on some phones.", 13, Ui.muted, false)); });
+  Kit.page(a, "Touch and motion", null, null, vc -> { Privacy.toggle(a, vc, "Vibration on every tap", "haptics", true, () -> Ui.haptics = a.db.flag("haptics", true)); Privacy.toggle(a, vc, "Reduce motion", "reduceMotion", Ui.reduce, () -> Ui.reduce = a.db.flag("reduceMotion", false)); vc.addView(Ui.text(a, Ui.motion(vc) ? "Animations are on now." : (Ui.reduce ? "Animations are off now because Reduce motion is on." : "Animations are off now because the phone's animation scale is off (Developer options or battery saver)."), 13, Ui.ink, true)); vc.addView(Ui.text(a, "Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", 13, Ui.muted, false)); vc.addView(Ui.text(a, "A light tick on every tap, key and switch, a firmer buzz when something is saved, and a double buzz for a wrong PIN. Uses the vibration motor directly as an alarm-type vibration, so it works even if the phone's own touch vibration is off. Silent mode may still mute it on some phones.", 13, Ui.muted, false)); });
  }
 }

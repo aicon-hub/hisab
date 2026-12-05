@@ -187,4 +187,68 @@ final class Glass {
   p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(Ui.dp(2.4f));
   c.drawLine(cx - w / 2, top, cx + w / 2, top, p);
  }
+
+ // ----- liquid glass look for the whole app -----
+
+ /** Whether cards, pills, buttons and page backdrops use the smoked glass look. Set from Settings, on by default. */
+ static boolean ui = true;
+
+ /** Page backdrop: the theme background with two soft accent glows, so translucent glass has something to catch. */
+ static android.graphics.drawable.Drawable backdrop() {
+  if (!ui) return new android.graphics.drawable.ColorDrawable(Ui.bg);
+  return new Backdrop();
+ }
+
+ static final class Backdrop extends android.graphics.drawable.Drawable {
+  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  @Override public void draw(Canvas c) {
+   android.graphics.Rect b = getBounds(); c.drawColor(Ui.bg);
+   float w = b.width(), h = b.height(); if (w <= 0 || h <= 0) return;
+   int a1 = Ui.dark ? 0x4A : 0x38, a2 = Ui.dark ? 0x30 : 0x26;
+   p.setShader(new android.graphics.RadialGradient(w * 0.15f, h * 0.08f, Math.max(w, h) * 0.7f, Ui.withAlpha(Ui.accent, a1), 0x00000000, Shader.TileMode.CLAMP));
+   c.drawRect(b, p);
+   p.setShader(new android.graphics.RadialGradient(w * 0.95f, h * 0.92f, Math.max(w, h) * 0.65f, Ui.withAlpha(Ui.accent, a2), 0x00000000, Shader.TileMode.CLAMP));
+   c.drawRect(b, p);
+   p.setShader(null);
+  }
+  @Override public void setAlpha(int a) { }
+  @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+  @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+ }
+
+ /** A smoked glass panel: tinted translucent body, lighter top, specular rim that fades down, and a bright hairline along the top edge. tint 0 means neutral smoke. */
+ static final class Panel extends android.graphics.drawable.Drawable {
+  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final android.graphics.RectF r = new android.graphics.RectF();
+  private final float radius; private final int tint; private final boolean strong;
+  Panel(float radiusDp, int tint, boolean strong) { radius = Ui.dp(radiusDp); this.tint = tint; this.strong = strong; }
+  @Override public void draw(Canvas c) {
+   android.graphics.Rect b = getBounds(); if (b.width() <= 0 || b.height() <= 0) return;
+   float s = Math.max(1f, Ui.dp(1f)); r.set(b.left + s / 2, b.top + s / 2, b.right - s / 2, b.bottom - s / 2);
+   float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+   int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
+   int topA = tint != 0 ? (strong ? 0xF2 : 0xCC) : (Ui.dark ? 0xCC : 0xB8), botA = tint != 0 ? (strong ? 0xD0 : 0x99) : (Ui.dark ? 0x99 : 0x80);
+   p.setStyle(Paint.Style.FILL);
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.withAlpha(base, topA), Ui.withAlpha(base, botA), Shader.TileMode.CLAMP));
+   c.drawRoundRect(r, rad, rad, p);
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x2EFFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+   c.drawRoundRect(r, rad, rad, p);
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x8CFFFFFF : 0xFFFFFFFF, Ui.dark ? 0x1AFFFFFF : Ui.withAlpha(Ui.line, 0xB0), Shader.TileMode.CLAMP));
+   p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s);
+   c.drawRoundRect(r, rad, rad, p);
+   float inset = Math.max(rad * 0.7f, Ui.dp(10));
+   if (r.width() > inset * 2.4f) {
+    p.setShader(new LinearGradient(r.left + inset, 0, r.right - inset, 0, new int[]{0x00FFFFFF, Ui.dark ? 0x66FFFFFF : 0xB3FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+    p.setStrokeWidth(Math.max(1f, Ui.dp(1.2f)));
+    c.drawLine(r.left + inset, r.top + s * 1.6f, r.right - inset, r.top + s * 1.6f, p);
+   }
+   p.setShader(null);
+  }
+  @Override public void setAlpha(int a) { }
+  @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+  @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+ }
+
+ static android.graphics.drawable.Drawable panel(float radiusDp) { return new Panel(radiusDp, 0, false); }
+ static android.graphics.drawable.Drawable tinted(float radiusDp, int tint, boolean strong) { return new Panel(radiusDp, tint, strong); }
 }

@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
  private void finishCreate(Bundle b) {
-  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Ui.initVib(this);
+  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = !db.pref("glassUi", "1").equals("0"); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
   else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
  /** Full rebuild only for an explicit theme change. */
  void build() {
   List<Layer> keep = new ArrayList<>(layers);
-  root.removeAllViews(); root.setBackgroundColor(Ui.bg);
+  root.removeAllViews(); root.setBackground(Glass.backdrop());
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
   buildDock();
   layerHost = new FrameLayout(this); layerHost.setElevation(Ui.dp(24)); root.addView(layerHost, new FrameLayout.LayoutParams(-1, -1));
@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
  /** Open screens keep the colours they were opened with, so a look change must repaint their panel and scrim too. */
  void recolourLayers() {
   for (Layer l : layers) {
-   l.panel.setBackground(l.sheet ? topRounded(Ui.surface, 30) : new android.graphics.drawable.ColorDrawable(Ui.bg));
+   l.panel.setBackground(l.sheet ? topRounded(Ui.surface, 30) : Glass.backdrop());
    if (l.holder.getChildCount() > 0) l.holder.getChildAt(0).setBackgroundColor(Ui.scrim);
   }
  }
@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
   l.panel = new FrameLayout(this);
   FrameLayout.LayoutParams pp;
   if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset; l.panel.setBackground(topRounded(Ui.surface, 30)); scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
-  else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackgroundColor(Ui.bg); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
+  else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackground(Glass.backdrop()); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
   l.holder.addView(l.panel, pp);
   l.content = build.get(); l.panel.addView(l.content, sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1));
   layerHost.addView(l.holder); layers.add(l);

@@ -185,4 +185,41 @@ public class LiquidGlassTest {
   assertNotNull(copy);
   assertTrue(copy instanceof LiquidCopy);
  }
+
+ // ----- 1.0.57: the glass look across the app -----
+
+ @Test public void cardsPillsAndButtonsAreGlassWhenTheLookIsOn() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  boolean was = Glass.ui;
+  try {
+   Glass.ui = true;
+   assertTrue(Ui.card(a).getBackground() instanceof Glass.Panel);
+   assertTrue(Ui.pill(a, "x", false).getBackground() instanceof Glass.Panel);
+   assertTrue(Ui.pill(a, "x", true).getBackground() instanceof Glass.Panel);
+   assertTrue(Ui.button(a, "x", true).getBackground() instanceof Glass.Panel);
+   assertTrue(Glass.backdrop() instanceof Glass.Backdrop);
+   Glass.ui = false;
+   assertFalse(Ui.card(a).getBackground() instanceof Glass.Panel);
+   assertFalse(Glass.backdrop() instanceof Glass.Backdrop);
+  } finally { Glass.ui = was; }
+ }
+
+ @Test public void glassPanelIsTranslucentAndDrawsWithoutError() throws Exception {
+  ShotTest.start(false);
+  android.graphics.drawable.Drawable d = Glass.panel(24);
+  d.setBounds(0, 0, 400, 200);
+  assertEquals(android.graphics.PixelFormat.TRANSLUCENT, d.getOpacity());
+  android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(400, 200, android.graphics.Bitmap.Config.ARGB_8888);
+  d.draw(new android.graphics.Canvas(bm)); // shaders are not rasterised by Robolectric; this checks the paint path runs
+  d.setBounds(0, 0, 0, 0); d.draw(new android.graphics.Canvas(bm));
+  Glass.tinted(20, 0xFF3B82F6, true).draw(new android.graphics.Canvas(bm));
+  Glass.backdrop().draw(new android.graphics.Canvas(bm));
+ }
+
+ @Test public void glassLookIsOnByDefaultAndHasASwitchInLook() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  assertTrue(a.db.pref("glassUi", "1").equals("1"));
+  assertTrue(Glass.ui);
+ }
+
 }

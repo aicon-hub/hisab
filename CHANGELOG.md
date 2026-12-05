@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.57 (test build)
+The liquid glass look now covers the whole app, not only the nine controls.
+- New "Liquid glass look" switch at the top of Settings > Look, on by default. Cards, pills and buttons become smoked glass: translucent body, lighter top, a specular rim that fades down and a bright hairline along the top edge. Pages get a soft accent glow behind the glass.
+- Touch and motion now says whether animations are running and why not (Reduce motion, or the phone's animation scale being off).
+
 ## 1.0.56 (test build)
 Liquid glass kit: smoked-glass controls with gooey morphing, built from 2D distance-field (smooth-min) math and spring physics, drawn in code. On Android 13+ the merge runs on the GPU; older phones get a bitmap merge. Reduce motion is respected everywhere.
 - Liquid Copy on the UPI ID copy button and on chat bubbles: the pill melts into "Copied".
