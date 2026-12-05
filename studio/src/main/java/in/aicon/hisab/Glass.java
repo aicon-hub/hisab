@@ -1,0 +1,190 @@
+package in.aicon.hisab;
+
+import android.animation.ValueAnimator;
+import android.graphics.Bitmap;
+import android.graphics.BlurMaskFilter;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.os.Build;
+import android.view.View;
+
+/**
+ * Smoked optical glass kit: spring motion, glass painters and the gooey merge
+ * used by the liquid glass controls. Shapes are circles merged with a
+ * smooth-min of their signed distance fields, the same 2D SDF math the
+ * reference technique uses. On Android 13+ the merge runs on the GPU in an
+ * AGSL shader; on older phones it falls back to a blur-and-threshold bitmap,
+ * which merges the same shapes at control sizes. Everything is drawn in code.
+ */
+final class Glass {
+ private Glass() {}
+
+ /** Spring integrated per frame, for liquid-feeling motion. */
+ static final class Spring {
+  float value, vel;
+  private final float stiffness, damping;
+  Spring(float stiffness, float damping) { this.stiffness = stiffness; this.damping = damping; }
+  /** Advances the spring toward target by dt seconds. */
+  float step(float target, float dt) {
+   if (dt > 0.05f) dt = 0.05f;
+   float a = -stiffness * (value - target) - damping * vel;
+   vel += a * dt; value += vel * dt;
+   return value;
+  }
+  boolean settled(float target) { return Math.abs(value - target) < 0.4f && Math.abs(vel) < 4f; }
+  void snap(float v) { value = v; vel = 0f; }
+ }
+
+ /** Smooth-min of two distances: shapes closer than k melt into each other. */
+ static float smin(float a, float b, float k) {
+  if (k <= 0f) return Math.min(a, b);
+  float h = Math.max(0f, Math.min(1f, 0.5f + 0.5f * (b - a) / k));
+  return b + (a - b) * h - k * h * (1f - h);
+ }
+
+ /** Runs a per-frame callback while the view is attached. */
+ static ValueAnimator loop(View v, FrameCallback cb) {
+  final long[] last = {System.nanoTime()}; final int[] frame = {0};
+  ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+  anim.setDuration(1000000L);
+  anim.addUpdateListener(x -> {
+   long now = System.nanoTime(); float dt = (now - last[0]) / 1e9f; last[0] = now;
+   cb.frame(frame[0]++, dt);
+  });
+  anim.start();
+  return anim;
+ }
+ interface FrameCallback { void frame(int frame, float dt); }
+
+ /** Stops an animator safely. */
+ static void stop(ValueAnimator a) { if (a != null) a.cancel(); }
+
+ // ----- glass palette -----
+
+ static int glassFillTop() { return Ui.dark ? 0x59FFFFFF : 0x8AFFFFFF; }
+ static int glassFillBottom() { return Ui.dark ? 0x2EFFFFFF : 0x4DFFFFFF; }
+ static int glassEdge() { return Ui.dark ? 0x47FFFFFF : 0x66FFFFFF; }
+ static int glassInk() { return Ui.dark ? 0xFFF2F0EA : 0xFF15161A; }
+
+ /** A still smoked-glass capsule drawable, for controls that are not animating. */
+ static android.graphics.drawable.GradientDrawable pill(float radiusDp) {
+  android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+   android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{glassFillTop(), glassFillBottom()});
+  g.setCornerRadius(Ui.dp(radiusDp)); g.setStroke(Math.max(1, Ui.dp(1)), glassEdge());
+  return g;
+ }
+
+ // ----- gooey merge -----
+
+ /** Up to four circles merged with smin, drawn as one smoked-glass shape. */
+ static final class Goo {
+  final float[] x = new float[4], y = new float[4], r = new float[4];
+  int n; float k = Ui.dp(18);
+  private int w = -1, h = -1;
+  private Paint shaderPaint;
+  private RuntimeShader shader;
+  private Bitmap bmp; private Canvas bc; private Paint blobPaint, mergePaint;
+  private boolean useShader;
+
+  private static final String AGSL =
+   "uniform float2 size; uniform float4 b0; uniform float4 b1; uniform float4 b2; uniform float4 b3;" +
+   "uniform float k; uniform float4 top; uniform float4 bottom; uniform float4 edge; uniform float4 spec;" +
+   "float sd(float2 p, float4 b){ return length(p - b.xy) - b.z; }" +
+   "float smin2(float a, float b, float kk){ float h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0); return mix(b, a, h) - kk * h * (1.0 - h); }" +
+   "half4 main(float2 p){" +
+   " float d = 100000.0;" +
+   " if (b0.w > 0.5) d = min(d, sd(p, b0));" +
+   " if (b1.w > 0.5) d = smin2(d, sd(p, b1), k);" +
+   " if (b2.w > 0.5) d = smin2(d, sd(p, b2), k);" +
+   " if (b3.w > 0.5) d = smin2(d, sd(p, b3), k);" +
+   " if (d > 3.0) return half4(0.0);" +
+   " float aa = 1.0 - smoothstep(0.0, 1.5, d);" +
+   " float t = clamp(p.y / size.y, 0.0, 1.0);" +
+   " half4 col = mix(top, bottom, t);" +
+   " float rim = 1.0 - smoothstep(0.0, 2.5, abs(d));" +
+   " col.rgb = mix(col.rgb, edge.rgb, edge.a * rim);" +
+   " col.a = max(col.a, edge.a * rim);" +
+   " float gl = (1.0 - smoothstep(-16.0, -3.0, d)) * (1.0 - smoothstep(0.0, 0.45, t));" +
+   " col.rgb += spec.rgb * spec.a * gl;" +
+   " return half4(col.rgb, col.a * aa); }";
+
+  private void build(int w, int h) {
+   this.w = w; this.h = h;
+   useShader = Build.VERSION.SDK_INT >= 33;
+   if (useShader) {
+    try {
+     shader = new RuntimeShader(AGSL);
+     shader.setFloatUniform("size", w, h);
+     shaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     shaderPaint.setShader(shader);
+    } catch (Throwable t) { useShader = false; shader = null; shaderPaint = null; }
+   }
+   if (!useShader) {
+    bmp = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+    bc = new Canvas(bmp);
+    blobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    blobPaint.setColor(0xFFFFFFFF);
+    blobPaint.setMaskFilter(new BlurMaskFilter(Math.max(2f, k * 0.55f), BlurMaskFilter.Blur.NORMAL));
+    // one pass does both jobs: the alpha row hardens the blur into a merged
+    // silhouette, the colour rows tint it like smoked glass
+    int fill = glassFillTop();
+    float fr = ((fill >> 16) & 255), fg = ((fill >> 8) & 255), fb = (fill & 255), fa = ((fill >> 24) & 255) / 255f;
+    ColorMatrix m = new ColorMatrix(new float[]{
+     0,0,0,0,fr,
+     0,0,0,0,fg,
+     0,0,0,0,fb,
+     0,0,0,22 * fa,-22 * fa * 140});
+    mergePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    mergePaint.setColorFilter(new ColorMatrixColorFilter(m));
+   }
+  }
+
+  private static float[] argb(int c) { return new float[]{((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, ((c >> 24) & 255) / 255f}; }
+
+  void draw(Canvas c, int w, int h) {
+   if (n <= 0) return;
+   if (w != this.w || h != this.h) build(w, h);
+   if (useShader && shader != null) {
+    String[] names = {"b0", "b1", "b2", "b3"};
+    for (int i = 0; i < 4; i++) {
+     boolean on = i < n && r[i] > 0f;
+     shader.setFloatUniform(names[i], on ? x[i] : 0f, on ? y[i] : 0f, on ? r[i] : 0f, on ? 1f : 0f);
+    }
+    shader.setFloatUniform("k", k);
+    float[] top = argb(glassFillTop()), bottom = argb(glassFillBottom()), edge = argb(glassEdge()), spec = argb(Ui.dark ? 0x2EFFFFFF : 0x47FFFFFF);
+    shader.setFloatUniform("top", top[0], top[1], top[2], top[3]);
+    shader.setFloatUniform("bottom", bottom[0], bottom[1], bottom[2], bottom[3]);
+    shader.setFloatUniform("edge", edge[0], edge[1], edge[2], edge[3]);
+    shader.setFloatUniform("spec", spec[0], spec[1], spec[2], spec[3]);
+    c.drawRect(0, 0, w, h, shaderPaint);
+    return;
+   }
+   if (bmp == null) return;
+   bmp.eraseColor(0);
+   for (int i = 0; i < n; i++) if (r[i] > 0f) bc.drawCircle(x[i], y[i], r[i], blobPaint);
+   c.drawBitmap(bmp, 0, 0, mergePaint);
+  }
+ }
+
+ /** Glass tint and rim inside a rounded rect, for static capsules. */
+ static void shadeRect(Canvas c, float l, float t, float r, float b, float radius) {
+  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  p.setShader(new LinearGradient(0, t, 0, b, glassFillTop(), glassFillBottom(), Shader.TileMode.CLAMP));
+  c.drawRoundRect(new android.graphics.RectF(l, t, r, b), radius, radius, p);
+  p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, Ui.dp(1))); p.setColor(glassEdge());
+  c.drawRoundRect(new android.graphics.RectF(l, t, r, b), radius, radius, p);
+ }
+
+ /** Small white specular streak near the top of a glass shape. */
+ static void specular(Canvas c, float cx, float top, float w) {
+  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  p.setShader(new LinearGradient(cx - w / 2, 0, cx + w / 2, 0, 0x00FFFFFF, Ui.dark ? 0x38FFFFFF : 0x59FFFFFF, Shader.TileMode.CLAMP));
+  p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(Ui.dp(2.4f));
+  c.drawLine(cx - w / 2, top, cx + w / 2, top, p);
+ }
+}

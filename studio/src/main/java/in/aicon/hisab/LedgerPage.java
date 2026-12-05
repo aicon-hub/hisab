@@ -60,16 +60,12 @@ final class LedgerPage {
   sum.addView(kv(a, "Income", Fmt.money(in), Ui.pos), Ui.weight(1)); sum.addView(kv(a, "Spent", Fmt.money(out), Ui.ink), Ui.weight(1)); sum.addView(kv(a, "Net", Fmt.money(in - out), in - out < 0 ? Ui.neg : Ui.ink), Ui.weight(1)); c.addView(sum);
 
   // search + calendar toggle
-  LinearLayout sr = Ui.row(a); sr.setBackground(Ui.outline(Ui.surface, Ui.line, 26, 1)); sr.setPadding(Ui.dp(16), Ui.dp(2), Ui.dp(8), Ui.dp(2));
-  sr.addView(Ui.icon(a, "search", 20, Ui.muted)); EditText e = new EditText(a); e.setHint("Search notes, tags, amounts"); e.setHintTextColor(Ui.muted); e.setTextColor(Ui.ink); e.setTextSize(15); e.setTypeface(Ui.body); e.setBackground(null); e.setSingleLine(true); e.setText(a.ledgerQuery); e.setPadding(Ui.dp(10), Ui.dp(12), Ui.dp(10), Ui.dp(12)); sr.addView(e, Ui.weight(1));
-  if (!a.ledgerQuery.isEmpty()) { FrameLayout clr = Ui.badge(a, "close", 40, Ui.surface2, Ui.ink); clr.setContentDescription(L.t("Clear search")); clr.setTag("clearSearch"); Ui.tap(clr, () -> { a.ledgerQuery = ""; a.refresh(); }); sr.addView(clr, Ui.lpm(Ui.dp(40), Ui.dp(40), 0, 0, 6, 0)); }
+  LinearLayout sr = Ui.row(a);
+  LiveSearch ls = new LiveSearch(a, "Search notes, tags, amounts", a.ledgerQuery, q -> { a.ledgerQuery = q; a.tabHost.removeAllViews(); View v = LedgerPage.build(a); a.tabHost.addView(v); EditText ne = v.findViewWithTag("q"); if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); } });
+  sr.addView(ls, Ui.weight(1));
   FrameLayout cal = Ui.badge(a, "calendar", 44, a.ledgerCalendar ? Ui.accent : Ui.surface2, a.ledgerCalendar ? Ui.onAccent : Ui.ink); sr.addView(cal, Ui.lp(Ui.dp(44), Ui.dp(44))); cal.setContentDescription(L.t("Calendar view")); Ui.tap(cal, () -> { a.ledgerCalendar = !a.ledgerCalendar; a.refresh(); });
   FrameLayout fb = Ui.badge(a, "filter", 44, filtersOn(a) ? Ui.accent : Ui.surface2, filtersOn(a) ? Ui.onAccent : Ui.ink); sr.addView(fb, Ui.lp(Ui.dp(44), Ui.dp(44))); fb.setContentDescription(L.t("More filters")); fb.setTag("filterBtn"); Ui.tap(fb, () -> filterSheet(a));
   c.addView(sr, Ui.lpm(-1, -2, 0, 14, 0, 0));
-  final boolean[] ignore = {true};
-  e.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence x, int i, int j, int k) {} public void afterTextChanged(Editable ed) {} public void onTextChanged(CharSequence x, int i, int j, int k) { if (ignore[0]) { ignore[0] = false; if (x.toString().equals(a.ledgerQuery)) return; } a.ledgerQuery = x.toString(); a.tabHost.removeAllViews(); View v = LedgerPage.build(a); a.tabHost.addView(v); EditText ne = v.findViewWithTag("q"); if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); } } });
-  e.setTag("q");
-
   HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pr = Ui.row(a); pr.setPadding(0, Ui.dp(12), 0, 0);
   for (String[] f : FILTERS) { TextView p = Ui.pill(a, f[1], a.ledgerFilter.equals(f[0])); pr.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(p, () -> { a.ledgerFilter = f[0]; a.refresh(); }); }
   hs.addView(pr); c.addView(hs);

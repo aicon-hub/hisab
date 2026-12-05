@@ -151,7 +151,10 @@ final class Pages {
    Ui.tap(r, () -> { boolean on = !sel.contains(person.id); if (on) sel.add(person.id); else sel.remove(person.id); tick.setBackground(Ui.shape(on ? Ui.accent : Ui.surface2, 15)); ((FrameLayout) tick).removeAllViews(); tick.addView(Ui.icon(a, "check", 16, on ? Ui.onAccent : Ui.surface2), new FrameLayout.LayoutParams(Ui.dp(16), Ui.dp(16), Gravity.CENTER)); });
    c.addView(r);
   }
-  EditText count = Sheets.field(a, "...or how many people (you included)", "2", InputType.TYPE_CLASS_NUMBER); c.addView(count, Ui.lpm(-1, -2, 0, 10, 0, 0));
+  LinearLayout countRow = Ui.row(a); countRow.setPadding(0, Ui.dp(10), 0, 0);
+  countRow.addView(Ui.text(a, "...or how many people (you included)", 13.5f, Ui.muted, false), Ui.weight(1));
+  CountStepper count = new CountStepper(a, 2, null); count.setRange(2, 50);
+  countRow.addView(count, Ui.lp(-2, Ui.dp(48))); c.addView(countRow, Ui.lpm(-1, -2, 0, 10, 0, 0));
   TextView dl = Ui.label(a, "Direction"); dl.setPadding(Ui.dp(2), Ui.dp(14), 0, Ui.dp(6)); c.addView(dl);
   LinearLayout dpills = Ui.row(a); final boolean[] owe = {true};
   TextView oweMe = Ui.pill(a, "They owe you", true), iOwe = Ui.pill(a, "You owe them", false);
@@ -162,7 +165,7 @@ final class Pages {
   Ui.tap(go, () -> {
    long t = amt(total.getText().toString());
    int n = sel.size() + 1;
-   if (sel.isEmpty()) { try { n = Integer.parseInt(count.getText().toString().trim()); } catch (Exception e) { n = 0; } }
+   if (sel.isEmpty()) { n = count.count(); }
    if (t <= 0 || n < 2 || n > 50) { a.toast("Enter a total and pick people (or 2 to 50)", null); return; }
    final long[] parts = SplitMath.shares(t, n);
    final long base = parts[n - 1], extra = t % n, mine = parts[0];

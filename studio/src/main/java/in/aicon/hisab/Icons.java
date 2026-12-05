@@ -68,6 +68,7 @@ final class Icons {
   P.put("filter", "M4 6H20 M7 12H17 M10 18H14");
   P.put("share", "M12 4V15 M8 8L12 4L16 8 M5 13V20H19V13");
   P.put("check", "M5 12.5L10 17.5L19 7");
+  P.put("copy", "M9 9H20V20H9Z M15 5V4H4V15H5");
   P.put("right", "M9 5L16 12L9 19");
   P.put("left", "M15 5L8 12L15 19");
   P.put("down", "M5 9L12 16L19 9");

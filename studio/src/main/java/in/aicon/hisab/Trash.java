@@ -52,18 +52,18 @@ final class Trash {
   LinearLayout mid = Ui.col(a); mid.addView(Ui.text(a, Kit.titleOf(t, cats, people), 14.5f, Ui.ink, true));
   mid.addView(Ui.text(a, Fmt.dayLabel(t.day) + " - " + Fmt.money(t.amount), 12.5f, Ui.muted, false)); row.addView(mid, Ui.weight(1));
   TextView re = Ui.button(a, "Restore", false); re.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8)); row.addView(re, Ui.lpm(-2, -2, 4, 0, 0, 0));
-  TextView del = Ui.button(a, "Delete", false); del.setTextColor(Ui.neg); del.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8)); row.addView(del, Ui.lpm(-2, -2, 4, 0, 4, 0));
+  HoldDelete del = new HoldDelete(a, "Delete forever", () -> { Attach.removeAll(a, t.id); a.db.deleteTx(t.id); a.closeAll(); a.refresh(); a.toast("Deleted for good", null); });
+  row.addView(del, Ui.lpm(-2, Ui.dp(40), 4, 0, 4, 0));
   Ui.tap(re, () -> { a.db.restoreTx(t.id); a.closeAll(); a.refresh(); a.toast("Entry restored", null); });
-  Ui.tap(del, () -> { Attach.removeAll(a, t.id); a.db.deleteTx(t.id); a.closeAll(); a.refresh(); a.toast("Deleted for good", null); });
   return row;
  }
 
  private static LinearLayout bulkRow(MainActivity a, int total) {
   LinearLayout r = Ui.row(a);
-  TextView all = Ui.button(a, "Restore all", false), empty = Ui.button(a, "Empty the Trash", false); empty.setTextColor(Ui.neg); all.setTag("trashRestoreAll"); empty.setTag("trashEmpty");
-  r.addView(all, Ui.lpm(0, -2, 0, 0, 6, 0)); ((LinearLayout.LayoutParams) all.getLayoutParams()).weight = 1; r.addView(empty, Ui.lpm(0, -2, 6, 0, 0, 0)); ((LinearLayout.LayoutParams) empty.getLayoutParams()).weight = 1;
+  TextView all = Ui.button(a, "Restore all", false); all.setTag("trashRestoreAll");
+  HoldDelete empty = new HoldDelete(a, "Empty the Trash", () -> emptyAll(a)); empty.setTag("trashEmpty");
+  r.addView(all, Ui.lpm(0, -2, 0, 0, 6, 0)); ((LinearLayout.LayoutParams) all.getLayoutParams()).weight = 1; r.addView(empty, Ui.lpm(0, Ui.dp(48), 6, 0, 0, 0)); ((LinearLayout.LayoutParams) empty.getLayoutParams()).weight = 1;
   Ui.tap(all, () -> Sheets.confirm(a, "Restore everything?", "All " + total + " entries in the Trash go back to your ledger.", "Restore all", () -> restoreAll(a)));
-  Ui.tap(empty, () -> Sheets.confirm(a, "Empty the Trash?", "All " + total + " entries in the Trash are removed for good, photos included. A safety copy is saved first, so Undo works for 24 hours.", "Empty the Trash", () -> emptyAll(a)));
   return r;
  }
 

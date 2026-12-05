@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.56 (test build)
+Liquid glass kit: smoked-glass controls with gooey morphing, built from 2D distance-field (smooth-min) math and spring physics, drawn in code. On Android 13+ the merge runs on the GPU; older phones get a bitmap merge. Reduce motion is respected everywhere.
+- Liquid Copy on the UPI ID copy button and on chat bubbles: the pill melts into "Copied".
+- Hold to Delete on Trash rows and Empty the Trash: hold until the red fill completes; a tap alone never deletes.
+- Slide to Confirm on the chat Confirm card: drag the puck to the end, release to confirm. TalkBack and a plain click still confirm.
+- Voice Note pill while the mic listens, on Home and in Chat: red dot, live sound bars and a timer in one glass capsule.
+- Elastic sliders for the custom accent colour: the puck stretches with your drag and springs back.
+- Share Bloom button in Settings > About next to Share Hisab.
+- Live Search on the Ledger: a glass search button that springs open into the search field.
+- Count stepper for Split a bill: one glass capsule with minus, count and plus, a blob swells on the tapped side.
+- Theme Switch for Pure black in dark mode: a glass toggle with an eclipse knob.
+
+
 ## 1.0.55 (test build)
 - Ten colour themes from Salman's palettes: Midnight Emerald, Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose, Cyber Lime, Teal Ocean, Amethyst, Burnt Copper. Settings > Look > Colour theme (a swatch row and a list). Default stays the normal look.
 - Customise this theme: change the background, surface, cards, text, soft text, lines and accent of the chosen theme with colour sliders, or reset to the theme colours. Changes are kept per theme and for light or dark mode separately.
