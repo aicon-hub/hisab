@@ -142,7 +142,7 @@ final class Ui {
  }
 
  static LinearLayout card(Context c) {
-  LinearLayout l = col(c); l.setBackground(shape(surface, 24)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
+  LinearLayout l = col(c); l.setBackground(Glass.ui ? Glass.panel(24) : shape(surface, 24)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
  }
 
  static ImageView icon(Context c, String name, float sizeDp, int color) {
@@ -214,13 +214,13 @@ final class Ui {
  static TextView pill(Context c, String s, boolean selected) {
   TextView t = text(c, s, 13, selected ? onAccent : ink, true);
   t.setPadding(dp(14), dp(9), dp(14), dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(dp(44));
-  t.setBackground(selected ? shape(accent, 20) : outline(0, line, 20, 1)); return t;
+  t.setBackground(Glass.ui ? (selected ? Glass.tinted(20, accent, true) : Glass.panel(20)) : (selected ? shape(accent, 20) : outline(0, line, 20, 1))); return t;
  }
 
  static TextView button(Context c, String s, boolean primary) {
   TextView t = text(c, s, 15, primary ? (dark ? onAccent : 0xFFFFFFFF) : ink, true);
   t.setGravity(Gravity.CENTER); t.setPadding(dp(20), dp(15), dp(20), dp(15));
-  t.setBackground(primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f)); return t;
+  t.setBackground(Glass.ui ? (primary ? Glass.tinted(26, dark ? accent : ink, true) : Glass.panel(26)) : (primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f))); return t;
  }
 
  static void enter(ViewGroup g) {

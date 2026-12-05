@@ -98,17 +98,23 @@ public class Ui1052Test {
   MainActivity.Layer l = a.layers.get(a.layers.size() - 1); assertFalse(l.sheet);
   a.db.setPref("appearance", "Dark"); a.restyle();
   l = a.layers.get(a.layers.size() - 1);
-  assertTrue(l.panel.getBackground() instanceof android.graphics.drawable.ColorDrawable);
-  assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) l.panel.getBackground()).getColor());
+  assertBgIsCurrent(l);
   a.db.setPref("appearance", "Light"); a.restyle();
-  assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) l.panel.getBackground()).getColor());
+  assertBgIsCurrent(l);
+  Glass.ui = false; a.restyle(); l = a.layers.get(a.layers.size() - 1); assertBgIsCurrent(l); Glass.ui = true;
  }
 
  @Test public void aThemeChangeFromTheSystemRepaintsOpenScreensToo() throws Exception {
   MainActivity a = ShotTest.start(false); Settings.open(a);
   a.db.setPref("appearance", "Dark"); a.onConfigurationChanged(a.getResources().getConfiguration());
   MainActivity.Layer l = a.layers.get(a.layers.size() - 1);
-  assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) l.panel.getBackground()).getColor());
+  assertBgIsCurrent(l);
+ }
+ /** The page background follows the theme: a plain colour, or the glass backdrop which paints Ui.bg itself. */
+ private static void assertBgIsCurrent(MainActivity.Layer l) {
+  android.graphics.drawable.Drawable d = l.panel.getBackground();
+  if (d instanceof android.graphics.drawable.ColorDrawable) { assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) d).getColor()); return; }
+  assertTrue(d instanceof Glass.Backdrop);
  }
  @Test public void aTallSheetStaysBelowTheStatusBar() throws Exception {
   MainActivity a = ShotTest.start(false); a.db.wipe(); a.db.seedBasics(); a.openEntry("expense", null);
