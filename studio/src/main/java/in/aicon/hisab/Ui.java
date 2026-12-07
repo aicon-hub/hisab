@@ -142,7 +142,7 @@ final class Ui {
  }
 
  static LinearLayout card(Context c) {
-  LinearLayout l = col(c); l.setBackground(Glass.ui ? Glass.panel(24) : shape(surface, 24)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
+  LinearLayout l = col(c); l.setBackground(Glass.ui ? Glass.panel(24) : shape(surface, 24)); if (Glass.ui) l.setElevation(dp(5)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
  }
 
  static ImageView icon(Context c, String name, float sizeDp, int color) {

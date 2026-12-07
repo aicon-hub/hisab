@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.58 (test build)
+Real liquid glass: what is behind the glass is now actually blurred and bent, not just tinted.
+- The dock frosts what scrolls behind it, live. On Android 13+ a GPU shader blurs and bends the content like a lens, with a bright edge light. Android 12 blurs with the system effect. Android 8 to 11 blur in software. Low-memory phones keep flat translucent glass.
+- Cards are now truly translucent with a soft depth shadow, so the accent glow shows through.
+- Bottom sheets frost the page behind them.
+- The frost refreshes at most 20 times a second; during very fast scrolling it can trail by a frame or two.
+- Reduce motion is untouched: blur is not motion. The liquid glass look switch still turns everything back to solid.
+
 ## 1.0.57 (test build)
 The liquid glass look now covers the whole app, not only the nine controls.
 - New "Liquid glass look" switch at the top of Settings > Look, on by default. Cards, pills and buttons become smoked glass: translucent body, lighter top, a specular rim that fades down and a bright hairline along the top edge. Pages get a soft accent glow behind the glass.

@@ -227,7 +227,7 @@ final class Glass {
    float s = Math.max(1f, Ui.dp(1f)); r.set(b.left + s / 2, b.top + s / 2, b.right - s / 2, b.bottom - s / 2);
    float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
    int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
-   int topA = tint != 0 ? (strong ? 0xF2 : 0xCC) : (Ui.dark ? 0xCC : 0xB8), botA = tint != 0 ? (strong ? 0xD0 : 0x99) : (Ui.dark ? 0x99 : 0x80);
+   int topA = tint != 0 ? (strong ? 0xE0 : 0xB8) : (Ui.dark ? 0x8C : 0xD9), botA = tint != 0 ? (strong ? 0xB8 : 0x8C) : (Ui.dark ? 0x55 : 0xA6);
    p.setStyle(Paint.Style.FILL);
    p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.withAlpha(base, topA), Ui.withAlpha(base, botA), Shader.TileMode.CLAMP));
    c.drawRoundRect(r, rad, rad, p);
@@ -244,6 +244,11 @@ final class Glass {
    }
    p.setShader(null);
   }
+  /** Rounded outline so elevation casts a soft depth shadow around the glass. */
+  @Override public void getOutline(android.graphics.Outline o) {
+   android.graphics.Rect b = getBounds();
+   o.setRoundRect(b, Math.min(radius, Math.min(b.width(), b.height()) / 2f));
+  }
   @Override public void setAlpha(int a) { }
   @Override public void setColorFilter(android.graphics.ColorFilter f) { }
   @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
@@ -251,4 +256,92 @@ final class Glass {
 
  static android.graphics.drawable.Drawable panel(float radiusDp) { return new Panel(radiusDp, 0, false); }
  static android.graphics.drawable.Drawable tinted(float radiusDp, int tint, boolean strong) { return new Panel(radiusDp, tint, strong); }
+
+ // ----- real frosted glass (1.0.58) -----
+
+ /** A surface that shows a blurred, lens-bent snapshot of whatever is behind it.
+  *  The snapshot comes from Frost.snapshot and is refreshed by the caller.
+  *  Android 13+ blurs and bends in a GPU shader, 12 blurs with RenderEffect,
+  *  8-11 blur in software. The OFF tier never builds this view. */
+ static class FrostView extends android.widget.FrameLayout {
+  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final android.graphics.Path path = new android.graphics.Path();
+  private final float[] radii;
+  private final int tier; private final boolean strong;
+  private final android.widget.ImageView iv; private final LensView lens;
+  private Bitmap snap;
+
+  FrostView(android.content.Context c, int tier, float radiusDp, boolean topOnly, boolean strong) {
+   super(c); this.tier = tier; this.strong = strong; setWillNotDraw(false);
+   float r = Ui.dp(radiusDp);
+   radii = topOnly ? new float[]{r, r, r, r, 0, 0, 0, 0} : new float[]{r, r, r, r, r, r, r, r};
+   if (tier == Frost.TIER_LENS && Build.VERSION.SDK_INT >= 33) {
+    lens = new LensView(c, this); iv = null;
+    addView(lens, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   } else {
+    lens = null; iv = new android.widget.ImageView(c);
+    iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+    addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+    if (tier == Frost.TIER_EFFECT && Build.VERSION.SDK_INT >= 31) {
+     try { iv.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(20, 20, Shader.TileMode.CLAMP)); } catch (Throwable t) { }
+    }
+   }
+  }
+
+  /** New snapshot of what is behind. The software tier blurs it here; the shader tier re-binds it on the next draw. */
+  void setSnapshot(Bitmap b) {
+   if (b == null) return;
+   if (tier == Frost.TIER_SOFT) {
+    int w = b.getWidth(), h = b.getHeight();
+    int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
+    Frost.stackBlur(px, w, h, 4); b.setPixels(px, 0, w, 0, 0, w, h);
+   }
+   snap = b;
+   if (iv != null) iv.setImageBitmap(b);
+   if (lens != null) lens.invalidate();
+  }
+
+  @Override protected void dispatchDraw(Canvas c) {
+   int w = getWidth(), h = getHeight();
+   if (w <= 0 || h <= 0) { super.dispatchDraw(c); return; }
+   android.graphics.RectF r = new android.graphics.RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f);
+   path.reset(); path.addRoundRect(r, radii, android.graphics.Path.Direction.CW);
+   c.save(); c.clipPath(path);
+   c.drawColor(Ui.dark ? Ui.surface : 0xFFFFFFFF);
+   super.dispatchDraw(c);
+   int top = strong ? Ui.withAlpha(Ui.surface, Ui.dark ? 0xB3 : 0xD9) : glassFillTop();
+   int bot = strong ? Ui.withAlpha(Ui.surface, Ui.dark ? 0x8C : 0xB3) : glassFillBottom();
+   p.setShader(new LinearGradient(0, 0, 0, h, top, bot, Shader.TileMode.CLAMP));
+   c.drawRect(0, 0, w, h, p); p.setShader(null);
+   c.restore();
+   p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, Ui.dp(1f)));
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x8CFFFFFF : 0xFFFFFFFF, Ui.dark ? 0x1AFFFFFF : Ui.withAlpha(Ui.line, 0xB0), Shader.TileMode.CLAMP));
+   c.drawPath(path, p); p.setShader(null); p.setStyle(Paint.Style.FILL);
+   specular(c, w / 2f, Math.max(1f, Ui.dp(1f)) * 1.6f, Math.max(0, w - Ui.dp(34)));
+  }
+
+  /** GPU lens: AGSL blur plus a refraction bend, fed by the snapshot. API 33+ only; falls back to the plain stretched snapshot if the shader will not compile. */
+  private static final class LensView extends View {
+   private final FrostView host; private final Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG);
+   private RuntimeShader rs; private boolean failed;
+   LensView(android.content.Context c, FrostView h) { super(c); host = h; }
+   @Override protected void onDraw(Canvas c) {
+    Bitmap s = host.snap; int w = getWidth(), h = getHeight();
+    if (s == null || w <= 0 || h <= 0) return;
+    if (!failed) {
+     try {
+      android.graphics.BitmapShader bs = new android.graphics.BitmapShader(s, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+      android.graphics.Matrix m = new android.graphics.Matrix();
+      m.setScale(s.getWidth() / (float) w, s.getHeight() / (float) h); bs.setLocalMatrix(m);
+      if (rs == null) { rs = new RuntimeShader(Frost.LENS); rs.setFloatUniform("radius", 26f); }
+      rs.setFloatUniform("size", w, h);
+      rs.setInputShader("content", bs);
+      lp.setShader(rs); c.drawRect(0, 0, w, h, lp); lp.setShader(null);
+      return;
+     } catch (Throwable t) { failed = true; rs = null; }
+    }
+    c.drawBitmap(s, null, new android.graphics.RectF(0, 0, w, h), lp);
+   }
+  }
+ }
 }
