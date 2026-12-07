@@ -17,7 +17,7 @@ import java.util.function.*;
 public class MainActivity extends Activity {
  Store db;
  FrameLayout root, tabHost, layerHost;
- LinearLayout dock;
+ FrameLayout dock; Glass.FrostView dockFrost;
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
  final Map<Integer, Runnable> cancels = new HashMap<>();
  View toastView; boolean launching; volatile boolean ready; View splashView; long splashAt;
 
- static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; }
+ static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); CrashLog.install(this);
@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
   applyTheme();
   root = new FrameLayout(this);
   setContentView(root);
+  root.getViewTreeObserver().addOnPreDrawListener(() -> { frostTick(); return true; });
   root.setOnApplyWindowInsetsListener((v, ins) -> {
    if (Build.VERSION.SDK_INT >= 30) {
     android.graphics.Insets bars = ins.getInsets(WindowInsets.Type.systemBars());
@@ -192,16 +193,57 @@ public class MainActivity extends Activity {
   return Math.max(Ui.dp(150), h + Ui.dp(38));
  }
 
+ private long lastFrost;
+ /** Refresh the dock's frost snapshot at most 20 times a second, hooked to the draw clock so scrolling, typing and page changes all keep it live. */
+ void frostTick() {
+  if (dockFrost == null) return;
+  long now = android.os.SystemClock.uptimeMillis();
+  if (now - lastFrost < 50) return;
+  lastFrost = now; frostDock();
+ }
+
+ /** Snapshot the part of the current page that sits under the dock and hand it to the frost view. */
+ void frostDock() {
+  if (dockFrost == null || dock == null || tabHost == null) return;
+  if (dock.getWidth() <= 0 || dock.getHeight() <= 0 || tabHost.getWidth() <= 0) return;
+  int[] dl = new int[2], cl = new int[2];
+  dock.getLocationOnScreen(dl); tabHost.getLocationOnScreen(cl);
+  android.graphics.Rect behind = new android.graphics.Rect(dl[0] - cl[0], dl[1] - cl[1], dl[0] - cl[0] + dock.getWidth(), dl[1] - cl[1] + dock.getHeight());
+  dockFrost.setSnapshot(Frost.snapshot(tabHost, behind, 8));
+ }
+
+ /** Snapshot what a frost sheet floats over: the topmost page or layer below it. */
+ void captureSheet(Layer l) {
+  if (l.frost == null || l.panel.getWidth() <= 0 || l.panel.getHeight() <= 0) return;
+  View src = tabHost;
+  for (Layer o : layers) if (o != l && o.panel != null) src = o.panel;
+  if (src == null || src.getWidth() <= 0) return;
+  int[] pl = new int[2], cl = new int[2];
+  l.panel.getLocationOnScreen(pl); src.getLocationOnScreen(cl);
+  android.graphics.Rect behind = new android.graphics.Rect(pl[0] - cl[0], pl[1] - cl[1], pl[0] - cl[0] + l.panel.getWidth(), pl[1] - cl[1] + l.panel.getHeight());
+  l.frost.setSnapshot(Frost.snapshot(src, behind, 8));
+ }
+
  void buildDock() {
-  dock = Ui.row(this); dock.setGravity(Gravity.CENTER);
-  dock.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
-  dock.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8)); dock.setElevation(Ui.dp(10));
+  FrameLayout frame = new FrameLayout(this);
+  int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
+  Glass.FrostView frost = null;
+  if (ft != Frost.TIER_OFF) {
+   frost = new Glass.FrostView(this, ft, 34, false, false);
+   frame.addView(frost, new FrameLayout.LayoutParams(-1, -1));
+   frame.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(34)); } });
+   frame.setClipToOutline(true);
+  } else {
+   frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+  }
+  LinearLayout row = Ui.row(this); row.setGravity(Gravity.CENTER);
+  row.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
   String[] icons = {"home", "ledger", "plus", "chart", "people"}, names = {"Home", "Ledger", "", "Insights", "People"};
   int idle = Ui.dark ? Ui.muted : 0xB3FFFFFF;
   for (int i = 0; i < 5; i++) {
    final int idx = i;
    if (i == 2) {
-    FrameLayout plus = Ui.badge(this, "plus", 52, Ui.accentOnDark, Ui.onAccentOnDark); LinearLayout.LayoutParams p = Ui.lpm(Ui.dp(52), Ui.dp(52), 6, 0, 6, 0); dock.addView(plus, p);
+    FrameLayout plus = Ui.badge(this, "plus", 52, Ui.accentOnDark, Ui.onAccentOnDark); LinearLayout.LayoutParams p = Ui.lpm(Ui.dp(52), Ui.dp(52), 6, 0, 6, 0); row.addView(plus, p);
     Ui.tap(plus, () -> openEntry(Store.KINDS[0], null)); plus.setContentDescription(L.t("Add entry")); continue;
    }
    LinearLayout item = Ui.row(this); item.setGravity(Gravity.CENTER); boolean on = tab == i;
@@ -211,11 +253,15 @@ public class MainActivity extends Activity {
    if (on) { TextView t = Ui.text(this, names[i], 13, Ui.onAccentOnDark, true); t.setPadding(Ui.dp(7), 0, 0, 0); item.addView(t); }
    item.setContentDescription(L.t(names[i]));
    Ui.tap(item, () -> { if (tab != idx) showTab(idx, true); });
-   dock.addView(item, Ui.lp(-2, -2));
+   row.addView(item, Ui.lp(-2, -2));
   }
+  frame.addView(row, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+  frame.setElevation(Ui.dp(10));
   FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); lp.bottomMargin = Ui.dp(14) + bottomInset;
-  root.addView(dock, lp);
+  root.addView(frame, lp);
+  dock = frame; dockFrost = frost;
   if (layerHost != null) layerHost.bringToFront();
+  if (frost != null) frame.post(this::frostDock);
  }
 
  void showTab(int i, boolean animate) {
@@ -235,7 +281,7 @@ public class MainActivity extends Activity {
  /** Open screens keep the colours they were opened with, so a look change must repaint their panel and scrim too. */
  void recolourLayers() {
   for (Layer l : layers) {
-   l.panel.setBackground(l.sheet ? topRounded(Ui.surface, 30) : Glass.backdrop());
+   l.panel.setBackground(l.sheet ? (l.frost != null ? null : topRounded(Ui.surface, 30)) : Glass.backdrop());
    if (l.holder.getChildCount() > 0) l.holder.getChildAt(0).setBackgroundColor(Ui.scrim);
   }
  }
@@ -260,7 +306,7 @@ public class MainActivity extends Activity {
  /** Rebuild the content of every open layer, in place. */
  void refreshLayers() {
   for (Layer l : new ArrayList<>(layers)) if (l.build != null && l.content != null) {
-   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; keepScroll(n, ly);
+   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; keepScroll(n, ly); if (l.frost != null) l.panel.post(() -> captureSheet(l));
   }
  }
 
@@ -270,7 +316,11 @@ public class MainActivity extends Activity {
   View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
   l.panel = new FrameLayout(this);
   FrameLayout.LayoutParams pp;
-  if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset; l.panel.setBackground(topRounded(Ui.surface, 30)); scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
+  if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset;
+   int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
+   if (ft != Frost.TIER_OFF) { l.frost = new Glass.FrostView(this, ft, 30, true, true); l.panel.addView(l.frost, new FrameLayout.LayoutParams(-1, -1)); l.panel.post(() -> captureSheet(l)); }
+   else l.panel.setBackground(topRounded(Ui.surface, 30));
+   scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
   else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackground(Glass.backdrop()); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
   l.holder.addView(l.panel, pp);
   l.content = build.get(); l.panel.addView(l.content, sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1));

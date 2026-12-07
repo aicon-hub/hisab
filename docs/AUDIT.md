@@ -54,3 +54,7 @@
 ## 20. Build 1.0.55 (this build only)
 - Ten colour themes from Salman's palettes plus per-colour customisation and reset (parent 11:16 PM): ADDED. Default look unchanged. Tests in Palette1055Test (6). Phone: items 1 to 12.
 - NOT done: no check of every screen by eye on a device; charts and pie colours unchanged; launcher icon does not follow the theme; glow styling not reproduced.
+
+## 21. Build 1.0.58 (this build only)
+- Real frosted glass after Salman's 8 Dec 5:04 AM report that 1.0.57 looked fake: live snapshot frost with GPU lens shader (API 33+), RenderEffect (31-32), software stack blur (26-30), flat glass on low-RAM or glass off: ADDED. Dock, sheets, translucent cards with depth shadow. Tests in FrostTest (9). Phone: items 1 to 8.
+- NOT done: no device check of any tier (JVM cannot run AGSL or RenderEffect); frost trails fast scroll by a frame or two; sheets re-capture frost on rebuild only; refraction is a shader approximation, not optics; the 1.0.56/1.0.57 look findings Salman's phone test raises are still open.
