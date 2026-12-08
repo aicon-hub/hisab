@@ -279,7 +279,10 @@ final class UpiNotif {
 
  static void log(Store db, String pkg, String result, long amount, boolean credit, String who) {
   if (!db.flag("upiLog", false)) return;
-  db.setPref("upiLog:" + String.format(Locale.ROOT, "%015d", System.currentTimeMillis()), String.join("|", label(pkg), result, "" + amount, credit ? "c" : "d", who.replace("|", " ")));
+  long at = System.currentTimeMillis();
+  String k = "upiLog:" + String.format(Locale.ROOT, "%015d", at);
+  while (!db.pref(k, "").isEmpty()) k = "upiLog:" + String.format(Locale.ROOT, "%015d", ++at);
+  db.setPref(k, String.join("|", label(pkg), result, "" + amount, credit ? "c" : "d", who.replace("|", " ")));
   try { db.getWritableDatabase().execSQL("DELETE FROM prefs WHERE k LIKE 'upiLog:%' AND k NOT IN (SELECT k FROM prefs WHERE k LIKE 'upiLog:%' ORDER BY k DESC LIMIT 100)"); } catch (Exception ignored) {}
  }
  static List<String[]> logLines(Store db) {
