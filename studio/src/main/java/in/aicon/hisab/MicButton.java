@@ -19,7 +19,8 @@ final class MicButton extends FrameLayout {
   ring2 = new View(a); ring2.setBackground(Ui.outline(0, Ui.accent, 30, 1.5f)); ring2.setAlpha(0f); addView(ring2, new LayoutParams(s, s, Gravity.CENTER));
   core = new View(a); core.setTag("micCore");
   GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{lift(Ui.accent, 0.28f), Ui.accent, shade(Ui.accent, 0.82f)});
-  g.setShape(GradientDrawable.OVAL); g.setStroke(Ui.dp(1), (0x59 << 24) | 0xFFFFFF); core.setBackground(g); core.setElevation(Ui.dp(4));
+  g.setShape(GradientDrawable.OVAL); g.setStroke(Ui.dp(1), (0x59 << 24) | 0xFFFFFF);
+  core.setBackground(Glass.ui ? Glass.tinted(22, Ui.accent, true) : g); core.setElevation(Ui.dp(4));
   addView(core, new LayoutParams(s, s, Gravity.CENTER));
   glyph = Ui.icon(a, "mic2", 28, Ui.onAccent); glyph.setElevation(Ui.dp(5)); addView(glyph, new LayoutParams(Ui.dp(28), Ui.dp(28), Gravity.CENTER));
   bars = new LinearLayout(a); bars.setOrientation(LinearLayout.HORIZONTAL); bars.setGravity(Gravity.CENTER); bars.setElevation(Ui.dp(5)); bars.setAlpha(0f);

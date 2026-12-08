@@ -221,28 +221,45 @@ final class Glass {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final android.graphics.RectF r = new android.graphics.RectF();
   private final float radius; private final int tint; private final boolean strong;
+  private final android.graphics.Path path = new android.graphics.Path();
   Panel(float radiusDp, int tint, boolean strong) { radius = Ui.dp(radiusDp); this.tint = tint; this.strong = strong; }
   @Override public void draw(Canvas c) {
    android.graphics.Rect b = getBounds(); if (b.width() <= 0 || b.height() <= 0) return;
    float s = Math.max(1f, Ui.dp(1f)); r.set(b.left + s / 2, b.top + s / 2, b.right - s / 2, b.bottom - s / 2);
    float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+   float h = r.height();
    int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
-   int topA = tint != 0 ? (strong ? 0xE0 : 0xB8) : (Ui.dark ? 0x8C : 0xD9), botA = tint != 0 ? (strong ? 0xB8 : 0x8C) : (Ui.dark ? 0x55 : 0xA6);
+   int topA = tint != 0 ? (strong ? 0xF2 : 0xC9) : (Ui.dark ? 0x73 : 0xE0);
+   int botA = tint != 0 ? (strong ? 0xA6 : 0x8A) : (Ui.dark ? 0x40 : 0x9E);
+   // body: light top to darker bottom, so the glass reads as a thick lozenge
    p.setStyle(Paint.Style.FILL);
-   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.withAlpha(base, topA), Ui.withAlpha(base, botA), Shader.TileMode.CLAMP));
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom,
+    new int[]{Ui.withAlpha(MicButton.lift(base, tint != 0 ? 0.30f : 0.08f), topA), Ui.withAlpha(base, (topA + botA) / 2), Ui.withAlpha(MicButton.shade(base, tint != 0 ? 0.78f : 0.92f), botA)},
+    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
    c.drawRoundRect(r, rad, rad, p);
-   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x2EFFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-   c.drawRoundRect(r, rad, rad, p);
-   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x8CFFFFFF : 0xFFFFFFFF, Ui.dark ? 0x1AFFFFFF : Ui.withAlpha(Ui.line, 0xB0), Shader.TileMode.CLAMP));
+   // sheen band on top, inner shade at the bottom, both clipped to the shape
+   path.reset(); path.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
+   c.save(); c.clipPath(path);
+   p.setShader(new LinearGradient(0, r.top, 0, r.top + h * 0.42f, Ui.dark ? 0x4DFFFFFF : 0x80FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+   c.drawRect(r.left, r.top, r.right, r.top + h * 0.42f, p);
+   p.setShader(new LinearGradient(0, r.bottom - h * 0.26f, 0, r.bottom, 0x00000000, Ui.dark ? 0x33000000 : 0x14000000, Shader.TileMode.CLAMP));
+   c.drawRect(r.left, r.bottom - h * 0.26f, r.right, r.bottom, p);
+   c.restore();
+   // specular rim: hot at the top, fading down the sides; tinted glass glows with its own colour
    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s);
+   int rimTop = tint != 0 ? 0xE6FFFFFF : (Ui.dark ? 0xB3FFFFFF : 0xFFFFFFFF);
+   int rimMid = tint != 0 ? Ui.withAlpha(MicButton.lift(tint, 0.45f), 0x73) : (Ui.dark ? 0x33FFFFFF : 0x59FFFFFF);
+   int rimBot = tint != 0 ? Ui.withAlpha(MicButton.shade(tint, 0.70f), 0x59) : (Ui.dark ? 0x17FFFFFF : Ui.withAlpha(Ui.line, 0x8C));
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, new int[]{rimTop, rimMid, rimBot}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
    c.drawRoundRect(r, rad, rad, p);
+   // bright hairline along the top edge
    float inset = Math.max(rad * 0.7f, Ui.dp(10));
    if (r.width() > inset * 2.4f) {
-    p.setShader(new LinearGradient(r.left + inset, 0, r.right - inset, 0, new int[]{0x00FFFFFF, Ui.dark ? 0x66FFFFFF : 0xB3FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+    p.setShader(new LinearGradient(r.left + inset, 0, r.right - inset, 0, new int[]{0x00FFFFFF, Ui.dark ? 0x80FFFFFF : 0xCCFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
     p.setStrokeWidth(Math.max(1f, Ui.dp(1.2f)));
     c.drawLine(r.left + inset, r.top + s * 1.6f, r.right - inset, r.top + s * 1.6f, p);
    }
-   p.setShader(null);
+   p.setShader(null); p.setStyle(Paint.Style.FILL);
   }
   /** Rounded outline so elevation casts a soft depth shadow around the glass. */
   @Override public void getOutline(android.graphics.Outline o) {
@@ -270,8 +287,23 @@ final class Glass {
      android.view.View ch = getChildAt(i);
      if (ch instanceof FrostView) ch.layout(0, 0, r - l, b - t);
     }
+    android.view.View cap = findViewWithTag("dockCap");
+    if (cap != null) {
+     android.graphics.Rect tgt = capTarget(this);
+     if (tgt != null) cap.layout(tgt.left, tgt.top, tgt.right, tgt.bottom);
+    }
    }
   };
+ }
+
+ /** Bounds of the view tagged "dockOn", in this frame's coordinates. Null when there is no active tab. */
+ static android.graphics.Rect capTarget(android.widget.FrameLayout frame) {
+  android.view.View on = frame.findViewWithTag("dockOn");
+  if (on == null) return null;
+  int x = 0, y = 0; android.view.View v = on;
+  while (v != null && v != frame) { x += v.getLeft(); y += v.getTop(); v = (android.view.View) v.getParent(); }
+  if (v != frame) return null;
+  return new android.graphics.Rect(x, y, x + on.getWidth(), y + on.getHeight());
  }
 
 
@@ -337,10 +369,14 @@ final class Glass {
    int top = strong ? Ui.withAlpha(Ui.surface, Ui.dark ? 0xB3 : 0xD9) : glassFillTop();
    int bot = strong ? Ui.withAlpha(Ui.surface, Ui.dark ? 0x8C : 0xB3) : glassFillBottom();
    p.setShader(new LinearGradient(0, 0, 0, h, top, bot, Shader.TileMode.CLAMP));
-   c.drawRect(0, 0, w, h, p); p.setShader(null);
+   c.drawRect(0, 0, w, h, p);
+   p.setShader(new LinearGradient(0, 0, 0, h * 0.40f, Ui.dark ? 0x33FFFFFF : 0x4DFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+   c.drawRect(0, 0, w, h * 0.40f, p);
+   p.setShader(new LinearGradient(0, h * 0.78f, 0, h, 0x00000000, Ui.dark ? 0x2E000000 : 0x10000000, Shader.TileMode.CLAMP));
+   c.drawRect(0, h * 0.78f, w, h, p); p.setShader(null);
    c.restore();
    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, Ui.dp(1f)));
-   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0x8CFFFFFF : 0xFFFFFFFF, Ui.dark ? 0x1AFFFFFF : Ui.withAlpha(Ui.line, 0xB0), Shader.TileMode.CLAMP));
+   p.setShader(new LinearGradient(0, r.top, 0, r.bottom, Ui.dark ? 0xA6FFFFFF : 0xFFFFFFFF, Ui.dark ? 0x1AFFFFFF : Ui.withAlpha(Ui.line, 0xB0), Shader.TileMode.CLAMP));
    c.drawPath(path, p); p.setShader(null); p.setStyle(Paint.Style.FILL);
    specular(c, w / 2f, Math.max(1f, Ui.dp(1f)) * 1.6f, Math.max(0, w - Ui.dp(34)));
   }
@@ -360,7 +396,7 @@ final class Glass {
       android.graphics.BitmapShader bs = new android.graphics.BitmapShader(s, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
       android.graphics.Matrix m = new android.graphics.Matrix();
       m.setScale(s.getWidth() / (float) w, s.getHeight() / (float) h); bs.setLocalMatrix(m);
-      if (rs == null) { rs = new RuntimeShader(Frost.LENS); rs.setFloatUniform("radius", 26f); }
+      if (rs == null) { rs = new RuntimeShader(Frost.LENS); rs.setFloatUniform("radius", 30f); }
       rs.setFloatUniform("size", w, h);
       rs.setInputShader("content", bs);
       lp.setShader(rs); c.drawRect(0, 0, w, h, lp); lp.setShader(null);

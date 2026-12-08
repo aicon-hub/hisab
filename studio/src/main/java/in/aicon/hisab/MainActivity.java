@@ -17,7 +17,7 @@ import java.util.function.*;
 public class MainActivity extends Activity {
  Store db;
  FrameLayout root, tabHost, layerHost;
- FrameLayout dock; Glass.FrostView dockFrost;
+ FrameLayout dock; Glass.FrostView dockFrost; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -257,6 +257,11 @@ public class MainActivity extends Activity {
   } else {
    frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
   }
+  View cap = new View(this);
+  cap.setBackground(Glass.ui ? Glass.tinted(24, Ui.accentOnDark, true) : Ui.shape(Ui.accentOnDark, 24));
+  cap.setTag(capFrom.isEmpty() ? "dockCap" : "dockCapHold");
+  frame.addView(cap, new FrameLayout.LayoutParams(1, 1));
+  dockCap = cap;
   LinearLayout row = Ui.row(this); row.setGravity(Gravity.CENTER);
   row.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
   String[] icons = {"home", "ledger", "plus", "chart", "people"}, names = {"Home", "Ledger", "", "Insights", "People"};
@@ -269,7 +274,7 @@ public class MainActivity extends Activity {
    }
    LinearLayout item = Ui.row(this); item.setGravity(Gravity.CENTER); boolean on = tab == i;
    item.setPadding(Ui.dp(on ? 14 : 12), Ui.dp(12), Ui.dp(on ? 16 : 12), Ui.dp(12));
-   if (on) item.setBackground(Ui.shape(Ui.accentOnDark, 24));
+   if (on) item.setTag("dockOn");
    item.addView(Ui.icon(this, icons[i], 22, on ? Ui.onAccentOnDark : idle));
    if (on) { TextView t = Ui.text(this, names[i], 13, Ui.onAccentOnDark, true); t.setPadding(Ui.dp(7), 0, 0, 0); item.addView(t); }
    item.setContentDescription(L.t(names[i]));
@@ -283,10 +288,44 @@ public class MainActivity extends Activity {
   dock = frame; dockFrost = frost;
   if (layerHost != null) layerHost.bringToFront();
   if (frost != null) frame.post(this::frostDock);
+  frame.post(() -> slideDockCap(frame));
+ }
+
+ /** Slides the dock's selection capsule from its previous on-screen spot to the new active tab. Without a previous spot the layout pass places it directly. */
+ void slideDockCap(final FrameLayout frame) {
+  final View cap = dockCap; if (cap == null) return;
+  if (capFrom.isEmpty()) {
+   if ("dockCapHold".equals(cap.getTag())) { cap.setTag("dockCap"); frame.requestLayout(); }
+   return;
+  }
+  int[] fl = new int[2]; frame.getLocationOnScreen(fl);
+  final android.graphics.Rect from = new android.graphics.Rect(capFrom); from.offset(-fl[0], -fl[1]); capFrom.setEmpty();
+  final android.graphics.Rect to = Glass.capTarget(frame);
+  if (to == null) { cap.setTag("dockCap"); frame.requestLayout(); return; }
+  cap.layout(from.left, from.top, from.right, from.bottom);
+  android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+  a.setDuration(280); a.setInterpolator(new OvershootInterpolator(1.3f));
+  a.addUpdateListener(x -> {
+   float f = (Float) x.getAnimatedValue();
+   cap.layout(from.left + (int) ((to.left - from.left) * f), from.top + (int) ((to.top - from.top) * f),
+    from.right + (int) ((to.right - from.right) * f), from.bottom + (int) ((to.bottom - from.bottom) * f));
+  });
+  a.addListener(new android.animation.AnimatorListenerAdapter() {
+   @Override public void onAnimationEnd(android.animation.Animator anim) { cap.setTag("dockCap"); frame.requestLayout(); }
+  });
+  a.start();
  }
 
  void showTab(int i, boolean animate) {
-  boolean change = tab != i; tab = i;
+  boolean change = tab != i;
+  if (change && animate && dock != null && dockCap != null && Ui.motion(root)) {
+   FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) dockCap.getLayoutParams();
+   if (cp.width > 0) {
+    int[] dl = new int[2]; dock.getLocationOnScreen(dl);
+    capFrom.set(cp.leftMargin + dl[0], cp.topMargin + dl[1], cp.leftMargin + dl[0] + cp.width, cp.topMargin + dl[1] + cp.height);
+   }
+  }
+  tab = i;
   tabHost.removeAllViews();
   View v;
   switch (i) { case 1: v = LedgerPage.build(this); break; case 3: v = InsightsPage.build(this); break; case 4: v = PeoplePage.build(this); break; default: v = HomePage.build(this); }

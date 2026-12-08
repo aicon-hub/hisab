@@ -151,7 +151,7 @@ final class Ui {
 
  /** Circular icon badge. */
  static FrameLayout badge(Context c, String icon, float sizeDp, int fill, int fg) {
-  FrameLayout f = new FrameLayout(c); f.setBackground(shape(fill, sizeDp / 2));
+  FrameLayout f = new FrameLayout(c); f.setBackground(Glass.ui ? Glass.tinted(sizeDp / 2, fill, true) : shape(fill, sizeDp / 2));
   ImageView i = icon(c, icon, sizeDp * 0.5f, fg); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f), Gravity.CENTER); f.addView(i, p);
   f.setLayoutParams(lp(dp(sizeDp), dp(sizeDp))); return f;
  }

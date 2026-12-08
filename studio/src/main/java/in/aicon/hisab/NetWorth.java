@@ -16,7 +16,7 @@ final class NetWorth {
    for (Store.Person p : db.people()) { long n = db.net(p.id); if (n > 0) owedToYou += n; else youOwe -= n; }
    long total = inAccounts + owedToYou - youOwe;
 
-   LinearLayout hero = Ui.col(a); hero.setBackground(Ui.shape(Ui.accent, 30)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
+   LinearLayout hero = Ui.col(a); hero.setBackground(Glass.ui ? Glass.tinted(30, Ui.accent, true) : Ui.shape(Ui.accent, 30)); if (Glass.ui) hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
    hero.addView(Ui.text(a, "Net worth", 13, Ui.onAccentSub, true));
    TextView big = Ui.big(a, Fmt.money(total), 40, Ui.onAccent); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(big);
    hero.addView(Ui.text(a, "Accounts " + Fmt.money(inAccounts) + " + owed to you " + Fmt.money(owedToYou) + (youOwe > 0 ? " - you owe " + Fmt.money(youOwe) : ""), 13, Ui.onAccentSub, false));
