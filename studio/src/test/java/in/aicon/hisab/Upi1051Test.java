@@ -166,6 +166,17 @@ public class Upi1051Test {
   assertEquals(before, UpiNotif.logLines(db).size());
  }
 
+ @Test public void twoAlertsInTheSameMillisecondBothReachTheLog() throws Exception {
+  Store db = on(); db.setPref("upiLog", "1");
+  long now = System.currentTimeMillis();
+  for (long t = now - 5; t < now + 50; t++) db.setPref("upiLog:" + String.format(java.util.Locale.ROOT, "%015d", t), "seed");
+  go(db, PHONEPE, "", "Paid \u20B9250 to Rahul Kumar", now + 5000);
+  List<String[]> l = UpiNotif.logLines(db);
+  assertEquals(1, l.size());
+  assertTrue(Long.parseLong(l.get(0)[0]) >= now + 50);
+  assertEquals("seed", db.pref("upiLog:" + String.format(java.util.Locale.ROOT, "%015d", now + 49), ""));
+ }
+
  @Test public void theListenerGateOpensOnlyForAllowedAppsAfterTheSwitchIsOn() throws Exception {
   MainActivity a = ShotTest.start(false); Store db = a.db; db.setPref("upiNotif", "0"); UpiNotif.syncGate(a, db);
   assertFalse(UpiNotif.gateOpen(a, PHONEPE));
