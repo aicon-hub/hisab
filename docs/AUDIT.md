@@ -64,3 +64,10 @@
 - versionCode 82, versionName 1.0.59-pro. Branch studio-redesign. main untouched.
 - Full suite: 461 tests, 0 failures, 0 errors (60 classes, run chunked due to sandbox restarts; every class result XML verified).
 - New tests: FrostLayoutTest (4) pins dock bounds, page visibility, sheet bounds and the wrap-pass measure contract; fails on the 1.0.58 code.
+
+## 1.0.60-pro (versionCode 83)
+
+- Glass.Panel v2, accent glass routing (14 files), dock sliding capsule, lens 25 taps r30.
+- New tests: GlassPanelTest (4 pixel tests). Suite: 465 tests, 0 failures, 61 classes, chunked run, XMLs banked in /tmp/res60.
+- Renders inspected before commit: home light + dark, entry, settings, ledger, bar close-ups (shots-1060-*.png).
+- Token: hisab-publish-1060, repo-only (aicon-hub/hisab), Contents read/write, created for the publish and deleted right after. Keystore and password never committed.
