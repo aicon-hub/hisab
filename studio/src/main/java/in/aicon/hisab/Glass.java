@@ -259,6 +259,22 @@ final class Glass {
 
  // ----- real frosted glass (1.0.58) -----
 
+ /** A FrameLayout that stretches its FrostView children to its full size at layout time.
+  *  Frost surfaces report 0 in the measure pass so a wrap-content host (dock, sheet) sizes
+  *  itself by its real content; the frost then fills the final bounds here. */
+ static android.widget.FrameLayout frostHost(android.content.Context c) {
+  return new android.widget.FrameLayout(c) {
+   @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+    super.onLayout(changed, l, t, r, b);
+    for (int i = 0; i < getChildCount(); i++) {
+     android.view.View ch = getChildAt(i);
+     if (ch instanceof FrostView) ch.layout(0, 0, r - l, b - t);
+    }
+   }
+  };
+ }
+
+
  /** A surface that shows a blurred, lens-bent snapshot of whatever is behind it.
   *  The snapshot comes from Frost.snapshot and is refreshed by the caller.
   *  Android 13+ blurs and bends in a GPU shader, 12 blurs with RenderEffect,
@@ -279,13 +295,22 @@ final class Glass {
     lens = new LensView(c, this); iv = null;
     addView(lens, new android.widget.FrameLayout.LayoutParams(-1, -1));
    } else {
-    lens = null; iv = new android.widget.ImageView(c);
+    lens = null; iv = new android.widget.ImageView(c) {
+     @Override protected void onMeasure(int w, int h) { setMeasuredDimension(0, 0); }
+    };
     iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
     addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
     if (tier == Frost.TIER_EFFECT && Build.VERSION.SDK_INT >= 31) {
      try { iv.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(20, 20, Shader.TileMode.CLAMP)); } catch (Throwable t) { }
     }
    }
+  }
+
+  /** The lens/image child reports 0 in the wrap pass so a wrap-content parent (dock, sheet) keeps its own size; layout then stretches the child to fill us. */
+  @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+   super.onLayout(changed, l, t, r, b);
+   android.view.View c0 = getChildAt(0);
+   if (c0 != null) c0.layout(0, 0, r - l, b - t);
   }
 
   /** New snapshot of what is behind. The software tier blurs it here; the shader tier re-binds it on the next draw. */
@@ -325,6 +350,8 @@ final class Glass {
    private final FrostView host; private final Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG);
    private RuntimeShader rs; private boolean failed;
    LensView(android.content.Context c, FrostView h) { super(c); host = h; }
+   /** A bare View measured AT_MOST reports the whole spec size, which would balloon a wrap-content parent (the dock, sheet panels) to full screen. Report zero here; FrameLayout's second pass stretches this match-parent child to the final size. */
+   @Override protected void onMeasure(int w, int h) { setMeasuredDimension(0, 0); }
    @Override protected void onDraw(Canvas c) {
     Bitmap s = host.snap; int w = getWidth(), h = getHeight();
     if (s == null || w <= 0 || h <= 0) return;

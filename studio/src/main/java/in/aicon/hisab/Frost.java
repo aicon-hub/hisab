@@ -41,7 +41,7 @@ final class Frost {
     cv.save();
     cv.clipRect(behind);
     cv.translate(-behind.left, -behind.top);
-    content.draw(cv);
+    try { content.draw(cv); } catch (Throwable t) { /* hardware-only content (shaders, effects) cannot draw into a software canvas; keep the backdrop */ }
     cv.restore();
     return b;
   }
