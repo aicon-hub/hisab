@@ -193,7 +193,7 @@ final class Glass {
  /** Whether cards, pills, buttons and page backdrops use the smoked glass look. Set from Settings, on by default. */
  static boolean ui = true;
 
- /** Page backdrop: the theme background with two soft accent glows, so translucent glass has something to catch. */
+ /** Page backdrop: theme background plus staggered medium colour blobs, so translucent glass has colour to catch and bend at card scale. */
  static android.graphics.drawable.Drawable backdrop() {
   if (!ui) return new android.graphics.drawable.ColorDrawable(Ui.bg);
   return new Backdrop();
@@ -204,16 +204,46 @@ final class Glass {
   @Override public void draw(Canvas c) {
    android.graphics.Rect b = getBounds(); c.drawColor(Ui.bg);
    float w = b.width(), h = b.height(); if (w <= 0 || h <= 0) return;
-   int a1 = Ui.dark ? 0x66 : 0x59, a2 = Ui.dark ? 0x47 : 0x40;
-   p.setShader(new android.graphics.RadialGradient(w * 0.15f, h * 0.08f, Math.max(w, h) * 0.7f, Ui.withAlpha(Ui.accent, a1), 0x00000000, Shader.TileMode.CLAMP));
-   c.drawRect(b, p);
-   p.setShader(new android.graphics.RadialGradient(w * 0.95f, h * 0.92f, Math.max(w, h) * 0.65f, Ui.withAlpha(Ui.accent, a2), 0x00000000, Shader.TileMode.CLAMP));
-   c.drawRect(b, p);
+   // staggered medium blobs, so colour varies at card scale and the glass has something to bend
+   int accent = Ui.accent, sky = 0xFF7AC0FF, peach = 0xFFFFB38A;
+   int aA = Ui.dark ? 0x59 : 0x47, aB = Ui.dark ? 0x33 : 0x2E, aC = Ui.dark ? 0x3A : 0x33;
+   float[][] pos = {{0.12f, 0.05f, 0.60f}, {0.95f, 0.28f, 0.48f}, {0.08f, 0.52f, 0.44f}, {0.92f, 0.76f, 0.52f}, {0.45f, 1.0f, 0.42f}};
+   int[] cols = {accent, sky, peach, accent, sky};
+   int[] al = {aA, aB, aC, aB, aC};
+   for (int i = 0; i < pos.length; i++) {
+    p.setShader(new android.graphics.RadialGradient(w * pos[i][0], h * pos[i][1], w * pos[i][2], Ui.withAlpha(cols[i], al[i]), 0x00000000, Shader.TileMode.CLAMP));
+    c.drawRect(b, p);
+   }
    p.setShader(null);
   }
   @Override public void setAlpha(int a) { }
   @Override public void setColorFilter(android.graphics.ColorFilter f) { }
   @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+ }
+
+ // ----- page sampling: every glass surface bends what is actually behind it -----
+
+ /** Shared snapshot of the visible page (content over the backdrop), downscaled pageDown times.
+  *  MainActivity refreshes it on the draw clock; every tracked Panel samples its own region from it.
+  *  pageSnapBlur is the software-blurred copy used on API < 33, where no shader can bend it. */
+ static android.graphics.Bitmap pageSnap, pageSnapBlur;
+ static int pageDown = 4, pageOx, pageOy;
+
+ /** Views whose Panel samples the page snapshot. Weak keys: rebuilt pages drop out on their own. */
+ private static final java.util.WeakHashMap<android.view.View, Panel> tracked = new java.util.WeakHashMap<>();
+
+ static void track(android.view.View v, android.graphics.drawable.Drawable d) { if (ui && d instanceof Panel) tracked.put(v, (Panel) d); }
+ static void untrack(android.view.View v) { tracked.remove(v); }
+
+ /** New snapshot: hand each tracked panel its page offset and repaint it. */
+ static void refreshTracked() {
+  for (java.util.Map.Entry<android.view.View, Panel> e : tracked.entrySet()) {
+   android.view.View v = e.getKey(); Panel p = e.getValue();
+   if (v == null || p == null || !v.isAttachedToWindow()) continue;
+   int[] l = new int[2]; v.getLocationOnScreen(l);
+   p.setPageOffset(l[0] - pageOx, l[1] - pageOy);
+   v.invalidate();
+  }
  }
 
  /** A smoked glass panel: tinted translucent body, lighter top, specular rim that fades down, and a bright hairline along the top edge. tint 0 means neutral smoke. */
@@ -222,15 +252,68 @@ final class Glass {
   private final android.graphics.RectF r = new android.graphics.RectF();
   private final float radius; private final int tint; private final boolean strong;
   private final android.graphics.Path path = new android.graphics.Path();
+  private int pox, poy; private RuntimeShader rs; private boolean rsFailed;
   Panel(float radiusDp, int tint, boolean strong) { radius = Ui.dp(radiusDp); this.tint = tint; this.strong = strong; }
+
+  /** Where this panel sits on the snapshotted page, in page pixels. */
+  void setPageOffset(int x, int y) { pox = x; poy = y; }
+
+  /** Blur + edge refraction + chromatic fringe over the shared page snapshot. p is canvas-absolute, org the drawable's top-left, off the page offset in snapshot pixels. */
+  private static final String PANEL_LENS =
+   "uniform shader content; uniform float2 size; uniform float2 org; uniform float2 off; uniform float down; uniform float blur;" +
+   "half4 main(float2 p) {" +
+   " float2 lp = p - org;" +
+   " float2 c = lp / size - 0.5; float d = length(c);" +
+   " float2 dir = d > 1e-4 ? c / d : float2(0.0, 0.0);" +
+   " float bendPx = 0.10 * smoothstep(0.18, 0.55, d) * min(size.x, size.y);" +
+   " float2 at = off + (lp - dir * bendPx) / down;" +
+   " half4 sum = half4(0.0);" +
+   " for (int i = -1; i <= 1; i++) { for (int j = -1; j <= 1; j++) { sum += content.eval(at + float2(float(i), float(j)) * blur); } }" +
+   " half4 col = sum / 9.0;" +
+   " float2 fr = dir * bendPx * 0.35 / down;" +
+   " col.r = content.eval(at - fr).r; col.b = content.eval(at + fr).b;" +
+   " return col; }";
+
+  /** The page content behind this panel: blurred and lens-bent on API 33+, plain sampled blur below. */
+  private void drawBehind(Canvas c, float rad) {
+   if (pageSnap == null) return;
+   path.reset(); path.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
+   c.save(); c.clipPath(path);
+   if (android.os.Build.VERSION.SDK_INT >= 33 && !rsFailed) {
+    try {
+     if (rs == null) rs = new RuntimeShader(PANEL_LENS);
+     rs.setInputShader("content", new android.graphics.BitmapShader(pageSnap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+     rs.setFloatUniform("size", r.width(), r.height());
+     rs.setFloatUniform("org", r.left, r.top);
+     rs.setFloatUniform("off", pox / (float) pageDown, poy / (float) pageDown);
+     rs.setFloatUniform("down", (float) pageDown);
+     rs.setFloatUniform("blur", Ui.dp(8) / (float) pageDown);
+     p.setShader(rs);
+     c.drawRect(r.left, r.top, r.right, r.bottom, p);
+     p.setShader(null);
+     c.restore();
+     return;
+    } catch (Throwable t) { rsFailed = true; rs = null; p.setShader(null); }
+   }
+   if (pageSnapBlur != null) {
+    android.graphics.Rect src = new android.graphics.Rect(
+     Math.max(0, pox / pageDown), Math.max(0, poy / pageDown),
+     Math.min(pageSnapBlur.getWidth(), (int) ((pox + r.width()) / pageDown)), Math.min(pageSnapBlur.getHeight(), (int) ((poy + r.height()) / pageDown)));
+    if (src.width() > 0 && src.height() > 0) c.drawBitmap(pageSnapBlur, src, r, p);
+   }
+   c.restore();
+  }
   @Override public void draw(Canvas c) {
    android.graphics.Rect b = getBounds(); if (b.width() <= 0 || b.height() <= 0) return;
    float s = Math.max(1f, Ui.dp(1f)); r.set(b.left + s / 2, b.top + s / 2, b.right - s / 2, b.bottom - s / 2);
    float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
    float h = r.height();
    int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
-   int topA = tint != 0 ? (strong ? 0xF2 : 0xC9) : (Ui.dark ? 0x73 : 0xE0);
-   int botA = tint != 0 ? (strong ? 0xA6 : 0x8A) : (Ui.dark ? 0x40 : 0x9E);
+   boolean live = pageSnap != null;
+   int topA = tint != 0 ? (strong ? (live ? 0xC4 : 0xF2) : (live ? 0xA3 : 0xC9)) : (Ui.dark ? (live ? 0x4D : 0x73) : (live ? 0xB8 : 0xE0));
+   int botA = tint != 0 ? (strong ? (live ? 0x8A : 0xA6) : (live ? 0x73 : 0x8A)) : (Ui.dark ? (live ? 0x2E : 0x40) : (live ? 0x80 : 0x9E));
+   // the page behind, blurred and bent, then the smoke on top
+   drawBehind(c, rad);
    // body: light top to darker bottom, so the glass reads as a thick lozenge
    p.setStyle(Paint.Style.FILL);
    p.setShader(new LinearGradient(0, r.top, 0, r.bottom,

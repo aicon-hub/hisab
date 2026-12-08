@@ -142,7 +142,7 @@ final class Ui {
  }
 
  static LinearLayout card(Context c) {
-  LinearLayout l = col(c); l.setBackground(Glass.ui ? Glass.panel(24) : shape(surface, 24)); if (Glass.ui) l.setElevation(dp(5)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
+  LinearLayout l = col(c); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(24) : shape(surface, 24); l.setBackground(d); Glass.track(l, d); } if (Glass.ui) l.setElevation(dp(5)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
  }
 
  static ImageView icon(Context c, String name, float sizeDp, int color) {
@@ -151,7 +151,7 @@ final class Ui {
 
  /** Circular icon badge. */
  static FrameLayout badge(Context c, String icon, float sizeDp, int fill, int fg) {
-  FrameLayout f = new FrameLayout(c); f.setBackground(Glass.ui ? Glass.tinted(sizeDp / 2, fill, true) : shape(fill, sizeDp / 2));
+  FrameLayout f = new FrameLayout(c); android.graphics.drawable.Drawable d = Glass.ui ? Glass.tinted(sizeDp / 2, fill, true) : shape(fill, sizeDp / 2); f.setBackground(d); Glass.track(f, d);
   ImageView i = icon(c, icon, sizeDp * 0.5f, fg); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f), Gravity.CENTER); f.addView(i, p);
   f.setLayoutParams(lp(dp(sizeDp), dp(sizeDp))); return f;
  }
@@ -214,13 +214,13 @@ final class Ui {
  static TextView pill(Context c, String s, boolean selected) {
   TextView t = text(c, s, 13, selected ? onAccent : ink, true);
   t.setPadding(dp(14), dp(9), dp(14), dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(dp(44));
-  t.setBackground(Glass.ui ? (selected ? Glass.tinted(20, accent, true) : Glass.panel(20)) : (selected ? shape(accent, 20) : outline(0, line, 20, 1))); return t;
+  { android.graphics.drawable.Drawable d = Glass.ui ? (selected ? Glass.tinted(20, accent, true) : Glass.panel(20)) : (selected ? shape(accent, 20) : outline(0, line, 20, 1)); t.setBackground(d); Glass.track(t, d); } return t;
  }
 
  static TextView button(Context c, String s, boolean primary) {
   TextView t = text(c, s, 15, primary ? (dark ? onAccent : 0xFFFFFFFF) : ink, true);
   t.setGravity(Gravity.CENTER); t.setPadding(dp(20), dp(15), dp(20), dp(15));
-  t.setBackground(Glass.ui ? (primary ? Glass.tinted(26, dark ? accent : ink, true) : Glass.panel(26)) : (primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f))); return t;
+  { android.graphics.drawable.Drawable d = Glass.ui ? (primary ? Glass.tinted(26, dark ? accent : ink, true) : Glass.panel(26)) : (primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f)); t.setBackground(d); Glass.track(t, d); } return t;
  }
 
  static void enter(ViewGroup g) {

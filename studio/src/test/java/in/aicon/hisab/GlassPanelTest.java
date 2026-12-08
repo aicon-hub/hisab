@@ -51,6 +51,26 @@ public class GlassPanelTest {
   assertTrue("backdrop shows through the smoke", center != 0xFF17181D && center != 0xFF804020);
  }
 
+ @Test public void panelSamplesThePageBehindIt() {
+  Ui.density = 3f; Ui.dark = false; Ui.surface = 0xFFFFFFFF; Ui.line = 0xFFE3DDCF;
+  android.graphics.Bitmap snap = android.graphics.Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888);
+  new Canvas(snap).drawColor(0xFFFF0000);
+  Glass.pageSnap = snap; Glass.pageSnapBlur = snap; Glass.pageDown = 1; Glass.pageOx = 0; Glass.pageOy = 0;
+  Glass.Panel p = (Glass.Panel) Glass.panel(24);
+  p.setPageOffset(0, 0);
+  Bitmap b = render(p, 0xFF00FF00, 60, 50); // panel covers snap x 16..44, all red
+  int center = b.getPixel(30, 25);
+  assertTrue("panel shows the red page behind, got " + Integer.toHexString(center), ((center >> 16) & 0xFF) > 0x90);
+  p.setPageOffset(0, 0);
+  android.graphics.Bitmap snap2 = android.graphics.Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888);
+  new Canvas(snap2).drawColor(0xFF0000FF);
+  Glass.pageSnap = snap2; Glass.pageSnapBlur = snap2;
+  Bitmap b2 = render(p, 0xFF00FF00, 60, 50);
+  int c2 = b2.getPixel(30, 25);
+  assertTrue("panel follows the page colour, got " + Integer.toHexString(c2), (c2 & 0xFF) > 0x90);
+  Glass.pageSnap = null; Glass.pageSnapBlur = null;
+ }
+
  @Test public void topEdgeCarriesAHotHairline() {
   Ui.density = 3f; Ui.dark = true; Ui.surface = 0xFF17181D; Ui.line = 0xFF282B33;
   Bitmap b = render(Glass.panel(24), 0xFF000000, 300, 140);
