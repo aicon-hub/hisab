@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.59 (test build)
+Fix: on Android 13 and up the 1.0.58 dock and frosted sheets grew to cover the whole screen. The frost underlay asked for all available space inside a wrap-size container, so the dock's glass face filled the screen and hid the page. The frost now reports no size while its container measures, and fills the container only at layout time. Layout tests pin the dock and sheet bounds so this cannot come back.
+- If frost capture ever fails on a phone, the dock and sheets now fall back to the plain flat look instead of breaking the screen.
+
 ## 1.0.58 (test build)
 Real liquid glass: what is behind the glass is now actually blurred and bent, not just tinted.
 - The dock frosts what scrolls behind it, live. On Android 13+ a GPU shader blurs and bends the content like a lens, with a bright edge light. Android 12 blurs with the system effect. Android 8 to 11 blur in software. Low-memory phones keep flat translucent glass.

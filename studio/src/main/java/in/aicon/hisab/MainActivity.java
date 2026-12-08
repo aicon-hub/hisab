@@ -199,7 +199,17 @@ public class MainActivity extends Activity {
   if (dockFrost == null) return;
   long now = android.os.SystemClock.uptimeMillis();
   if (now - lastFrost < 50) return;
-  lastFrost = now; frostDock();
+  lastFrost = now;
+  try { frostDock(); } catch (Throwable t) { dropDockFrost(); }
+ }
+
+ /** Frost failed on this phone: swap the glass dock for the plain pill and stop the draw-clock ticks. */
+ void dropDockFrost() {
+  if (dock == null) return;
+  if (dockFrost != null) dock.removeView(dockFrost);
+  dockFrost = null;
+  dock.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+  dock.setClipToOutline(false);
  }
 
  /** Snapshot the part of the current page that sits under the dock and hand it to the frost view. */
@@ -215,6 +225,10 @@ public class MainActivity extends Activity {
  /** Snapshot what a frost sheet floats over: the topmost page or layer below it. */
  void captureSheet(Layer l) {
   if (l.frost == null || l.panel.getWidth() <= 0 || l.panel.getHeight() <= 0) return;
+  try { captureSheetUnsafe(l); } catch (Throwable t) { dropSheetFrost(l); }
+ }
+
+ void captureSheetUnsafe(Layer l) {
   View src = tabHost;
   for (Layer o : layers) if (o != l && o.panel != null) src = o.panel;
   if (src == null || src.getWidth() <= 0) return;
@@ -224,8 +238,15 @@ public class MainActivity extends Activity {
   l.frost.setSnapshot(Frost.snapshot(src, behind, 8));
  }
 
+ /** Frost failed for this sheet: restore the flat rounded panel and drop the frost view. */
+ void dropSheetFrost(Layer l) {
+  if (l.frost != null) l.panel.removeView(l.frost);
+  l.frost = null;
+  l.panel.setBackground(topRounded(Ui.surface, 30));
+ }
+
  void buildDock() {
-  FrameLayout frame = new FrameLayout(this);
+  FrameLayout frame = Glass.frostHost(this);
   int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
   Glass.FrostView frost = null;
   if (ft != Frost.TIER_OFF) {
@@ -314,7 +335,7 @@ public class MainActivity extends Activity {
   Layer l = new Layer(); l.build = build; l.sheet = sheet;
   l.holder = new FrameLayout(this); l.holder.setClickable(true);
   View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-  l.panel = new FrameLayout(this);
+  l.panel = Glass.frostHost(this);
   FrameLayout.LayoutParams pp;
   if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset;
    int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
