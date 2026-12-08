@@ -20,8 +20,17 @@ What changed:
 - AiPill and the Type-it bar and small home cards draw the glass body too.
 - Dark neutral panels are more translucent so the accent glow behind reads through.
 
+- Page sampling (the 4:29 PM bar): every Panel samples Glass.pageSnap, a quarter-scale
+  snapshot of the visible page refreshed on the preDraw clock. API 33+ draws it through
+  an AGSL lens: blur, radial edge bend, faint chromatic fringe. API 26-32 draws the
+  stack-blurred copy without bend. Tracked surfaces: cards, pills, buttons, badges,
+  the Type-it bar, the dock capsule.
+- Backdrop: staggered lime, sky and peach blobs so colour varies at card scale in both
+  themes. Technique follows Kyant0/backdrop (Apache-2.0) as used in BitChord; Hisab is
+  all View/Canvas, so no code was copied and there is no licence exposure.
+
 Not in this build: gooey smin morphing (reel's liquid merge/split), dock size morph
 (mini player merging into nav). Next build.
 
-Tests: GlassPanelTest (4, pixel checks on a software canvas: thickness gradient,
+Tests: GlassPanelTest (5, pixel checks on a software canvas: thickness gradient,
 accent rim hue, dark translucency, hot top hairline). Full suite: see AUDIT.md.

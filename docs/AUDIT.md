@@ -65,9 +65,12 @@
 - Full suite: 461 tests, 0 failures, 0 errors (60 classes, run chunked due to sandbox restarts; every class result XML verified).
 - New tests: FrostLayoutTest (4) pins dock bounds, page visibility, sheet bounds and the wrap-pass measure contract; fails on the 1.0.58 code.
 
-## 1.0.60-pro (versionCode 83)
-
-- Glass.Panel v2, accent glass routing (14 files), dock sliding capsule, lens 25 taps r30.
-- New tests: GlassPanelTest (4 pixel tests). Suite: 465 tests, 0 failures, 61 classes, chunked run, XMLs banked in /tmp/res60.
-- Renders inspected before commit: home light + dark, entry, settings, ledger, bar close-ups (shots-1060-*.png).
-- Token: hisab-publish-1060, repo-only (aicon-hub/hisab), Contents read/write, created for the publish and deleted right after. Keystore and password never committed.
+## 1.0.60-pro (versionCode 83, commit 284c6b1)
+- Liquid glass per Salman's 8 Dec 4:29 PM bar: every glass surface (cards, pills, buttons, badges, Type-it bar, dock capsule, sheets) samples a live quarter-scale snapshot of the page behind it. API 33+: AGSL lens (blur, radial edge bend, faint chromatic fringe). API 26-32: software stack blur, no bend (no shader tier there). Wired via Glass.track; MainActivity.pageTick refreshes the snapshot on the preDraw clock, 50 ms throttle.
+- Backdrop: staggered lime, sky and peach blobs in both themes, so the light theme has real colour behind the glass (his 4:29 PM rejection of the flat-cream light render).
+- Earlier in this build: Glass.Panel v2 shading (thickness, sheen, specular rim), accent glass routing, dock sliding capsule, lens 25 taps r30.
+- Fix the suite caught: the UPI log dropped a line when two alerts landed in the same millisecond (pref key was currentTimeMillis). Collision bump plus a deterministic test.
+- New tests: GlassPanelTest.panelSamplesThePageBehindIt, Upi1051Test.twoAlertsInTheSameMillisecondBothReachTheLog. Suite: 467 tests, 0 failures, 0 errors, 61 classes, chunked run, XMLs banked in /tmp/res60b.
+- Renders inspected in both themes (shots-1060b-*.png). JVM limit: shots sample the backdrop only, because View content with shaders cannot draw into the snapshot canvas off-device. Text bending behind glass is device-only; phone test items 11 to 13.
+- NOT done: reel spring physics, gooey smin morph, dock size morph (1.0.61). No bend on API 26-32.
+- Token hisab-publish-1060, repo-only (aicon-hub/hisab), Contents read/write, 7 days, created for the publish and deleted right after; only aicon-site-publisher and aicon-admin remain. Keystore and password never committed.
