@@ -204,7 +204,7 @@ final class Glass {
   @Override public void draw(Canvas c) {
    android.graphics.Rect b = getBounds(); c.drawColor(Ui.bg);
    float w = b.width(), h = b.height(); if (w <= 0 || h <= 0) return;
-   int a1 = Ui.dark ? 0x4A : 0x38, a2 = Ui.dark ? 0x30 : 0x26;
+   int a1 = Ui.dark ? 0x66 : 0x59, a2 = Ui.dark ? 0x47 : 0x40;
    p.setShader(new android.graphics.RadialGradient(w * 0.15f, h * 0.08f, Math.max(w, h) * 0.7f, Ui.withAlpha(Ui.accent, a1), 0x00000000, Shader.TileMode.CLAMP));
    c.drawRect(b, p);
    p.setShader(new android.graphics.RadialGradient(w * 0.95f, h * 0.92f, Math.max(w, h) * 0.65f, Ui.withAlpha(Ui.accent, a2), 0x00000000, Shader.TileMode.CLAMP));

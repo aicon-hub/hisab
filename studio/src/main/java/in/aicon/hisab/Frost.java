@@ -103,6 +103,10 @@ final class Frost {
     + "      sum += content.eval((at + float2(float(i), float(j)) * r) * size);\n"
     + "    }\n"
     + "  }\n"
-    + "  return sum / 25.0;\n"
+    + "  half4 col = sum / 25.0;\n"
+    + "  float2 fr = dir * bend * 0.3;\n"
+    + "  col.r = content.eval((at - fr) * size).r;\n"
+    + "  col.b = content.eval((at + fr) * size).b;\n"
+    + "  return col;\n"
     + "}\n";
 }
