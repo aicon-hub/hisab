@@ -14,7 +14,7 @@ final class PeoplePage {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
   c.addView(Kit.title(a, "Lent and borrowed", "People", true));
   List<Store.Person> ps = db.people(); long owed = 0, owe = 0; Map<Long, Long> nets = new HashMap<>(); for (Store.Person p : ps) { long n = db.net(p.id); nets.put(p.id, n); if (n > 0) owed += n; else owe -= n; }
-  LinearLayout hero = Ui.row(a); hero.setBackground(Ui.shape(Ui.accent, 28)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
+  LinearLayout hero = Ui.row(a); hero.setBackground(Glass.ui ? Glass.tinted(28, Ui.accent, true) : Ui.shape(Ui.accent, 28)); if (Glass.ui) hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
   LinearLayout l = Ui.col(a); l.addView(Ui.text(a, "They owe you", 13, Ui.onAccentSub, true)); TextView x = Ui.big(a, Fmt.money(owed), 28, Ui.onAccent); x.setPadding(0, Ui.dp(8), 0, 0); l.addView(x); hero.addView(l, Ui.weight(1));
   LinearLayout r = Ui.col(a); r.addView(Ui.text(a, "You owe", 13, Ui.onAccentSub, true)); TextView y = Ui.big(a, Fmt.money(owe), 28, Ui.onAccent); y.setPadding(0, Ui.dp(8), 0, 0); r.addView(y); hero.addView(r, Ui.weight(1)); c.addView(hero);
   LinearLayout btns = Ui.row(a); TextView add = Ui.button(a, "Add person", true), split = Ui.button(a, "Split a bill", false);

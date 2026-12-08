@@ -47,7 +47,7 @@ final class IncomeSources {
   Store db = a.db;
   Kit.page(a, "Income sources", "calendar", () -> Sheets.pick(a, "Period", Arrays.asList(PERIODS), null, period, i -> { a.swap(() -> open(a, i)); }), c -> {
    Result r = collect(db, period, LocalDate.now());
-   LinearLayout hero = Ui.col(a); hero.setBackground(Ui.shape(Ui.accent, 30)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
+   LinearLayout hero = Ui.col(a); hero.setBackground(Glass.ui ? Glass.tinted(30, Ui.accent, true) : Ui.shape(Ui.accent, 30)); if (Glass.ui) hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
    hero.addView(Ui.text(a, "Income, " + PERIODS[period].toLowerCase(Locale.ROOT), 13, Ui.onAccentSub, true));
    TextView big = Ui.big(a, Fmt.money(r.total), 36, Ui.onAccent); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(big);
    hero.addView(Ui.text(a, r.sources.isEmpty() ? "No income recorded in this period." : r.sources.size() + (r.sources.size() == 1 ? " source" : " sources"), 13, Ui.onAccentSub, false));

@@ -8,6 +8,7 @@ import android.view.View;
 final class AiPill extends View {
  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final String label, sub;
+ private android.graphics.drawable.Drawable glass;
  AiPill(Context c, String label, String sub) {
   super(c); this.label = label; this.sub = sub; setContentDescription(L.t(label + ". " + sub)); setClickable(true);
   tp.setTypeface(Ui.bodyBold); tp.setTextSize(Ui.dp(15));
@@ -16,7 +17,10 @@ final class AiPill extends View {
  @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (!android.os.Build.FINGERPRINT.contains("robolectric")) postInvalidateOnAnimation(); }
  @Override protected void onDraw(Canvas c) {
   int W = getWidth(), H = getHeight(); RectF r = new RectF(0, 0, W, H); long t = android.os.SystemClock.uptimeMillis();
-  p.setStyle(Paint.Style.FILL); p.setColor(Ui.surface); c.drawRoundRect(r, H / 2f, H / 2f, p);
+  if (Glass.ui) {
+   if (glass == null) glass = Glass.panel(26);
+   glass.setBounds(0, 0, W, H); glass.draw(c);
+  } else { p.setStyle(Paint.Style.FILL); p.setColor(Ui.surface); c.drawRoundRect(r, H / 2f, H / 2f, p); }
   p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Ui.dp(1.2f)); p.setColor(Ui.accent); p.setAlpha(120); c.drawRoundRect(r, H / 2f, H / 2f, p); p.setAlpha(255);
   // shimmer: a soft diagonal band sweeps across every 4 seconds
   float ph = (t % 4000) / 4000f; float x = -W * 0.3f + ph * W * 1.6f;

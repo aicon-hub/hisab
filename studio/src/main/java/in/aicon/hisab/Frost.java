@@ -98,11 +98,11 @@ final class Frost {
     + "  float2 at = uv - dir * bend;\n"
     + "  float2 r = radius / size;\n"
     + "  half4 sum = half4(0.0);\n"
-    + "  for (int i = -1; i <= 1; i++) {\n"
-    + "    for (int j = -1; j <= 1; j++) {\n"
+    + "  for (int i = -2; i <= 2; i++) {\n"
+    + "    for (int j = -2; j <= 2; j++) {\n"
     + "      sum += content.eval((at + float2(float(i), float(j)) * r) * size);\n"
     + "    }\n"
     + "  }\n"
-    + "  return sum / 9.0;\n"
+    + "  return sum / 25.0;\n"
     + "}\n";
 }
