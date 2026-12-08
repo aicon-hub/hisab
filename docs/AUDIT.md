@@ -58,3 +58,9 @@
 ## 21. Build 1.0.58 (this build only)
 - Real frosted glass after Salman's 8 Dec 5:04 AM report that 1.0.57 looked fake: live snapshot frost with GPU lens shader (API 33+), RenderEffect (31-32), software stack blur (26-30), flat glass on low-RAM or glass off: ADDED. Dock, sheets, translucent cards with depth shadow. Tests in FrostTest (9). Phone: items 1 to 8.
 - NOT done: no device check of any tier (JVM cannot run AGSL or RenderEffect); frost trails fast scroll by a frame or two; sheets re-capture frost on rebuild only; refraction is a shader approximation, not optics; the 1.0.56/1.0.57 look findings Salman's phone test raises are still open.
+
+## 1.0.59 (8 Dec 2026, hotfix)
+- Fix: 1.0.58 full-screen bug on Android 13+. The lens-tier frost child (a bare View) reported the full AT_MOST spec size inside wrap-content containers, so the dock and frosted sheets grew to cover the page. Frost children now report 0 in the measure pass; a new Glass.frostHost stretches them at layout time. Frost capture failures drop back to the flat dock/sheet.
+- versionCode 82, versionName 1.0.59-pro. Branch studio-redesign. main untouched.
+- Full suite: 461 tests, 0 failures, 0 errors (60 classes, run chunked due to sandbox restarts; every class result XML verified).
+- New tests: FrostLayoutTest (4) pins dock bounds, page visibility, sheet bounds and the wrap-pass measure contract; fails on the 1.0.58 code.
