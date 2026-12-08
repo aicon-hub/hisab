@@ -196,11 +196,26 @@ public class MainActivity extends Activity {
  private long lastFrost;
  /** Refresh the dock's frost snapshot at most 20 times a second, hooked to the draw clock so scrolling, typing and page changes all keep it live. */
  void frostTick() {
-  if (dockFrost == null) return;
   long now = android.os.SystemClock.uptimeMillis();
   if (now - lastFrost < 50) return;
   lastFrost = now;
+  try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; }
+  if (dockFrost == null) return;
   try { frostDock(); } catch (Throwable t) { dropDockFrost(); }
+ }
+
+ /** Shared snapshot of the visible page that every glass panel samples and bends. Refreshed on the draw clock; failures drop back to flat glass shading. */
+ void pageTick() {
+  if (!Glass.ui || tabHost == null || tabHost.getWidth() <= 0 || tabHost.getHeight() <= 0) return;
+  int[] tl = new int[2]; tabHost.getLocationOnScreen(tl);
+  Glass.pageOx = tl[0]; Glass.pageOy = tl[1];
+  Glass.pageSnap = Frost.snapshot(tabHost, new android.graphics.Rect(0, 0, tabHost.getWidth(), tabHost.getHeight()), Glass.pageDown);
+  if (Glass.pageSnap == null) { Glass.pageSnapBlur = null; return; }
+  android.graphics.Bitmap b = Glass.pageSnap.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
+  int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h];
+  b.getPixels(px, 0, w, 0, 0, w, h); Frost.stackBlur(px, w, h, 5); b.setPixels(px, 0, w, 0, 0, w, h);
+  Glass.pageSnapBlur = b;
+  Glass.refreshTracked();
  }
 
  /** Frost failed on this phone: swap the glass dock for the plain pill and stop the draw-clock ticks. */
@@ -259,6 +274,7 @@ public class MainActivity extends Activity {
   }
   View cap = new View(this);
   cap.setBackground(Glass.ui ? Glass.tinted(24, Ui.accentOnDark, true) : Ui.shape(Ui.accentOnDark, 24));
+  Glass.track(cap, cap.getBackground());
   cap.setTag(capFrom.isEmpty() ? "dockCap" : "dockCapHold");
   frame.addView(cap, new FrameLayout.LayoutParams(1, 1));
   dockCap = cap;
@@ -289,6 +305,7 @@ public class MainActivity extends Activity {
   if (layerHost != null) layerHost.bringToFront();
   if (frost != null) frame.post(this::frostDock);
   frame.post(() -> slideDockCap(frame));
+  root.post(() -> { try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; } });
  }
 
  /** Slides the dock's selection capsule from its previous on-screen spot to the new active tab. Without a previous spot the layout pass places it directly. */
