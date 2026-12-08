@@ -338,7 +338,7 @@ final class Glass {
       rs.setInputShader("content", bs);
       lp.setShader(rs); c.drawRect(0, 0, w, h, lp); lp.setShader(null);
       return;
-     } catch (Throwable t) { failed = true; rs = null; }
+     } catch (Throwable t) { failed = true; rs = null; lp.setShader(null); }
     }
     c.drawBitmap(s, null, new android.graphics.RectF(0, 0, w, h), lp);
    }

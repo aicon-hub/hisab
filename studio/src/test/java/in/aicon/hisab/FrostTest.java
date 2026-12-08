@@ -84,4 +84,15 @@ public class FrostTest {
   assertTrue("glass cards get a soft shadow", card.getElevation() > 0f);
   assertTrue("glass cards use the translucent panel", card.getBackground() instanceof Glass.Panel);
  }
+
+ @Test public void frostViewNeverThrowsWhenTheShaderDrawFails() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  assertNotNull(a.dockFrost);
+  a.dockFrost.setSnapshot(Frost.snapshot(a.tabHost, new Rect(0, 0, 200, 60), 4));
+  Bitmap out = Bitmap.createBitmap(200, 60, Bitmap.Config.ARGB_8888);
+  android.graphics.Canvas cv = new android.graphics.Canvas(out);
+  a.dockFrost.layout(0, 0, 200, 60);
+  a.dockFrost.draw(cv); // Robolectric software rendering rejects RuntimeShader; the plain-snapshot fallback must take over cleanly
+  a.dockFrost.draw(cv);
+ }
 }
