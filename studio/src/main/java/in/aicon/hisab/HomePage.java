@@ -12,6 +12,7 @@ final class HomePage {
 
  static View build(MainActivity a) {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
+  if (db.flag("glassDebug", false)) { android.widget.TextView diag = Ui.text(a, Glass.debugLine(), 11, Ui.muted, false); diag.setTag("glassDiag"); c.addView(diag); }
   LocalDate today = LocalDate.now(); YearMonth ym = YearMonth.from(today);
   Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
   Map<Long, Long> budget = db.budgets(), byCat = db.expenseByCat(Fmt.from(ym), Fmt.to(ym));

@@ -433,6 +433,11 @@ final class L3 {
   L.add("Your entries stay on this phone. If you want, Hisab can also keep a private backup in the hidden app folder of your own Google Drive, so a new phone can restore everything.", "നിങ്ങളുടെ എൻട്രികൾ ഈ ഫോണിൽ തന്നെ നിൽക്കും. വേണമെങ്കിൽ പുതിയ ഫോണിൽ എല്ലാം തിരികെ കിട്ടാൻ നിങ്ങളുടെ സ്വന്തം ഗൂഗിൾ ഡ്രൈവിലെ മറഞ്ഞിരിക്കുന്ന ആപ്പ് ഫോൾഡറിൽ ഹിസാബിന് ഒരു സ്വകാര്യ ബാക്കപ്പും സൂക്ഷിക്കാം.");
   L.add("Show more entries", "കൂടുതൽ എൻട്രികൾ കാണിക്കുക");
   L.add("Reduce motion", "ചലനം കുറയ്ക്കുക");
+  L.add("Glass detail", "ഗ്ലാസ് വിശദാംശം");
+  L.add("Full", "പൂർണ്ണം");
+  L.add("Simple", "ലളിതം");
+  L.add("Glass diagnostics on", "ഗ്ലാസ് രീതി വിവരം ഓണായി");
+  L.add("Glass diagnostics off", "ഗ്ലാസ് രീതി വിവരം ഓഫായി");
   L.add("Vibration and reduce motion", "വൈബ്രേഷനും ചലനം കുറയ്ക്കലും");
   L.add("Turns off slide, fade and chart animations. Starts on by default for phones with little memory. Also follows the Android setting that removes animations.", "സ്ലൈഡ്, ഫേഡ്, ചാർട്ട് ആനിമേഷനുകൾ ഓഫാക്കും. മെമ്മറി കുറഞ്ഞ ഫോണുകളിൽ ആദ്യം തന്നെ ഓണായിരിക്കും. ആനിമേഷൻ ഒഴിവാക്കാനുള്ള ആൻഡ്രോയിഡ് ക്രമീകരണവും പിന്തുടരും.");
   L.add("Backup limits", "ബാക്കപ്പ് പരിധികൾ");

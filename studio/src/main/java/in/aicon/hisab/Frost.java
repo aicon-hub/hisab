@@ -29,9 +29,12 @@ final class Frost {
   }
 
   /** Snapshot the area of content covered by behind (content coordinates), downscaled. The page backdrop is drawn first so empty areas still show the glow. */
-  static Bitmap snapshot(View content, Rect behind, int downscale) {
+  static Bitmap snapshot(View content, Rect behind, int downscale) { return snapshot(content, behind, downscale, null); }
+
+  /** Same as snapshot, reusing the given bitmap when its size matches: steady-state ticks allocate nothing. */
+  static Bitmap snapshot(View content, Rect behind, int downscale, Bitmap reuse) {
     int bw = Math.max(1, behind.width() / downscale), bh = Math.max(1, behind.height() / downscale);
-    Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+    Bitmap b = (reuse != null && reuse.getWidth() == bw && reuse.getHeight() == bh) ? reuse : Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
     b.eraseColor(Ui.bg);
     Canvas cv = new Canvas(b);
     cv.scale(1f / downscale, 1f / downscale);
