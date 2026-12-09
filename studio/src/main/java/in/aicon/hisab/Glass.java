@@ -294,16 +294,14 @@ final class Glass {
 
   /** Blur + edge refraction + chromatic fringe over the shared page snapshot. p is canvas-absolute, org the drawable's top-left, off the page offset in snapshot pixels. */
   private static final String PANEL_LENS =
-   "uniform shader content; uniform float2 size; uniform float2 org; uniform float2 off; uniform float down; uniform float blur;" +
+   "uniform shader content; uniform float2 size; uniform float2 org; uniform float2 off; uniform float down;" +
    "half4 main(float2 p) {" +
    " float2 lp = p - org;" +
    " float2 c = lp / size - 0.5; float d = length(c);" +
    " float2 dir = d > 1e-4 ? c / d : float2(0.0, 0.0);" +
    " float bendPx = 0.10 * smoothstep(0.18, 0.55, d) * min(size.x, size.y);" +
    " float2 at = off + (lp - dir * bendPx) / down;" +
-   " half4 sum = half4(0.0);" +
-   " for (int i = -1; i <= 1; i++) { for (int j = -1; j <= 1; j++) { sum += content.eval(at + float2(float(i), float(j)) * blur); } }" +
-   " half4 col = sum / 9.0;" +
+   " half4 col = content.eval(at);" +
    " half edge = half(smoothstep(0.18, 0.55, d));" +
    " float2 fr = dir * bendPx * 0.35 / down;" +
    " col.r = mix(col.r, content.eval(at - fr).r, edge); col.b = mix(col.b, content.eval(at + fr).b, edge);" +
@@ -317,12 +315,11 @@ final class Glass {
    if (android.os.Build.VERSION.SDK_INT >= 33 && !rsFailed) {
     try {
      if (rs == null) rs = new RuntimeShader(PANEL_LENS);
-     rs.setInputShader("content", new android.graphics.BitmapShader(pageSnap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+     rs.setInputShader("content", new android.graphics.BitmapShader(pageSnapBlur != null ? pageSnapBlur : pageSnap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
      rs.setFloatUniform("size", r.width(), r.height());
      rs.setFloatUniform("org", r.left, r.top);
      rs.setFloatUniform("off", pox / (float) pageDown, poy / (float) pageDown);
      rs.setFloatUniform("down", (float) pageDown);
-     rs.setFloatUniform("blur", Ui.dp(8) / (float) pageDown);
      p.setShader(rs);
      c.drawRect(r.left, r.top, r.right, r.bottom, p);
      p.setShader(null);
@@ -463,9 +460,17 @@ final class Glass {
    if (c0 != null) c0.layout(0, 0, r - l, b - t);
   }
 
-  /** New snapshot of what is behind. The software tier blurs it here; the shader tier re-binds it on the next draw. */
+  private Bitmap snapBlur;
+
+  /** New snapshot of what is behind. The software tier blurs it here; the shader tier samples the blurred copy too, so text never ghosts. */
   void setSnapshot(Bitmap b) {
    if (b == null) return;
+   if (tier == Frost.TIER_LENS) {
+    int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h];
+    b.getPixels(px, 0, w, 0, 0, w, h); Frost.stackBlur(px, w, h, 3);
+    Bitmap bl = b.copy(b.getConfig(), true); bl.setPixels(px, 0, w, 0, 0, w, h);
+    snapBlur = bl;
+   }
    if (tier == Frost.TIER_SOFT) {
     int w = b.getWidth(), h = b.getHeight();
     int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
@@ -507,14 +512,14 @@ final class Glass {
    /** A bare View measured AT_MOST reports the whole spec size, which would balloon a wrap-content parent (the dock, sheet panels) to full screen. Report zero here; FrameLayout's second pass stretches this match-parent child to the final size. */
    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(0, 0); }
    @Override protected void onDraw(Canvas c) {
-    Bitmap s = host.snap; int w = getWidth(), h = getHeight();
+    Bitmap s = host.snapBlur != null ? host.snapBlur : host.snap; int w = getWidth(), h = getHeight();
     if (s == null || w <= 0 || h <= 0) return;
     if (!failed) {
      try {
       android.graphics.BitmapShader bs = new android.graphics.BitmapShader(s, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
       android.graphics.Matrix m = new android.graphics.Matrix();
       m.setScale(s.getWidth() / (float) w, s.getHeight() / (float) h); bs.setLocalMatrix(m);
-      if (rs == null) { rs = new RuntimeShader(Frost.LENS); rs.setFloatUniform("radius", 30f); }
+      if (rs == null) rs = new RuntimeShader(Frost.LENS);
       rs.setFloatUniform("size", w, h);
       rs.setInputShader("content", bs);
       lp.setShader(rs); c.drawRect(0, 0, w, h, lp); lp.setShader(null);

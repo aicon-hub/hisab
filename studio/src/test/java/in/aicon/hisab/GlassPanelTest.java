@@ -81,17 +81,18 @@ public class GlassPanelTest {
   Bitmap snap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
   snap.eraseColor(0xFF000000);
   for (int y = 0; y < 200; y++) for (int x = 100; x < 200; x++) snap.setPixel(x, y, 0xFFFFFFFF);
-  Bitmap red = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888); red.eraseColor(0xFFFF0000);
-  Glass.pageDown = 1; Glass.pageSnap = snap; Glass.pageSnapBlur = red; Glass.snapAt = android.os.SystemClock.uptimeMillis();
+  int[] px = new int[200 * 200]; snap.getPixels(px, 0, 200, 0, 0, 200, 200); Frost.stackBlur(px, 200, 200, 12);
+  Bitmap blur = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888); blur.setPixels(px, 0, 200, 0, 0, 200, 200);
+  Glass.pageDown = 1; Glass.pageSnap = snap; Glass.pageSnapBlur = blur; Glass.snapAt = android.os.SystemClock.uptimeMillis();
   android.graphics.drawable.Drawable d = Glass.panel(20); d.setBounds(0, 0, 200, 200);
   if (d instanceof Glass.Panel) ((Glass.Panel) d).setPageOffset(0, 0);
   Bitmap out = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888); out.eraseColor(0xFFF6F3EC);
   d.draw(new Canvas(out));
   int cpx = out.getPixel(100, 100);
   int r = (cpx >> 16) & 0xFF, g = (cpx >> 8) & 0xFF, bl = cpx & 0xFF;
-  org.junit.Assume.assumeTrue("lens path did not run here (fallback painted the red blur copy)", r - g < 60);
   int spread = Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl));
   org.junit.Assert.assertTrue("centre channels stay blurred together, spread " + spread + " (r " + r + " g " + g + " b " + bl + ")", spread < 30);
+  org.junit.Assert.assertTrue("away from the rim the blur keeps the sides apart", Math.abs(lumAt(out, 40, 100) - lumAt(out, 160, 100)) > 0.25);
   Glass.pageDown = 4;
  }
 
