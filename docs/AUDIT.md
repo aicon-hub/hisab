@@ -74,3 +74,11 @@
 - Renders inspected in both themes (shots-1060b-*.png). JVM limit: shots sample the backdrop only, because View content with shaders cannot draw into the snapshot canvas off-device. Text bending behind glass is device-only; phone test items 11 to 13.
 - NOT done: reel spring physics, gooey smin morph, dock size morph (1.0.61). No bend on API 26-32.
 - Token hisab-publish-1060, repo-only (aicon-hub/hisab), Contents read/write, 7 days, created for the publish and deleted right after; only aicon-site-publisher and aicon-admin remain. Keystore and password never committed.
+
+## 1.0.61-pro (versionCode 84)
+- Salman's 9 Dec video: 1.0.60 glass fully broken on Android 15 light theme - rainbow, colour-split ghost text inside every panel, washed-out dock.
+- Root causes FIXED: both lens shaders replaced r/b channels with unsharp samples at every pixel (invisible in off-device renders, which sample only smooth backdrop); the blur was a sparse 9/25-tap grid that ghosted text; the dock capsule sampled outside the snapshot region and streaked.
+- Now: per-tick stack-blurred snapshot is the single sampling source for panels and dock/sheet frost; fringe blends by edge factor only at the rim; capsule untracked.
+- Churn fix: reusable buffers, sparse page checksum gates repaints. Watchdog: 3 sampling failures drop to simple mode (the 1.0.59 look) app-wide; HisabGlass logcat. Look > Glass detail Full/Simple switch (EN+ML). Hidden diagnostics line (tap Version 5 times).
+- New tests: watchdogDegradesAfterRepeatedFailures, unchangedSnapshotDoesNotRepaint, staleOrSimpleMeansNotLive, fringeBlendKeepsTheCentreBlurred (AGSL-gated; locally verifies the blurred-source property via fallback).
+- NOT proven off-device: actual AGSL output on his GPU. His phone shows it; item 4 of the phone test collects the diagnostics line if anything is still wrong.
