@@ -229,6 +229,40 @@ final class Glass {
  static android.graphics.Bitmap pageSnap, pageSnapBlur;
  static int pageDown = 4, pageOx, pageOy;
 
+ /** Sampling health. manualSimple comes from the Look > Glass detail switch; degradedAuto is the watchdog
+  *  that drops the app to flat Panel shading when the device cannot sample (shader or snapshot failures). */
+ static boolean manualSimple, degradedAuto, debug;
+ static int sampleFails; static long snapAt; static int lastTickMs = -1; static long lastSnapSum = -1;
+ static android.graphics.Bitmap snapBuf, blurBuf; static int[] pxBuf;
+
+ static boolean samplingOn() { return ui && !manualSimple && !degradedAuto; }
+ static boolean liveNow() { return samplingOn() && pageSnap != null && android.os.SystemClock.uptimeMillis() - snapAt < 500; }
+
+ /** Sparse checksum of the snapshot: identical page means no repaint, which keeps idle phones from redrawing forever. */
+ static long snapSum(android.graphics.Bitmap b) {
+  long s = 0; int step = Math.max(1, (b.getWidth() * b.getHeight()) / 97);
+  for (int i = 0; i < b.getWidth() * b.getHeight(); i += step) s = s * 31 + b.getPixel(i % b.getWidth(), i / b.getWidth());
+  return s;
+ }
+
+ /** True when the page behind the glass actually changed and tracked panels must repaint. */
+ static boolean shouldRepaint(long sum) { boolean ch = sum != lastSnapSum; lastSnapSum = sum; return ch; }
+
+ static void noteSampleOk() { sampleFails = 0; }
+ static void noteSampleFail(String stage, Throwable t) {
+  sampleFails++;
+  android.util.Log.w("HisabGlass", "sampling failed at " + stage + " (" + sampleFails + ")", t);
+  if (sampleFails >= 3 && !degradedAuto) { degradedAuto = true; android.util.Log.w("HisabGlass", "too many sampling failures, glass drops to simple mode"); }
+ }
+ static void setManualSimple(boolean simple) { manualSimple = simple; if (!simple) { sampleFails = 0; degradedAuto = false; } android.util.Log.i("HisabGlass", "glass detail " + (simple ? "simple (manual)" : "full")); }
+
+ /** One-line on-screen diagnostics, shown on Home when the hidden switch is on. */
+ static String debugLine() {
+  String snap = pageSnap == null ? "none" : pageSnap.getWidth() + "x" + pageSnap.getHeight() + " " + (android.os.SystemClock.uptimeMillis() - snapAt) + "ms";
+  String tier = android.os.Build.VERSION.SDK_INT >= 33 ? "agsl" : "blur";
+  return "glass " + (samplingOn() ? "full/" + tier : "simple" + (degradedAuto ? "-auto" : "")) + " | snap " + snap + " | tick " + lastTickMs + "ms | tracked " + tracked.size() + " | fails " + sampleFails;
+ }
+
  /** Views whose Panel samples the page snapshot. Weak keys: rebuilt pages drop out on their own. */
  private static final java.util.WeakHashMap<android.view.View, Panel> tracked = new java.util.WeakHashMap<>();
 
@@ -270,13 +304,14 @@ final class Glass {
    " half4 sum = half4(0.0);" +
    " for (int i = -1; i <= 1; i++) { for (int j = -1; j <= 1; j++) { sum += content.eval(at + float2(float(i), float(j)) * blur); } }" +
    " half4 col = sum / 9.0;" +
+   " half edge = half(smoothstep(0.18, 0.55, d));" +
    " float2 fr = dir * bendPx * 0.35 / down;" +
-   " col.r = content.eval(at - fr).r; col.b = content.eval(at + fr).b;" +
+   " col.r = mix(col.r, content.eval(at - fr).r, edge); col.b = mix(col.b, content.eval(at + fr).b, edge);" +
    " return col; }";
 
   /** The page content behind this panel: blurred and lens-bent on API 33+, plain sampled blur below. */
   private void drawBehind(Canvas c, float rad) {
-   if (pageSnap == null) return;
+   if (!liveNow()) return;
    path.reset(); path.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
    c.save(); c.clipPath(path);
    if (android.os.Build.VERSION.SDK_INT >= 33 && !rsFailed) {
@@ -293,7 +328,7 @@ final class Glass {
      p.setShader(null);
      c.restore();
      return;
-    } catch (Throwable t) { rsFailed = true; rs = null; p.setShader(null); }
+    } catch (Throwable t) { rsFailed = true; rs = null; p.setShader(null); noteSampleFail("lens", t); }
    }
    if (pageSnapBlur != null) {
     android.graphics.Rect src = new android.graphics.Rect(
@@ -309,7 +344,7 @@ final class Glass {
    float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
    float h = r.height();
    int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
-   boolean live = pageSnap != null;
+   boolean live = liveNow();
    int topA = tint != 0 ? (strong ? (live ? 0xC4 : 0xF2) : (live ? 0xA3 : 0xC9)) : (Ui.dark ? (live ? 0x4D : 0x73) : (live ? 0xB8 : 0xE0));
    int botA = tint != 0 ? (strong ? (live ? 0x8A : 0xA6) : (live ? 0x73 : 0x8A)) : (Ui.dark ? (live ? 0x2E : 0x40) : (live ? 0x80 : 0x9E));
    // the page behind, blurred and bent, then the smoke on top

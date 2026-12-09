@@ -26,6 +26,75 @@ public class GlassPanelTest {
   return (0.299f * ((c >> 16) & 0xFF) + 0.587f * ((c >> 8) & 0xFF) + 0.114f * (c & 0xFF)) / 255f;
  }
 
+ static void resetSampling() {
+  Glass.pageSnap = null; Glass.pageSnapBlur = null; Glass.pageDown = 4; Glass.pageOx = Glass.pageOy = 0;
+  Glass.manualSimple = false; Glass.degradedAuto = false; Glass.ui = true; Glass.sampleFails = 0; Glass.lastSnapSum = -1; Glass.snapAt = 0;
+ }
+
+ @Test public void watchdogDegradesAfterRepeatedFailures() {
+  resetSampling();
+  org.junit.Assert.assertTrue(Glass.samplingOn());
+  Glass.noteSampleFail("t", new RuntimeException("x"));
+  Glass.noteSampleOk();
+  org.junit.Assert.assertEquals(0, Glass.sampleFails);
+  Glass.noteSampleFail("t", new RuntimeException("x")); Glass.noteSampleFail("t", new RuntimeException("x"));
+  org.junit.Assert.assertTrue(Glass.samplingOn());
+  Glass.noteSampleFail("t", new RuntimeException("x"));
+  org.junit.Assert.assertFalse("3 failures drop to simple", Glass.samplingOn());
+  org.junit.Assert.assertTrue(Glass.degradedAuto);
+  Glass.setManualSimple(false);
+  org.junit.Assert.assertTrue(Glass.samplingOn());
+  Glass.setManualSimple(true);
+  org.junit.Assert.assertFalse(Glass.samplingOn());
+ }
+
+ @Test public void unchangedSnapshotDoesNotRepaint() {
+  resetSampling();
+  Bitmap b = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF336699);
+  long s1 = Glass.snapSum(b);
+  org.junit.Assert.assertTrue("first sum repaints", Glass.shouldRepaint(s1));
+  org.junit.Assert.assertFalse("same page again: no repaint", Glass.shouldRepaint(s1));
+  for (int y = 10; y < 16; y++) for (int x = 0; x < 40; x++) b.setPixel(x, y, 0xFFFF0000); // a small content change, like scrolling text
+  long s2 = Glass.snapSum(b);
+  org.junit.Assert.assertTrue("a small content change is seen", s1 != s2);
+  org.junit.Assert.assertTrue("changed page repaints", Glass.shouldRepaint(s2));
+ }
+
+ @Test public void staleOrSimpleMeansNotLive() {
+  resetSampling();
+  Glass.pageSnap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+  Glass.snapAt = android.os.SystemClock.uptimeMillis();
+  org.junit.Assert.assertTrue(Glass.liveNow());
+  Glass.snapAt -= 2000;
+  org.junit.Assert.assertFalse("stale snapshot is not live", Glass.liveNow());
+  Glass.snapAt = android.os.SystemClock.uptimeMillis();
+  Glass.manualSimple = true;
+  org.junit.Assert.assertFalse("manual simple is not live", Glass.liveNow());
+  Glass.manualSimple = false; Glass.degradedAuto = true;
+  org.junit.Assert.assertFalse("auto degraded is not live", Glass.liveNow());
+ }
+
+ @Test public void fringeBlendKeepsTheCentreBlurred() {
+  resetSampling();
+  Ui.density = 3f; Ui.dark = false; Ui.surface = 0xFFFFFFFF; Ui.line = 0xFFE3DDCF; Ui.bg = 0xFFF6F3EC;
+  // half black, half white page; a fully blurred centre is mid grey in every channel
+  Bitmap snap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+  snap.eraseColor(0xFF000000);
+  for (int y = 0; y < 200; y++) for (int x = 100; x < 200; x++) snap.setPixel(x, y, 0xFFFFFFFF);
+  Bitmap red = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888); red.eraseColor(0xFFFF0000);
+  Glass.pageDown = 1; Glass.pageSnap = snap; Glass.pageSnapBlur = red; Glass.snapAt = android.os.SystemClock.uptimeMillis();
+  android.graphics.drawable.Drawable d = Glass.panel(20); d.setBounds(0, 0, 200, 200);
+  if (d instanceof Glass.Panel) ((Glass.Panel) d).setPageOffset(0, 0);
+  Bitmap out = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888); out.eraseColor(0xFFF6F3EC);
+  d.draw(new Canvas(out));
+  int cpx = out.getPixel(100, 100);
+  int r = (cpx >> 16) & 0xFF, g = (cpx >> 8) & 0xFF, bl = cpx & 0xFF;
+  org.junit.Assume.assumeTrue("lens path did not run here (fallback painted the red blur copy)", r - g < 60);
+  int spread = Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl));
+  org.junit.Assert.assertTrue("centre channels stay blurred together, spread " + spread + " (r " + r + " g " + g + " b " + bl + ")", spread < 30);
+  Glass.pageDown = 4;
+ }
+
  @Test public void panelHasThicknessTopBrighterThanBottom() {
   Ui.density = 3f; Ui.dark = false; Ui.surface = 0xFFFFFFFF; Ui.line = 0xFFE3DDCF;
   Bitmap b = render(Glass.panel(24), 0xFF202020, 300, 140);

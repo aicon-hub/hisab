@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
  private void finishCreate(Bundle b) {
-  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = !db.pref("glassUi", "1").equals("0"); Ui.initVib(this);
+  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = !db.pref("glassUi", "1").equals("0"); Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
   else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
 
  void applyTheme() {
   L.language = db.pref("language", "English");
+  Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false);
   Privacy.apply(this);
   Fmt.currency(db.pref("currency", "INR")); Fmt.grouping = db.pref("grouping", "Indian"); Fmt.dateStyle = db.pref("dateStyle", "DMY");
   String mode = db.pref("appearance", "System");
@@ -199,23 +200,32 @@ public class MainActivity extends Activity {
   long now = android.os.SystemClock.uptimeMillis();
   if (now - lastFrost < 50) return;
   lastFrost = now;
-  try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; }
+  try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; Glass.noteSampleFail("snapshot", t); }
   if (dockFrost == null) return;
   try { frostDock(); } catch (Throwable t) { dropDockFrost(); }
  }
 
  /** Shared snapshot of the visible page that every glass panel samples and bends. Refreshed on the draw clock; failures drop back to flat glass shading. */
  void pageTick() {
-  if (!Glass.ui || tabHost == null || tabHost.getWidth() <= 0 || tabHost.getHeight() <= 0) return;
+  if (!Glass.samplingOn() || tabHost == null || tabHost.getWidth() <= 0 || tabHost.getHeight() <= 0) return;
+  long t0 = android.os.SystemClock.uptimeMillis();
   int[] tl = new int[2]; tabHost.getLocationOnScreen(tl);
   Glass.pageOx = tl[0]; Glass.pageOy = tl[1];
-  Glass.pageSnap = Frost.snapshot(tabHost, new android.graphics.Rect(0, 0, tabHost.getWidth(), tabHost.getHeight()), Glass.pageDown);
-  if (Glass.pageSnap == null) { Glass.pageSnapBlur = null; return; }
-  android.graphics.Bitmap b = Glass.pageSnap.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
-  int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h];
-  b.getPixels(px, 0, w, 0, 0, w, h); Frost.stackBlur(px, w, h, 5); b.setPixels(px, 0, w, 0, 0, w, h);
-  Glass.pageSnapBlur = b;
-  Glass.refreshTracked();
+  Glass.pageSnap = Frost.snapshot(tabHost, new android.graphics.Rect(0, 0, tabHost.getWidth(), tabHost.getHeight()), Glass.pageDown, Glass.snapBuf);
+  Glass.snapBuf = Glass.pageSnap;
+  if (Glass.pageSnap == null) { Glass.pageSnapBlur = null; Glass.noteSampleFail("snapshot-null", null); return; }
+  int w = Glass.pageSnap.getWidth(), h = Glass.pageSnap.getHeight();
+  if (Glass.blurBuf == null || Glass.blurBuf.getWidth() != w || Glass.blurBuf.getHeight() != h) Glass.blurBuf = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+  if (Glass.pxBuf == null || Glass.pxBuf.length != w * h) Glass.pxBuf = new int[w * h];
+  Glass.pageSnap.getPixels(Glass.pxBuf, 0, w, 0, 0, w, h); Frost.stackBlur(Glass.pxBuf, w, h, 5); Glass.blurBuf.setPixels(Glass.pxBuf, 0, w, 0, 0, w, h);
+  Glass.pageSnapBlur = Glass.blurBuf;
+  Glass.snapAt = t0; Glass.lastTickMs = (int) (android.os.SystemClock.uptimeMillis() - t0);
+  Glass.noteSampleOk();
+  if (Glass.shouldRepaint(Glass.snapSum(Glass.pageSnap))) {
+   Glass.refreshTracked();
+   android.view.View d = root == null ? null : root.findViewWithTag("glassDiag");
+   if (d instanceof android.widget.TextView) ((android.widget.TextView) d).setText(Glass.debugLine());
+  }
  }
 
  /** Frost failed on this phone: swap the glass dock for the plain pill and stop the draw-clock ticks. */
@@ -274,7 +284,8 @@ public class MainActivity extends Activity {
   }
   View cap = new View(this);
   cap.setBackground(Glass.ui ? Glass.tinted(24, Ui.accentOnDark, true) : Ui.shape(Ui.accentOnDark, 24));
-  Glass.track(cap, cap.getBackground());
+  // not tracked for page sampling: the capsule floats on the frost dock, outside the page snapshot, so sampling would clamp to the snapshot edge and streak
+
   cap.setTag(capFrom.isEmpty() ? "dockCap" : "dockCapHold");
   frame.addView(cap, new FrameLayout.LayoutParams(1, 1));
   dockCap = cap;

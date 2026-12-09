@@ -143,6 +143,8 @@ final class Settings {
    gl.addView(gsw, Ui.lp(Ui.dp(64), Ui.dp(48)));
    look.addView(gl);
    look.addView(Ui.divider(a));
+   look.addView(item(a, "spark", "Glass detail", db.pref("glassDetail", "Full"), () -> choose(a, "Glass detail", "glassDetail", new String[]{"Full", "Simple"}, db.pref("glassDetail", "Full"), true)));
+   look.addView(Ui.divider(a));
    look.addView(item(a, "moon", "Appearance", db.pref("appearance", "System"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Colour theme", db.pref("palette", Palettes.DEFAULT), () -> choose(a, "Colour theme", "palette", Palettes.choices(), db.pref("palette", Palettes.DEFAULT), true)));
@@ -358,7 +360,9 @@ final class Settings {
    TextView t = Ui.text(a, "Free and open source under GPL-3.0. No ads, no tracking, no server. Your entries stay on this phone. Hisab never charges or adds interest.", 13.5f, Ui.muted, false);
    t.setPadding(0, Ui.dp(8), 0, Ui.dp(10));
    ab.addView(t);
-   ab.addView(Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true));
+   TextView vt = Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true);
+   ab.addView(vt);
+   vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n); if (n >= 5) { db.setPref("vtaps", "0"); boolean on = !db.flag("glassDebug", false); db.setPref("glassDebug", on ? "1" : "0"); Glass.debug = on; a.toast(on ? "Glass diagnostics on" : "Glass diagnostics off", null); } });
    String st = a.db.pref("startOpenMs", ""); if (!st.isEmpty()) ab.addView(Ui.text(a, "Last start: opened in " + st + " ms, first screen in " + a.db.pref("startScreenMs", "?") + " ms", 12, Ui.muted, false));
    ab.addView(item(a, "info", "Install says a different certificate?", "Steps for the one-time update after the signing key changed", () -> Sheets.confirm(a, "Install says a different certificate?", UPDATE_HELP, "Got it", () -> { })));
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));
