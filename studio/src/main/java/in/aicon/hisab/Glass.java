@@ -227,7 +227,12 @@ final class Glass {
   *  MainActivity refreshes it on the draw clock; every tracked Panel samples its own region from it.
   *  pageSnapBlur is the software-blurred copy used on API < 33, where no shader can bend it. */
  static android.graphics.Bitmap pageSnap, pageSnapBlur;
- static int pageDown = 4, pageOx, pageOy;
+ static int pageDown = 2, pageOx, pageOy;
+
+ /** True while Frost.snapshot is drawing the page into the snapshot bitmap. Every glass surface
+  *  draws nothing during that pass: otherwise each panel samples the previous frame's glass and
+  *  the snapshot feeds back into itself, which smears and ghosts on a real phone. */
+ static boolean capturing;
 
  /** Sampling health. manualSimple comes from the Look > Glass detail switch; degradedAuto is the watchdog
   *  that drops the app to flat Panel shading when the device cannot sample (shader or snapshot failures). */
@@ -281,6 +286,23 @@ final class Glass {
  }
 
  /** A smoked glass panel: tinted translucent body, lighter top, specular rim that fades down, and a bright hairline along the top edge. tint 0 means neutral smoke. */
+ /** Bend and fringe band: a few dp, but never more than a fifth of the short side, so a thin bar keeps a clean middle. */
+ static float rimBand(float w, float h) { return Math.min(Ui.dp(7f), Math.min(w, h) * 0.18f); }
+
+ /** 1 at the rim, 0 in the middle: how much of the lens bend and the colour fringe a point gets.
+  *  lp is the point in panel pixels, w/h the panel size, rad the corner radius, rim the band width in pixels.
+  *  The AGSL shaders below carry the same formula; the unit test pins this one. */
+ static float rimNear(float lx, float ly, float w, float h, float rad, float rim) {
+  float hx = w * 0.5f, hy = h * 0.5f;
+  float qx = Math.abs(lx - hx) - (hx - rad), qy = Math.abs(ly - hy) - (hy - rad);
+  float outside = (float) Math.hypot(Math.max(qx, 0f), Math.max(qy, 0f));
+  float sd = outside + Math.min(Math.max(qx, qy), 0f) - rad;
+  float inside = -sd;
+  float t = inside / Math.max(1f, rim);
+  t = Math.max(0f, Math.min(1f, t));
+  return 1f - t * t * (3f - 2f * t);
+ }
+
  static final class Panel extends android.graphics.drawable.Drawable {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final android.graphics.RectF r = new android.graphics.RectF();
@@ -293,17 +315,23 @@ final class Glass {
   void setPageOffset(int x, int y) { pox = x; poy = y; }
 
   /** Blur + edge refraction + chromatic fringe over the shared page snapshot. p is canvas-absolute, org the drawable's top-left, off the page offset in snapshot pixels. */
-  private static final String PANEL_LENS =
-   "uniform shader content; uniform float2 size; uniform float2 org; uniform float2 off; uniform float down;" +
+  /** Blur + rim refraction + a colour fringe that lives only in the outer band. p is canvas-absolute, org the drawable's top-left, off the page offset in snapshot pixels. */
+  static final String PANEL_LENS =
+   "uniform shader content; uniform float2 size; uniform float2 org; uniform float2 off; uniform float down; uniform float rad; uniform float rim;" +
    "half4 main(float2 p) {" +
    " float2 lp = p - org;" +
-   " float2 c = lp / size - 0.5; float d = length(c);" +
-   " float2 dir = d > 1e-4 ? c / d : float2(0.0, 0.0);" +
-   " float bendPx = 0.10 * smoothstep(0.18, 0.55, d) * min(size.x, size.y);" +
+   " float2 hs = size * 0.5;" +
+   " float2 q = abs(lp - hs) - (hs - rad);" +
+   " float sd = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - rad;" +
+   " float inside = -sd;" +
+   " float t = clamp(inside / max(1.0, rim), 0.0, 1.0);" +
+   " float near = 1.0 - t * t * (3.0 - 2.0 * t);" +
+   " float2 dir = normalize(lp - hs + float2(0.0001, 0.0001));" +
+   " float bendPx = rim * 0.9 * near;" +
    " float2 at = off + (lp - dir * bendPx) / down;" +
    " half4 col = content.eval(at);" +
-   " half edge = half(smoothstep(0.18, 0.55, d));" +
-   " float2 fr = dir * bendPx * 0.35 / down;" +
+   " half edge = half(near * near);" +
+   " float2 fr = dir * bendPx * 0.55 / down;" +
    " col.r = mix(col.r, content.eval(at - fr).r, edge); col.b = mix(col.b, content.eval(at + fr).b, edge);" +
    " return col; }";
 
@@ -320,6 +348,8 @@ final class Glass {
      rs.setFloatUniform("org", r.left, r.top);
      rs.setFloatUniform("off", pox / (float) pageDown, poy / (float) pageDown);
      rs.setFloatUniform("down", (float) pageDown);
+     rs.setFloatUniform("rad", rad);
+     rs.setFloatUniform("rim", rimBand(r.width(), r.height()));
      p.setShader(rs);
      c.drawRect(r.left, r.top, r.right, r.bottom, p);
      p.setShader(null);
@@ -336,14 +366,15 @@ final class Glass {
    c.restore();
   }
   @Override public void draw(Canvas c) {
+   if (capturing) return;
    android.graphics.Rect b = getBounds(); if (b.width() <= 0 || b.height() <= 0) return;
    float s = Math.max(1f, Ui.dp(1f)); r.set(b.left + s / 2, b.top + s / 2, b.right - s / 2, b.bottom - s / 2);
    float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
    float h = r.height();
    int base = tint != 0 ? tint : (Ui.dark ? Ui.surface : 0xFFFFFFFF);
    boolean live = liveNow();
-   int topA = tint != 0 ? (strong ? (live ? 0xC4 : 0xF2) : (live ? 0xA3 : 0xC9)) : (Ui.dark ? (live ? 0x4D : 0x73) : (live ? 0xB8 : 0xE0));
-   int botA = tint != 0 ? (strong ? (live ? 0x8A : 0xA6) : (live ? 0x73 : 0x8A)) : (Ui.dark ? (live ? 0x2E : 0x40) : (live ? 0x80 : 0x9E));
+   int topA = tint != 0 ? (strong ? (live ? (Ui.dark ? 0xA8 : 0xC4) : (Ui.dark ? 0xDC : 0xF2)) : (live ? 0xA3 : 0xC9)) : (Ui.dark ? (live ? 0x4D : 0x73) : (live ? 0xB8 : 0xE0));
+   int botA = tint != 0 ? (strong ? (live ? (Ui.dark ? 0x62 : 0x8A) : (Ui.dark ? 0x8A : 0xA6)) : (live ? 0x73 : 0x8A)) : (Ui.dark ? (live ? 0x2E : 0x40) : (live ? 0x80 : 0x9E));
    // the page behind, blurred and bent, then the smoke on top
    drawBehind(c, rad);
    // body: light top to darker bottom, so the glass reads as a thick lozenge
@@ -430,13 +461,13 @@ final class Glass {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final android.graphics.Path path = new android.graphics.Path();
   private final float[] radii;
-  private final int tier; private final boolean strong;
+  private final int tier; private final boolean strong; final float corner;
   private final android.widget.ImageView iv; private final LensView lens;
   private Bitmap snap;
 
   FrostView(android.content.Context c, int tier, float radiusDp, boolean topOnly, boolean strong) {
    super(c); this.tier = tier; this.strong = strong; setWillNotDraw(false);
-   float r = Ui.dp(radiusDp);
+   float r = Ui.dp(radiusDp); this.corner = r;
    radii = topOnly ? new float[]{r, r, r, r, 0, 0, 0, 0} : new float[]{r, r, r, r, r, r, r, r};
    if (tier == Frost.TIER_LENS && Build.VERSION.SDK_INT >= 33) {
     lens = new LensView(c, this); iv = null;
@@ -482,6 +513,7 @@ final class Glass {
   }
 
   @Override protected void dispatchDraw(Canvas c) {
+   if (capturing) return;
    int w = getWidth(), h = getHeight();
    if (w <= 0 || h <= 0) { super.dispatchDraw(c); return; }
    android.graphics.RectF r = new android.graphics.RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f);
@@ -512,6 +544,7 @@ final class Glass {
    /** A bare View measured AT_MOST reports the whole spec size, which would balloon a wrap-content parent (the dock, sheet panels) to full screen. Report zero here; FrameLayout's second pass stretches this match-parent child to the final size. */
    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(0, 0); }
    @Override protected void onDraw(Canvas c) {
+    if (capturing) return;
     Bitmap s = host.snapBlur != null ? host.snapBlur : host.snap; int w = getWidth(), h = getHeight();
     if (s == null || w <= 0 || h <= 0) return;
     if (!failed) {
@@ -520,7 +553,9 @@ final class Glass {
       android.graphics.Matrix m = new android.graphics.Matrix();
       m.setScale(s.getWidth() / (float) w, s.getHeight() / (float) h); bs.setLocalMatrix(m);
       if (rs == null) rs = new RuntimeShader(Frost.LENS);
-      rs.setFloatUniform("size", w, h);
+      rs.setFloatUniform("size", (float) w, (float) h);
+      rs.setFloatUniform("rad", host.corner);
+      rs.setFloatUniform("rim", rimBand((float) w, (float) h));
       rs.setInputShader("content", bs);
       lp.setShader(rs); c.drawRect(0, 0, w, h, lp); lp.setShader(null);
       return;

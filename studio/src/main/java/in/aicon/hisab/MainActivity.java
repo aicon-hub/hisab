@@ -217,11 +217,13 @@ public class MainActivity extends Activity {
   int w = Glass.pageSnap.getWidth(), h = Glass.pageSnap.getHeight();
   if (Glass.blurBuf == null || Glass.blurBuf.getWidth() != w || Glass.blurBuf.getHeight() != h) Glass.blurBuf = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
   if (Glass.pxBuf == null || Glass.pxBuf.length != w * h) Glass.pxBuf = new int[w * h];
-  Glass.pageSnap.getPixels(Glass.pxBuf, 0, w, 0, 0, w, h); Frost.stackBlur(Glass.pxBuf, w, h, 5); Glass.blurBuf.setPixels(Glass.pxBuf, 0, w, 0, 0, w, h);
+  Glass.pageSnap.getPixels(Glass.pxBuf, 0, w, 0, 0, w, h);
+  boolean changed = Glass.shouldRepaint(Glass.snapSum(Glass.pageSnap));
+  if (changed || Glass.blurBuf == null) { Frost.stackBlur(Glass.pxBuf, w, h, 6); Glass.blurBuf.setPixels(Glass.pxBuf, 0, w, 0, 0, w, h); }
   Glass.pageSnapBlur = Glass.blurBuf;
   Glass.snapAt = t0; Glass.lastTickMs = (int) (android.os.SystemClock.uptimeMillis() - t0);
   Glass.noteSampleOk();
-  if (Glass.shouldRepaint(Glass.snapSum(Glass.pageSnap))) {
+  if (changed) {
    Glass.refreshTracked();
    android.view.View d = root == null ? null : root.findViewWithTag("glassDiag");
    if (d instanceof android.widget.TextView) ((android.widget.TextView) d).setText(Glass.debugLine());
@@ -244,7 +246,7 @@ public class MainActivity extends Activity {
   int[] dl = new int[2], cl = new int[2];
   dock.getLocationOnScreen(dl); tabHost.getLocationOnScreen(cl);
   android.graphics.Rect behind = new android.graphics.Rect(dl[0] - cl[0], dl[1] - cl[1], dl[0] - cl[0] + dock.getWidth(), dl[1] - cl[1] + dock.getHeight());
-  dockFrost.setSnapshot(Frost.snapshot(tabHost, behind, 8));
+  dockFrost.setSnapshot(Frost.snapshot(tabHost, behind, 4));
  }
 
  /** Snapshot what a frost sheet floats over: the topmost page or layer below it. */
@@ -260,7 +262,7 @@ public class MainActivity extends Activity {
   int[] pl = new int[2], cl = new int[2];
   l.panel.getLocationOnScreen(pl); src.getLocationOnScreen(cl);
   android.graphics.Rect behind = new android.graphics.Rect(pl[0] - cl[0], pl[1] - cl[1], pl[0] - cl[0] + l.panel.getWidth(), pl[1] - cl[1] + l.panel.getHeight());
-  l.frost.setSnapshot(Frost.snapshot(src, behind, 8));
+  l.frost.setSnapshot(Frost.snapshot(src, behind, 4));
  }
 
  /** Frost failed for this sheet: restore the flat rounded panel and drop the frost view. */

@@ -44,7 +44,12 @@ final class Frost {
     cv.save();
     cv.clipRect(behind);
     cv.translate(-behind.left, -behind.top);
-    try { content.draw(cv); } catch (Throwable t) { /* hardware-only content (shaders, effects) cannot draw into a software canvas; keep the backdrop */ }
+    // every glass surface draws nothing while this pass runs, so the page cannot sample its own glass
+    boolean was = Glass.capturing;
+    Glass.capturing = true;
+    try { content.draw(cv); }
+    catch (Throwable t) { Glass.noteSampleFail("capture", t); }
+    finally { Glass.capturing = was; }
     cv.restore();
     return b;
   }
@@ -87,22 +92,28 @@ final class Frost {
     System.arraycopy(out, 0, line, 0, n);
   }
 
-  /** AGSL lens: 9-tap blur around a sample point that bends inwards towards the rim, so content looks magnified through the glass edge. Coordinates are view pixels; the content shader's local matrix maps them into the downscaled snapshot. */
+  /** AGSL lens: samples the blurred snapshot, bends only inside a band at the rim, and splits colour there alone.
+   *  Coordinates are view pixels; the content shader's local matrix maps them into the snapshot. */
   static final String LENS =
       "uniform shader content;\n"
     + "uniform float2 size;\n"
+    + "uniform float rad;\n"
+    + "uniform float rim;\n"
     + "half4 main(float2 p) {\n"
-    + "  float2 uv = p / size;\n"
-    + "  float2 c = uv - 0.5;\n"
-    + "  float d = length(c);\n"
-    + "  float2 dir = d > 1e-4 ? c / d : float2(0.0, 0.0);\n"
-    + "  float bend = 0.045 * smoothstep(0.18, 0.55, d);\n"
-    + "  float2 at = uv - dir * bend;\n"
-    + "  half4 col = content.eval(at * size);\n"
-    + "  half edge = half(smoothstep(0.18, 0.55, d));\n"
-    + "  float2 fr = dir * bend * 0.3;\n"
-    + "  col.r = mix(col.r, content.eval((at - fr) * size).r, edge);\n"
-    + "  col.b = mix(col.b, content.eval((at + fr) * size).b, edge);\n"
+    + "  float2 hs = size * 0.5;\n"
+    + "  float2 q = abs(p - hs) - (hs - rad);\n"
+    + "  float sd = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - rad;\n"
+    + "  float inside = -sd;\n"
+    + "  float t = clamp(inside / max(1.0, rim), 0.0, 1.0);\n"
+    + "  float near = 1.0 - t * t * (3.0 - 2.0 * t);\n"
+    + "  float2 dir = normalize(p - hs + float2(0.0001, 0.0001));\n"
+    + "  float bend = rim * 0.9 * near;\n"
+    + "  float2 at = p - dir * bend;\n"
+    + "  half4 col = content.eval(at);\n"
+    + "  half edge = half(near * near);\n"
+    + "  float2 fr = dir * bend * 0.55;\n"
+    + "  col.r = mix(col.r, content.eval(at - fr).r, edge);\n"
+    + "  col.b = mix(col.b, content.eval(at + fr).b, edge);\n"
     + "  return col;\n"
     + "}\n";
 }
