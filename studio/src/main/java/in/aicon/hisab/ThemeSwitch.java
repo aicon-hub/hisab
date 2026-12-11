@@ -20,7 +20,7 @@ final class ThemeSwitch extends View {
  private float travel; // 0 off, 1 on (animated)
  private float wake; // lagging knob position while travelling
  private ValueAnimator anim;
- private final Glass.Spring knobSpring = new Glass.Spring(150, 13);
+ private final Motion.Spring knobSpring = new Motion.Spring(150, 13);
 
  ThemeSwitch(MainActivity a, boolean start, OnChange listener) {
   super(a); this.on = start; this.listener = listener;
@@ -48,14 +48,14 @@ final class ThemeSwitch extends View {
   Ui.buzzTick(this);
   if (fire && listener != null) listener.changed(v);
   if (!Ui.motion(this)) { travel = v ? 1f : 0f; wake = travel; invalidate(); return; }
-  Glass.stop(anim);
+  Motion.stop(anim);
   knobSpring.snap(travel * 100);
   final float target = v ? 100f : 0f;
-  anim = Glass.loop(this, (f, dt) -> {
+  anim = Motion.loop(this, (f, dt) -> {
    travel = knobSpring.step(target, dt) / 100f;
    wake += (travel - wake) * Math.min(1f, dt * 14f);
    invalidate();
-   if (knobSpring.settled(target)) { travel = v ? 1f : 0f; wake = travel; invalidate(); Glass.stop(anim); }
+   if (knobSpring.settled(target)) { travel = v ? 1f : 0f; wake = travel; invalidate(); Motion.stop(anim); }
   });
  }
 
@@ -65,7 +65,7 @@ final class ThemeSwitch extends View {
   float l = (w - tw) / 2f, t = (h - th) / 2f, r = l + tw, b = t + th;
   float cy = (t + b) / 2f;
   // glass track
-  Glass.shadeRect(c, l, t, r, b, th / 2f);
+  Ui.shadeRect(c, l, t, r, b, th / 2f);
   // knob with its trailing wake merged like liquid
   float kr = th / 2f - Ui.dp(3.5f);
   float kx = l + th / 2f + travel * (tw - th);
@@ -78,11 +78,10 @@ final class ThemeSwitch extends View {
   float bite = kr * (0.25f + 0.55f * (1f - travel));
   c.drawCircle(kx + kr * 0.45f, cy - kr * 0.18f, bite, paint);
   // rim
-  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Glass.glassEdge());
+  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Ui.edge());
   c.drawCircle(kx, cy, kr, paint);
   paint.setStyle(Paint.Style.FILL);
-  Glass.specular(c, (l + r) / 2f, t + Ui.dp(3), tw * 0.4f);
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 }

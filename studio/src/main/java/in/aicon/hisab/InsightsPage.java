@@ -52,7 +52,7 @@ final class InsightsPage {
   c.addView(Kit.sectionHead(a, "By category", null, null));
   { LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("pieScopeSwitch");
    String[][] opts = {{"month", "This month"}, {"year", "This year"}, {"all", "All time"}};
-   for (String[] o : opts) { boolean on = o[0].equals(pieScope); TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true); t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9)); if (on) t.setBackground(Glass.ui ? Glass.tinted(18, Ui.accent, true) : Ui.shape(Ui.accent, 18)); t.setContentDescription(L.t(o[1])); Ui.tap(t, () -> { db.setPref("pieScope", o[0]); a.refresh(); }); seg.addView(t, Ui.weight(1)); }
+   for (String[] o : opts) { boolean on = o[0].equals(pieScope); TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true); t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9)); if (on) t.setBackground(Ui.solid(18, Ui.accent)); t.setContentDescription(L.t(o[1])); Ui.tap(t, () -> { db.setPref("pieScope", o[0]); a.refresh(); }); seg.addView(t, Ui.weight(1)); }
    c.addView(seg, Ui.lpm(-1, -2, 0, 0, 0, 12));
    if (sv[0] instanceof SwipeScroll) { ((SwipeScroll) sv[0]).zone = seg; ((SwipeScroll) sv[0]).zoneSwipe = dir -> { Ui.buzzTick(sv[0]); shiftScope(a, dir); }; } }
   final String pFrom = pieAll ? "0000-01-01" : pieYear ? ym.getYear() + "-01-01" : Fmt.from(ym), pTo = pieAll ? "9999-12-31" : pieYear ? ym.getYear() + "-12-31" : Fmt.to(ym);

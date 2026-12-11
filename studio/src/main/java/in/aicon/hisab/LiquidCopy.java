@@ -28,10 +28,10 @@ final class LiquidCopy extends FrameLayout {
   super(a); this.a = a; this.icon = icon; this.text = text; this.doneText = doneText; this.action = action;
   goo = new GooView(a); addView(goo, new LayoutParams(-1, -1));
   pill = new FrameLayout(a);
-  pill.setBackground(Glass.pill(26));
+  pill.setBackground(Ui.capsule(26));
   android.widget.LinearLayout row = new android.widget.LinearLayout(a); row.setOrientation(android.widget.LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER);
-  glyph = Ui.icon(a, icon, 20, Glass.glassInk()); row.addView(glyph);
-  label = Ui.text(a, text, 14, Glass.glassInk(), true); label.setPadding(Ui.dp(8), 0, 0, 0); row.addView(label);
+  glyph = Ui.icon(a, icon, 20, Ui.ink); row.addView(glyph);
+  label = Ui.text(a, text, 14, Ui.ink, true); label.setPadding(Ui.dp(8), 0, 0, 0); row.addView(label);
   pill.addView(row, new LayoutParams(-2, -2, Gravity.CENTER));
   addView(pill, new LayoutParams(-2, -2, Gravity.CENTER));
   setClipChildren(false); setClipToPadding(false);
@@ -47,39 +47,39 @@ final class LiquidCopy extends FrameLayout {
   if (!Ui.motion(this)) { flash(); return; }
   if (done) return;
   done = true;
-  glyph.setImageDrawable(new Icons.Draw("check", Glass.glassInk()));
+  glyph.setImageDrawable(new Icons.Draw("check", Ui.ink));
   label.setText(L.t(doneText));
   setContentDescription(L.t(doneText));
-  Glass.stop(anim);
-  final Glass.Spring s = new Glass.Spring(180, 14); s.snap(0);
-  anim = Glass.loop(this, (f, dt) -> {
+  Motion.stop(anim);
+  final Motion.Spring s = new Motion.Spring(180, 14); s.snap(0);
+  anim = Motion.loop(this, (f, dt) -> {
    progress = s.step(1f, dt);
    pill.setScaleX(1f + 0.06f * (float) Math.sin(progress * Math.PI));
    pill.setScaleY(1f - 0.05f * (float) Math.sin(progress * Math.PI));
    goo.blob(f, progress);
-   if (s.settled(1f)) { Glass.stop(anim); postDelayed(this::reset, 1400); }
+   if (s.settled(1f)) { Motion.stop(anim); postDelayed(this::reset, 1400); }
   });
  }
 
  /** Reduce motion: swap the words without animation. */
  private void flash() {
-  glyph.setImageDrawable(new Icons.Draw("check", Glass.glassInk()));
+  glyph.setImageDrawable(new Icons.Draw("check", Ui.ink));
   label.setText(L.t(doneText)); setContentDescription(L.t(doneText));
   postDelayed(this::reset, 1400);
  }
 
  private void reset() {
   done = false; progress = 0;
-  glyph.setImageDrawable(new Icons.Draw(icon, Glass.glassInk()));
+  glyph.setImageDrawable(new Icons.Draw(icon, Ui.ink));
   label.setText(L.t(text)); setContentDescription(L.t(text));
   pill.setScaleX(1f); pill.setScaleY(1f); goo.clear();
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 
  /** Draws the blob that detaches from the pill and floats up. */
  private static final class GooView extends FrameLayout {
-  private final Glass.Goo g = new Glass.Goo();
+  private final Ui.Blobs g = new Ui.Blobs();
   private float p = -1f; private int seed;
   GooView(MainActivity a) { super(a); setWillNotDraw(false); setClipChildren(false); setClipToPadding(false); }
   void blob(int f, float progress) { seed = f; p = progress; invalidate(); }

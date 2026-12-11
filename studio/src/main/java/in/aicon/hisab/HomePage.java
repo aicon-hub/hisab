@@ -12,7 +12,6 @@ final class HomePage {
 
  static View build(MainActivity a) {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
-  if (db.flag("glassDebug", false)) { android.widget.TextView diag = Ui.text(a, Glass.debugLine(), 11, Ui.muted, false); diag.setTag("glassDiag"); c.addView(diag); }
   LocalDate today = LocalDate.now(); YearMonth ym = YearMonth.from(today);
   Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
   Map<Long, Long> budget = db.budgets(), byCat = db.expenseByCat(Fmt.from(ym), Fmt.to(ym));
@@ -85,7 +84,7 @@ final class HomePage {
   if (secAcc) {
   TextView hide=Ui.pill(a,db.flag("hideAll",false)?"Show balances":"Hide balances",db.flag("hideAll",false));hide.setTag("balanceToggle");c.addView(hide,Ui.lpm(-2,-2,0,0,0,12));Ui.tap(hide,()->{db.setPref("hideAll",db.flag("hideAll",false)?"0":"1");a.refresh();});
   HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); long total = 0;
-  for (Store.Acc x : db.accounts()) { long bal = db.balance(x); total += bal; LinearLayout card = Ui.col(a); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(22) : Ui.shape(Ui.surface, 22); card.setBackground(d); Glass.track(card, d); } card.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(18), Ui.dp(14)); card.addView(Ui.badge(a, x.kind.equals("cash") ? "cash" : x.kind.equals("bank") ? "bank" : x.kind.equals("card") ? "card" : "wallet", 36, Ui.surface2, Ui.ink)); TextView n = Ui.text(a, x.name, 13, Ui.muted, true); n.setPadding(0, Ui.dp(12), 0, Ui.dp(4)); card.addView(n); card.addView(Ui.big(a, Privacy.amount(db,x,bal), 19, bal < 0 ? Ui.neg : Ui.ink)); String sms=BankSms.display(db,x.id);if(sms!=null)card.addView(Ui.text(a,sms,11,Ui.muted,false),Ui.lpm(-1,-2,0,6,0,0)); row.addView(card, Ui.lpm(Ui.dp(170), -2, 0, 0, 10, 0)); }
+  for (Store.Acc x : db.accounts()) { long bal = db.balance(x); total += bal; LinearLayout card = Ui.col(a); { android.graphics.drawable.Drawable d = Ui.card(22); card.setBackground(d); } card.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(18), Ui.dp(14)); card.addView(Ui.badge(a, x.kind.equals("cash") ? "cash" : x.kind.equals("bank") ? "bank" : x.kind.equals("card") ? "card" : "wallet", 36, Ui.surface2, Ui.ink)); TextView n = Ui.text(a, x.name, 13, Ui.muted, true); n.setPadding(0, Ui.dp(12), 0, Ui.dp(4)); card.addView(n); card.addView(Ui.big(a, Privacy.amount(db,x,bal), 19, bal < 0 ? Ui.neg : Ui.ink)); String sms=BankSms.display(db,x.id);if(sms!=null)card.addView(Ui.text(a,sms,11,Ui.muted,false),Ui.lpm(-1,-2,0,6,0,0)); row.addView(card, Ui.lpm(Ui.dp(170), -2, 0, 0, 10, 0)); }
   hs.addView(row); c.addView(hs);
   c.addView(Ui.text(a, L.t("Total across accounts")+"  " + (Privacy.anyHidden(db)?"••••":Fmt.money(total)), 12.5f, Ui.muted, true), Ui.lpm(-2, -2, 2, 12, 0, 0));
   }
@@ -93,7 +92,7 @@ final class HomePage {
   if (!budget.isEmpty() && HomeCustom.on(db, "budgets")) {
    c.addView(Kit.sectionHead(a, "Budgets", "Edit", () -> Pages.budgets(a)));
    HorizontalScrollView bs = new HorizontalScrollView(a); bs.setHorizontalScrollBarEnabled(false); LinearLayout br = Ui.row(a);
-   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 6) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(22) : Ui.shape(Ui.surface, 22); cell.setBackground(d); Glass.track(cell, d); } cell.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(12));
+   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 6) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Ui.card(22); cell.setBackground(d); } cell.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(12));
     cell.addView(new Charts.Ring(a, Math.min(f, 1f), f > 1f ? Ui.neg : (Ui.dark ? Ui.accent : Ui.ink), ct.icon), Ui.lp(Ui.dp(72), Ui.dp(72))); TextView nm = Ui.text(a, ct.name, 13, Ui.ink, true); nm.setPadding(0, Ui.dp(10), 0, Ui.dp(3)); cell.addView(nm); cell.addView(Ui.text(a, f > 1f ? "Over by " + Fmt.compact(used - e.getValue()) : Fmt.compact(Math.max(0, e.getValue() - used)) + " left", 12, f > 1f ? Ui.neg : Ui.muted, false));
     br.addView(cell, Ui.lpm(Ui.dp(116), -2, 0, 0, 10, 0)); Ui.tap(cell, () -> Pages.budgets(a)); }
    bs.addView(br); c.addView(bs);
@@ -229,13 +228,13 @@ final class HomePage {
  }
 
  static View stat(MainActivity a, String k, String v) { LinearLayout l = Ui.col(a); l.addView(Ui.text(a, k, 12, Ui.muted, true)); TextView t = Ui.text(a, v, 14.5f, Ui.ink, true); t.setPadding(0, Ui.dp(4), 0, 0); l.addView(t); return l; }
- static View pill(MainActivity a, String k, String v, int color) { LinearLayout l = Ui.col(a); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(22) : Ui.shape(Ui.surface, 22); l.setBackground(d); Glass.track(l, d); } l.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14)); l.addView(Ui.text(a, k, 12.5f, Ui.muted, true)); TextView t = Ui.big(a, v, 21, color); t.setPadding(0, Ui.dp(6), 0, 0); l.addView(t); return l; }
+ static View pill(MainActivity a, String k, String v, int color) { LinearLayout l = Ui.col(a); { android.graphics.drawable.Drawable d = Ui.card(22); l.setBackground(d); } l.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14)); l.addView(Ui.text(a, k, 12.5f, Ui.muted, true)); TextView t = Ui.big(a, v, 21, color); t.setPadding(0, Ui.dp(6), 0, 0); l.addView(t); return l; }
 
  static View dueRow(MainActivity a, Store.Rec r, LocalDate today) {
   LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(9), 0, Ui.dp(9)); row.addView(Ui.badge(a, "repeat", 40, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(40), Ui.dp(40), 0, 0, 12, 0));
   long days = java.time.temporal.ChronoUnit.DAYS.between(today, LocalDate.parse(r.next)); String when = days < 0 ? "Overdue" : days == 0 ? "Today" : days == 1 ? "Tomorrow" : L.isMl()?days+" ദിവസത്തിൽ":"In " + days + " days";
   LinearLayout m = Ui.col(a); m.addView(Ui.text(a, r.title, 15, Ui.ink, true)); TextView s = Ui.text(a, L.t(when) + " · " + Fmt.money(r.amount), 12.5f, days < 0 ? Ui.neg : Ui.muted, false); s.setPadding(0, Ui.dp(3), 0, 0); m.addView(s); row.addView(m, Ui.weight(1));
-  TextView add = Ui.text(a, "Add", 13, Ui.onAccent, true); add.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8)); add.setBackground(Glass.ui ? Glass.tinted(18, Ui.accent, true) : Ui.shape(Ui.accent, 18)); row.addView(add); Ui.tap(add, () -> { a.db.confirm(r); a.refresh(); a.toast(r.title + " added", null); });
+  TextView add = Ui.text(a, "Add", 13, Ui.onAccent, true); add.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8)); add.setBackground(Ui.solid(18, Ui.accent)); row.addView(add); Ui.tap(add, () -> { a.db.confirm(r); a.refresh(); a.toast(r.title + " added", null); });
   return row;
  }
 
@@ -247,7 +246,7 @@ final class HomePage {
  }
 
  static View quickAdd(MainActivity a) {
-  LinearLayout r = Ui.row(a); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(28) : Ui.outline(Ui.surface, Ui.line, 28, 1); r.setBackground(d); Glass.track(r, d); } r.setPadding(Ui.dp(18), Ui.dp(4), Ui.dp(6), Ui.dp(4));
+  LinearLayout r = Ui.row(a); { android.graphics.drawable.Drawable d = Ui.card(28); r.setBackground(d); } r.setPadding(Ui.dp(18), Ui.dp(4), Ui.dp(6), Ui.dp(4));
   EditText e = new EditText(a); e.setHint(L.t("Type it: tea 40")); e.setHintTextColor(Ui.withAlpha(Ui.ink, 0xA6)); e.setTextColor(Ui.ink); e.setTextSize(15); e.setTypeface(Ui.body); e.setBackground(null); e.setSingleLine(true); e.setImeOptions(EditorInfo.IME_ACTION_DONE); e.setInputType(InputType.TYPE_CLASS_TEXT); e.setTag("quickEntry");
   animateHint(e);
   r.addView(e, Ui.weight(1));

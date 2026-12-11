@@ -36,7 +36,7 @@ final class Subscriptions {
   Kit.page(a, "Subscriptions", null, null, c -> {
    List<Hit> hits = detect(db);
    long total = 0; for (Hit h : hits) total += h.monthly;
-   LinearLayout hero = Ui.col(a); hero.setBackground(Glass.ui ? Glass.tinted(30, Ui.accent, true) : Ui.shape(Ui.accent, 30)); if (Glass.ui) hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
+   LinearLayout hero = Ui.col(a); hero.setBackground(Ui.solid(30, Ui.accent)); hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
    hero.addView(Ui.text(a, "Repeating charges", 13, Ui.onAccentSub, true));
    TextView big = Ui.big(a, Fmt.money(total) + " a month", 34, Ui.onAccent); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(big);
    hero.addView(Ui.text(a, hits.isEmpty() ? "No repeating charges found yet. They appear once the same entry repeats on a steady rhythm." : hits.size() + (hits.size() == 1 ? " repeating charge" : " repeating charges") + " spotted in your entries", 13, Ui.onAccentSub, false));

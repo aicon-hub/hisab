@@ -58,4 +58,39 @@ final class Motion {
   for (int i = 0; i < g.getChildCount() && i < 3; i++) { ViewGroup r = column(g.getChildAt(i), depth + 1); if (r != null) return r; }
   return null;
  }
+
+ // ----- spring motion and the per-frame clock the custom controls run on -----
+
+ /** Spring integrated per frame, for liquid-feeling motion. */
+ static final class Spring {
+  float value, vel;
+  private final float stiffness, damping;
+  Spring(float stiffness, float damping) { this.stiffness = stiffness; this.damping = damping; }
+  /** Advances the spring toward target by dt seconds. */
+  float step(float target, float dt) {
+   if (dt > 0.05f) dt = 0.05f;
+   float a = -stiffness * (value - target) - damping * vel;
+   vel += a * dt; value += vel * dt;
+   return value;
+  }
+  boolean settled(float target) { return Math.abs(value - target) < 0.4f && Math.abs(vel) < 4f; }
+  void snap(float v) { value = v; vel = 0f; }
+ }
+
+ /** Runs a per-frame callback while the view is attached. */
+ static android.animation.ValueAnimator loop(View v, FrameCallback cb) {
+  final long[] last = {System.nanoTime()}; final int[] frame = {0};
+  android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+  anim.setDuration(1000000L);
+  anim.addUpdateListener(x -> {
+   long now = System.nanoTime(); float dt = (now - last[0]) / 1e9f; last[0] = now;
+   cb.frame(frame[0]++, dt);
+  });
+  anim.start();
+  return anim;
+ }
+ interface FrameCallback { void frame(int frame, float dt); }
+
+ /** Stops an animator safely. */
+ static void stop(android.animation.ValueAnimator a) { if (a != null) a.cancel(); }
 }
