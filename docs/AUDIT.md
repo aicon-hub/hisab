@@ -92,3 +92,12 @@
 - Dark mode: strong tinted panels 0xC4/0x8A -> 0xA8/0x62, so the discs read as smoked glass rather than solid dark discs (his "1 failed" on 1.0.60).
 - New tests: glassDrawsNothingWhileTheSnapshotIsTaken, rimBandKeepsTheFringeAtTheEdge, lensShadersMaskByDistanceFromTheRim. Suite 474 tests, 0 failures.
 - Not provable off-device: the AGSL output on his GPU. Robolectric never runs RuntimeShader, so the tests pin the geometry decisions and the capture rule, and the phone shows the rest.
+
+## 1.0.63-pro (versionCode 86)
+- His instruction, 11 Dec 11:50 PM: remove liquid glass entirely from Hisab. Not disabled, removed.
+- Deleted: Glass.java (glass Panel drawable, page snapshot and capture, PANEL_LENS AGSL shader, sampling watchdog, page checksum gating, tracked-view refresh, rim geometry) and Frost.java (snapshot capture, stack blur, FrostView, LensView, LENS AGSL shader, tier selection). Also the gooey-merge shader that the count stepper, copy pill and slide-to-confirm used.
+- Removed from MainActivity: the draw-clock snapshot ticks, dock frost and sheet capture paths, the frost views and the glass diagnostics hook. The dock capsule position logic (capTarget) was real layout work and is kept, now on a plain frame.
+- Removed from Settings: the "Liquid glass look" switch, the "Glass detail" Full/Simple row and the hidden Version-tap-5x diagnostics toggle. Strings removed from L2 and L3 so no dead keys remain in either language.
+- Tests deleted: GlassPanelTest, FrostTest, FrostLayoutTest, LiquidGlassTest (44 tests). They covered code that no longer exists.
+- Replaced, not disabled: Ui.card (surface + hairline), Ui.solid (flat fill), Ui.capsule, Ui.edge, Ui.shadeRect, Ui.Blobs (plain circles where the gooey merge was). The page colour wash moved to Ui.Wash and is kept, because it is the app's palette. Spring motion and the per-frame clock moved to Motion.java for the steppers, sliders and switches.
+- Suite after the change: 57 classes, 430 tests, 0 failures.
