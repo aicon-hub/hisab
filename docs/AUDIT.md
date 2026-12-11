@@ -82,3 +82,13 @@
 - Churn fix: reusable buffers, sparse page checksum gates repaints. Watchdog: 3 sampling failures drop to simple mode (the 1.0.59 look) app-wide; HisabGlass logcat. Look > Glass detail Full/Simple switch (EN+ML). Hidden diagnostics line (tap Version 5 times).
 - New tests: watchdogDegradesAfterRepeatedFailures, unchangedSnapshotDoesNotRepaint, staleOrSimpleMeansNotLive, fringeBlendKeepsTheCentreBlurred (AGSL-gated; locally verifies the blurred-source property via fallback).
 - NOT proven off-device: actual AGSL output on his GPU. His phone shows it; item 4 of the phone test collects the diagnostics line if anything is still wrong.
+
+## 1.0.62-pro (versionCode 85)
+- 1.0.61 still looked broken on his phone. Root cause found by reading the device path, not the renders: the page snapshot was taken of the page host, which contains every glass panel, and each panel draws the previous snapshot inside itself. Every tick fed the last frame's glass back into the next snapshot, so the smear compounded and text ghosted and drifted.
+- Second cause of the rainbow: both lens shaders masked the colour fringe with a smoothstep on distance from the panel centre normalised by its size. On a wide, short surface that mask is almost fully on well before the rim, so red and blue split across most of the bar.
+- Fixed: `Glass.capturing` is set while `Frost.snapshot` draws, and every glass surface (Panel, FrostView, LensView) draws nothing during that pass, so the snapshot holds only the real page. Fringe and bend now use the rounded-rect distance field in pixels, inside a band capped at a fifth of the short side (`Glass.rimBand`, `Glass.rimNear`), in `Glass.Panel.PANEL_LENS` and `Frost.LENS`.
+- Sharper sampling: page snapshot downscale 4 -> 2, dock and sheet 8 -> 4, blur radius 5 -> 6 at page scale and 3 -> 4 at dock scale, and the blur is skipped when the sparse page checksum has not changed.
+- Capture failures are no longer silent: a throw from `content.draw` is logged to HisabGlass and counted by the watchdog, so a phone that cannot sample degrades to the flat look instead of painting quietly.
+- Dark mode: strong tinted panels 0xC4/0x8A -> 0xA8/0x62, so the discs read as smoked glass rather than solid dark discs (his "1 failed" on 1.0.60).
+- New tests: glassDrawsNothingWhileTheSnapshotIsTaken, rimBandKeepsTheFringeAtTheEdge, lensShadersMaskByDistanceFromTheRim. Suite 474 tests, 0 failures.
+- Not provable off-device: the AGSL output on his GPU. Robolectric never runs RuntimeShader, so the tests pin the geometry decisions and the capture rule, and the phone shows the rest.
