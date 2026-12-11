@@ -18,7 +18,6 @@ public class ShotTest {
  static void snap(MainActivity a, String name) throws Exception {
   View v = a.getWindow().getDecorView(); int w = 1080, h = 2340;
   v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h);
-  a.pageTick();
   Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
   try (FileOutputStream o = new FileOutputStream(OUT + "/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
  }

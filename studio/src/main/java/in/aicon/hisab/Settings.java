@@ -135,16 +135,6 @@ final class Settings {
 
    if (sec.equals("look")) {
    LinearLayout look = Ui.card(a); look.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
-   LinearLayout gl = Ui.row(a);
-   gl.setPadding(0, Ui.dp(13), 0, Ui.dp(13));
-   gl.addView(Ui.text(a, "Liquid glass look", 15.5f, Ui.ink, true), Ui.weight(1));
-   ThemeSwitch gsw = new ThemeSwitch(a, Glass.ui, on -> { db.setPref("glassUi", on ? "1" : "0"); Glass.ui = on; a.restyle(); });
-   gsw.setTag("glassUi"); gsw.setContentDescription(L.t("Liquid glass look"));
-   gl.addView(gsw, Ui.lp(Ui.dp(64), Ui.dp(48)));
-   look.addView(gl);
-   look.addView(Ui.divider(a));
-   look.addView(item(a, "spark", "Glass detail", db.pref("glassDetail", "Full"), () -> choose(a, "Glass detail", "glassDetail", new String[]{"Full", "Simple"}, db.pref("glassDetail", "Full"), true)));
-   look.addView(Ui.divider(a));
    look.addView(item(a, "moon", "Appearance", db.pref("appearance", "System"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Colour theme", db.pref("palette", Palettes.DEFAULT), () -> choose(a, "Colour theme", "palette", Palettes.choices(), db.pref("palette", Palettes.DEFAULT), true)));
@@ -362,7 +352,7 @@ final class Settings {
    ab.addView(t);
    TextView vt = Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true);
    ab.addView(vt);
-   vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n); if (n >= 5) { db.setPref("vtaps", "0"); boolean on = !db.flag("glassDebug", false); db.setPref("glassDebug", on ? "1" : "0"); Glass.debug = on; a.toast(on ? "Glass diagnostics on" : "Glass diagnostics off", null); } });
+   vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n);  });
    String st = a.db.pref("startOpenMs", ""); if (!st.isEmpty()) ab.addView(Ui.text(a, "Last start: opened in " + st + " ms, first screen in " + a.db.pref("startScreenMs", "?") + " ms", 12, Ui.muted, false));
    ab.addView(item(a, "info", "Install says a different certificate?", "Steps for the one-time update after the signing key changed", () -> Sheets.confirm(a, "Install says a different certificate?", UPDATE_HELP, "Got it", () -> { })));
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));

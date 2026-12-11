@@ -22,7 +22,7 @@ final class ElasticSlider extends View {
  private boolean dragging;
  private float lastX, stretch; // signed px stretch of the puck
  private ValueAnimator anim;
- private final Glass.Spring stretchSpring = new Glass.Spring(240, 15);
+ private final Motion.Spring stretchSpring = new Motion.Spring(240, 15);
 
  ElasticSlider(MainActivity a) {
   super(a);
@@ -44,7 +44,7 @@ final class ElasticSlider extends View {
  @Override public boolean onTouchEvent(MotionEvent e) {
   switch (e.getActionMasked()) {
    case MotionEvent.ACTION_DOWN:
-    dragging = true; lastX = e.getX(); Glass.stop(anim); Ui.buzzTick(this);
+    dragging = true; lastX = e.getX(); Motion.stop(anim); Ui.buzzTick(this);
     moveTo(e.getX());
     return true;
    case MotionEvent.ACTION_MOVE:
@@ -73,11 +73,11 @@ final class ElasticSlider extends View {
  private void relax() {
   if (!Ui.motion(this)) { stretch = 0; invalidate(); return; }
   stretchSpring.snap(stretch);
-  Glass.stop(anim);
-  anim = Glass.loop(this, (f, dt) -> {
+  Motion.stop(anim);
+  anim = Motion.loop(this, (f, dt) -> {
    stretch = stretchSpring.step(0, dt);
    invalidate();
-   if (stretchSpring.settled(0)) { stretch = 0; invalidate(); Glass.stop(anim); }
+   if (stretchSpring.settled(0)) { stretch = 0; invalidate(); Motion.stop(anim); }
   });
  }
 
@@ -85,7 +85,7 @@ final class ElasticSlider extends View {
   float l = trackL(), r = trackR(), cy = cy();
   float th = Ui.dp(10);
   // glass track
-  Glass.shadeRect(c, l, cy - th / 2f, r, cy + th / 2f, th / 2f);
+  Ui.shadeRect(c, l, cy - th / 2f, r, cy + th / 2f, th / 2f);
   // filled part in the tint colour
   float px = puckX();
   paint.setColor(Ui.withAlpha(tint == 0xFFFFFFFF ? Ui.accent : tint, 0xCC));
@@ -97,11 +97,10 @@ final class ElasticSlider extends View {
   paint.setColor(tint == 0xFFFFFFFF ? Ui.accent : tint);
   RectF puck = new RectF(px - pr - (dir < 0 ? sx : 0), cy - pr, px + pr + (dir > 0 ? sx : 0), cy + pr);
   c.drawRoundRect(puck, pr, pr, paint);
-  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Glass.glassEdge());
+  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Ui.edge());
   c.drawRoundRect(puck, pr, pr, paint);
   paint.setStyle(Paint.Style.FILL);
-  Glass.specular(c, px, cy - pr + Ui.dp(2.5f), pr * 0.9f);
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 }

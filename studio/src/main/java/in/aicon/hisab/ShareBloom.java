@@ -26,10 +26,10 @@ final class ShareBloom extends FrameLayout {
  ShareBloom(MainActivity a, String text, Action action) {
   super(a); this.action = action;
   setWillNotDraw(false);
-  setBackground(Glass.pill(24));
+  setBackground(Ui.capsule(24));
   LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER);
-  ImageView glyph = Ui.icon(a, "share", 18, Glass.glassInk()); row.addView(glyph);
-  TextView label = Ui.text(a, text, 13.5f, Glass.glassInk(), true); label.setPadding(Ui.dp(7), 0, 0, 0); row.addView(label);
+  ImageView glyph = Ui.icon(a, "share", 18, Ui.ink); row.addView(glyph);
+  TextView label = Ui.text(a, text, 13.5f, Ui.ink, true); label.setPadding(Ui.dp(7), 0, 0, 0); row.addView(label);
   addView(row, new LayoutParams(-2, -2, Gravity.CENTER));
   setClipChildren(false); setClipToPadding(false);
   setContentDescription(L.t(text));
@@ -42,12 +42,12 @@ final class ShareBloom extends FrameLayout {
   if (!Ui.motion(this)) { action.run(); return; }
   if (busy) return;
   busy = true;
-  Glass.stop(anim);
+  Motion.stop(anim);
   final long[] t0 = {System.nanoTime()};
-  anim = Glass.loop(this, (f, dt) -> {
+  anim = Motion.loop(this, (f, dt) -> {
    bloom = (System.nanoTime() - t0[0]) / 7.0e8f;
    invalidate();
-   if (bloom >= 1f) { Glass.stop(anim); bloom = -1f; busy = false; invalidate(); action.run(); }
+   if (bloom >= 1f) { Motion.stop(anim); bloom = -1f; busy = false; invalidate(); action.run(); }
   });
  }
 
@@ -73,5 +73,5 @@ final class ShareBloom extends FrameLayout {
   }
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 }

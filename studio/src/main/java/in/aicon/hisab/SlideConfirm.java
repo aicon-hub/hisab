@@ -32,7 +32,7 @@ final class SlideConfirm extends FrameLayout {
  SlideConfirm(MainActivity a, String text, Action action) {
   super(a); this.action = action; this.text = text;
   setWillNotDraw(false);
-  label = Ui.text(a, text, 14, Glass.glassInk(), true);
+  label = Ui.text(a, text, 14, Ui.ink, true);
   addView(label, new LayoutParams(-2, -2, Gravity.CENTER));
   arrow = Ui.icon(a, "right", 22, Ui.onAccent);
   addView(arrow, new LayoutParams(Ui.dp(22), Ui.dp(22), Gravity.CENTER));
@@ -61,7 +61,7 @@ final class SlideConfirm extends FrameLayout {
   switch (e.getActionMasked()) {
    case MotionEvent.ACTION_DOWN:
     if (puckX < 0) puckX = minX();
-    if (Math.abs(x - puckX) < puckR() * 2.2f) { dragging = true; Glass.stop(anim); Ui.buzzTick(this); return true; }
+    if (Math.abs(x - puckX) < puckR() * 2.2f) { dragging = true; Motion.stop(anim); Ui.buzzTick(this); return true; }
     return super.onTouchEvent(e);
    case MotionEvent.ACTION_MOVE:
     if (!dragging) return true;
@@ -84,13 +84,13 @@ final class SlideConfirm extends FrameLayout {
 
  private void springBack() {
   if (!Ui.motion(this)) { puckX = minX(); fill = 0; label.setAlpha(1f); label.setText(L.t(text)); positionArrow(); invalidate(); return; }
-  final Glass.Spring s = new Glass.Spring(170, 13); s.snap(puckX);
-  anim = Glass.loop(this, (f, dt) -> {
+  final Motion.Spring s = new Motion.Spring(170, 13); s.snap(puckX);
+  anim = Motion.loop(this, (f, dt) -> {
    puckX = s.step(minX(), dt);
    fill = Math.max(0f, (puckX - minX()) / Math.max(1f, maxX() - minX()));
    label.setAlpha(1f - fill * 1.2f); label.setText(L.t(text));
    positionArrow(); invalidate();
-   if (s.settled(minX())) { puckX = minX(); fill = 0; label.setAlpha(1f); positionArrow(); invalidate(); Glass.stop(anim); }
+   if (s.settled(minX())) { puckX = minX(); fill = 0; label.setAlpha(1f); positionArrow(); invalidate(); Motion.stop(anim); }
   });
  }
 
@@ -100,14 +100,14 @@ final class SlideConfirm extends FrameLayout {
   confirmed = true;
   arrow.setImageDrawable(new Icons.Draw("check", Ui.onAccent));
   Ui.buzzOk(this);
-  Glass.stop(anim);
+  Motion.stop(anim);
   fill = 1f; label.setAlpha(0f);
   if (!Ui.motion(this)) { invalidate(); action.run(); return; }
-  final Glass.Spring s = new Glass.Spring(150, 12); s.snap(puckX < 0 ? minX() : puckX);
-  anim = Glass.loop(this, (f, dt) -> {
+  final Motion.Spring s = new Motion.Spring(150, 12); s.snap(puckX < 0 ? minX() : puckX);
+  anim = Motion.loop(this, (f, dt) -> {
    puckX = s.step(maxX(), dt);
    positionArrow(); invalidate();
-   if (s.settled(maxX())) { Glass.stop(anim); action.run(); }
+   if (s.settled(maxX())) { Motion.stop(anim); action.run(); }
   });
  }
 
@@ -123,8 +123,7 @@ final class SlideConfirm extends FrameLayout {
   int w = getWidth(), h = getHeight();
   float l = getPaddingLeft(), t = getPaddingTop(), r = l + trackW(), b = h - getPaddingBottom();
   // glass track
-  Glass.shadeRect(c, l, t, r, b, (b - t) / 2f);
-  Glass.specular(c, (l + r) / 2f, t + Ui.dp(3), (r - l) * 0.45f);
+  Ui.shadeRect(c, l, t, r, b, (b - t) / 2f);
   float px = puckX < 0 ? minX() : puckX;
   float cy = (t + b) / 2f, pr = puckR();
   // accent fill up to the puck, merged with the puck circle through smin
@@ -142,10 +141,10 @@ final class SlideConfirm extends FrameLayout {
   // puck
   paint.setColor(confirmed ? Ui.pos : (Ui.dark ? Ui.accent : Ui.ink));
   c.drawCircle(px, cy, pr, paint);
-  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Glass.glassEdge());
+  paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1, Ui.dp(1))); paint.setColor(Ui.edge());
   c.drawCircle(px, cy, pr, paint);
   paint.setStyle(Paint.Style.FILL);
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 }

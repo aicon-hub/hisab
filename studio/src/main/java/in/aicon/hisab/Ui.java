@@ -142,7 +142,7 @@ final class Ui {
  }
 
  static LinearLayout card(Context c) {
-  LinearLayout l = col(c); { android.graphics.drawable.Drawable d = Glass.ui ? Glass.panel(24) : shape(surface, 24); l.setBackground(d); Glass.track(l, d); } if (Glass.ui) l.setElevation(dp(5)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
+  LinearLayout l = col(c); { android.graphics.drawable.Drawable d = card(24); l.setBackground(d); } l.setElevation(dp(5)); l.setPadding(dp(18), dp(16), dp(18), dp(16)); return l;
  }
 
  static ImageView icon(Context c, String name, float sizeDp, int color) {
@@ -151,8 +151,7 @@ final class Ui {
 
  /** Circular icon badge. */
  static FrameLayout badge(Context c, String icon, float sizeDp, int fill, int fg) {
-  FrameLayout f = new FrameLayout(c); android.graphics.drawable.Drawable d = Glass.ui ? Glass.tinted(sizeDp / 2, fill, true) : shape(fill, sizeDp / 2); f.setBackground(d); Glass.track(f, d);
-  ImageView i = icon(c, icon, sizeDp * 0.5f, fg); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f), Gravity.CENTER); f.addView(i, p);
+  FrameLayout f = new FrameLayout(c); android.graphics.drawable.Drawable d = shape(fill, sizeDp / 2); f.setBackground(d); ImageView i = icon(c, icon, sizeDp * 0.5f, fg); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f), Gravity.CENTER); f.addView(i, p);
   f.setLayoutParams(lp(dp(sizeDp), dp(sizeDp))); return f;
  }
 
@@ -214,13 +213,13 @@ final class Ui {
  static TextView pill(Context c, String s, boolean selected) {
   TextView t = text(c, s, 13, selected ? onAccent : ink, true);
   t.setPadding(dp(14), dp(9), dp(14), dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(dp(44));
-  { android.graphics.drawable.Drawable d = Glass.ui ? (selected ? Glass.tinted(20, accent, true) : Glass.panel(20)) : (selected ? shape(accent, 20) : outline(0, line, 20, 1)); t.setBackground(d); Glass.track(t, d); } return t;
+  { android.graphics.drawable.Drawable d = (selected ? shape(accent, 20) : outline(0, line, 20, 1)); t.setBackground(d); } return t;
  }
 
  static TextView button(Context c, String s, boolean primary) {
   TextView t = text(c, s, 15, primary ? (dark ? onAccent : 0xFFFFFFFF) : ink, true);
   t.setGravity(Gravity.CENTER); t.setPadding(dp(20), dp(15), dp(20), dp(15));
-  { android.graphics.drawable.Drawable d = Glass.ui ? (primary ? Glass.tinted(26, dark ? accent : ink, true) : Glass.panel(26)) : (primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f)); t.setBackground(d); Glass.track(t, d); } return t;
+  { android.graphics.drawable.Drawable d = (primary ? shape(dark ? accent : ink, 26) : outline(0, line, 26, 1.2f)); t.setBackground(d); } return t;
  }
 
  static void enter(ViewGroup g) {
@@ -238,5 +237,63 @@ final class Ui {
  static boolean motion(View v) {
   if (reduce) return false;
   try { return ValueAnimator.areAnimatorsEnabled(); } catch (Throwable t) { return true; }
+ }
+
+ // ----- flat surfaces (the glass look is gone; these are plain shapes) -----
+
+ /** A flat card: solid surface with one hairline border. */
+ static android.graphics.drawable.Drawable card(float radiusDp) { return outline(surface, line, radiusDp, 1); }
+
+ /** A flat filled shape: solid colour, no border, no sheen. */
+ static android.graphics.drawable.Drawable solid(float radiusDp, int color) { return shape(color, radiusDp); }
+
+ /** A flat capsule for bars and pills. */
+ static android.graphics.drawable.Drawable capsule(float radiusDp) { return outline(surface, line, radiusDp, 1); }
+
+ /** Hairline colour for flat shapes. */
+ static int edge() { return line; }
+
+ /** Flat capsule fill with a hairline, used by the small custom controls. */
+ static void shadeRect(android.graphics.Canvas c, float l, float t, float r, float b, float radius) {
+  android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+  p.setColor(surface);
+  c.drawRoundRect(new android.graphics.RectF(l, t, r, b), radius, radius, p);
+  p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp(1))); p.setColor(line);
+  c.drawRoundRect(new android.graphics.RectF(l, t, r, b), radius, radius, p);
+ }
+
+ /** Page backdrop: the theme background with soft colour washes. Kept: it is the app's palette, not a glass effect. */
+ static android.graphics.drawable.Drawable backdrop() { return new Wash(); }
+
+ static final class Wash extends android.graphics.drawable.Drawable {
+  private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+  @Override public void draw(android.graphics.Canvas c) {
+   android.graphics.Rect b = getBounds(); c.drawColor(bg);
+   float w = b.width(), h = b.height(); if (w <= 0 || h <= 0) return;
+   int accent = Ui.accent, sky = 0xFF7AC0FF, peach = 0xFFFFB38A;
+   int aA = dark ? 0x59 : 0x47, aB = dark ? 0x33 : 0x2E, aC = dark ? 0x3A : 0x33;
+   float[][] pos = {{0.12f, 0.05f, 0.60f}, {0.95f, 0.28f, 0.48f}, {0.08f, 0.52f, 0.44f}, {0.92f, 0.76f, 0.52f}, {0.45f, 1.0f, 0.42f}};
+   int[] cols = {accent, sky, peach, accent, sky};
+   int[] al = {aA, aB, aC, aB, aC};
+   for (int i = 0; i < pos.length; i++) {
+    p.setShader(new android.graphics.RadialGradient(w * pos[i][0], h * pos[i][1], w * pos[i][2], withAlpha(cols[i], al[i]), 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+    c.drawRect(b, p);
+   }
+   p.setShader(null);
+  }
+  @Override public void setAlpha(int a) { }
+  @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+  @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+ }
+
+ /** Plain blobs for the small custom controls: solid circles, no shader and no gooey merge. */
+ static final class Blobs {
+  final float[] x = new float[4], y = new float[4], r = new float[4];
+  int n; float k;
+  private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+  void draw(android.graphics.Canvas c, int w, int h) {
+   p.setColor(surface);
+   for (int i = 0; i < n && i < 4; i++) if (r[i] > 0f) c.drawCircle(x[i], y[i], r[i], p);
+  }
  }
 }

@@ -34,7 +34,7 @@ final class Wishlist {
    long safeToday = totalBudget > 0 ? Math.max(0, totalBudget - budgeted) / daysLeft : 0;
 
    long total = 0; for (Item it : items) total += it.price;
-   LinearLayout hero = Ui.col(a); hero.setBackground(Glass.ui ? Glass.tinted(30, Ui.accent, true) : Ui.shape(Ui.accent, 30)); if (Glass.ui) hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
+   LinearLayout hero = Ui.col(a); hero.setBackground(Ui.solid(30, Ui.accent)); hero.setElevation(Ui.dp(6)); hero.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(20));
    hero.addView(Ui.text(a, "Wishes", 13, Ui.onAccentSub, true));
    TextView big = Ui.big(a, Fmt.money(total), 36, Ui.onAccent); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(big);
    hero.addView(Ui.text(a, items.isEmpty() ? "Save the things you want here and see them against what you can spend." : items.size() + (items.size() == 1 ? " wish" : " wishes") + " on the list", 13, Ui.onAccentSub, false));

@@ -17,7 +17,7 @@ import android.widget.TextView;
 final class CountStepper extends FrameLayout {
  interface OnCount { void changed(int count); }
 
- private final Glass.Goo goo = new Glass.Goo();
+ private final Ui.Blobs goo = new Ui.Blobs();
  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final TextView minus, plus, countView;
  private int count, min = 2, max = 50;
@@ -31,11 +31,11 @@ final class CountStepper extends FrameLayout {
   setWillNotDraw(false);
   setClipChildren(false); setClipToPadding(false);
   FrameLayout row = new FrameLayout(a);
-  minus = Ui.text(a, "\u2212", 20, Glass.glassInk(), true); minus.setGravity(Gravity.CENTER);
+  minus = Ui.text(a, "\u2212", 20, Ui.ink, true); minus.setGravity(Gravity.CENTER);
   minus.setContentDescription(L.t("Fewer")); minus.setMinWidth(Ui.dp(48)); minus.setMinHeight(Ui.dp(44));
-  plus = Ui.text(a, "+", 20, Glass.glassInk(), true); plus.setGravity(Gravity.CENTER);
+  plus = Ui.text(a, "+", 20, Ui.ink, true); plus.setGravity(Gravity.CENTER);
   plus.setContentDescription(L.t("More")); plus.setMinWidth(Ui.dp(48)); plus.setMinHeight(Ui.dp(44));
-  countView = Ui.big(a, String.valueOf(count), 18, Glass.glassInk()); countView.setGravity(Gravity.CENTER); countView.setMinWidth(Ui.dp(40));
+  countView = Ui.big(a, String.valueOf(count), 18, Ui.ink); countView.setGravity(Gravity.CENTER); countView.setMinWidth(Ui.dp(40));
   LinearLayout inner = new LinearLayout(a); inner.setOrientation(LinearLayout.HORIZONTAL); inner.setGravity(Gravity.CENTER);
   inner.addView(minus); inner.addView(countView); inner.addView(plus);
   row.addView(inner, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
@@ -60,14 +60,14 @@ final class CountStepper extends FrameLayout {
   if (listener != null) listener.changed(count);
   if (!Ui.motion(this)) return;
   bumpSide = dir; bump = 0f;
-  Glass.stop(anim);
-  final Glass.Spring s = new Glass.Spring(200, 11); s.snap(0);
-  anim = Glass.loop(this, (f, dt) -> {
+  Motion.stop(anim);
+  final Motion.Spring s = new Motion.Spring(200, 11); s.snap(0);
+  anim = Motion.loop(this, (f, dt) -> {
    bump = s.step(100, dt) / 100f;
    float wave = (float) Math.sin(Math.min(1f, bump) * Math.PI);
    countView.setScaleX(1f + 0.18f * wave); countView.setScaleY(1f + 0.18f * wave);
    invalidate();
-   if (s.settled(100)) { bump = 0; countView.setScaleX(1f); countView.setScaleY(1f); invalidate(); Glass.stop(anim); }
+   if (s.settled(100)) { bump = 0; countView.setScaleX(1f); countView.setScaleY(1f); invalidate(); Motion.stop(anim); }
   });
  }
 
@@ -89,5 +89,5 @@ final class CountStepper extends FrameLayout {
   goo.draw(c, w, h);
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 }

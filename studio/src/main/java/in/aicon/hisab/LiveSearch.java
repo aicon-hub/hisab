@@ -36,8 +36,8 @@ final class LiveSearch extends FrameLayout {
 
  private void build(String initial) {
   collapsed = new FrameLayout(a);
-  collapsed.setBackground(Glass.pill(22));
-  ImageView s = Ui.icon(a, "search", 20, Glass.glassInk());
+  collapsed.setBackground(Ui.capsule(22));
+  ImageView s = Ui.icon(a, "search", 20, Ui.ink);
   collapsed.addView(s, new LayoutParams(Ui.dp(20), Ui.dp(20), Gravity.CENTER));
   collapsed.setContentDescription(L.t("Search"));
   Ui.tap(collapsed, () -> expand(true));
@@ -45,7 +45,7 @@ final class LiveSearch extends FrameLayout {
 
   expanded = new FrameLayout(a);
   LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
-  row.setBackground(Glass.pill(24)); row.setPadding(Ui.dp(14), Ui.dp(2), Ui.dp(6), Ui.dp(2));
+  row.setBackground(Ui.capsule(24)); row.setPadding(Ui.dp(14), Ui.dp(2), Ui.dp(6), Ui.dp(2));
   row.addView(Ui.icon(a, "search", 20, Ui.muted));
   field = new EditText(a); field.setHint(L.t(hint)); field.setHintTextColor(Ui.muted); field.setTextColor(Ui.ink); field.setTextSize(15);
   field.setTypeface(Ui.body); field.setBackground(null); field.setSingleLine(true); field.setText(initial);

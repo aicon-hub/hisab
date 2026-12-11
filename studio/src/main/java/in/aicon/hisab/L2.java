@@ -272,7 +272,6 @@ final class L2 {
   L.add("Slider", "സ്ലൈഡർ");
   L.add("Switch", "സ്വിച്ച്");
   L.add("No voice typing on this phone. Turn on Google voice typing in Android settings, or type instead.", "ഈ ഫോണിൽ ശബ്ദ ടൈപ്പിംഗ് ഇല്ല. ആൻഡ്രോയിഡ് ക്രമീകരണത്തിൽ ഗൂഗിൾ വോയ്സ് ടൈപ്പിംഗ് ഓണാക്കുക, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക.");
-  L.add("Liquid glass look", "ലിക്വിഡ് ഗ്ലാസ് ലുക്ക്");
   L.add("Animations are on now.", "ആനിമേഷനുകൾ ഇപ്പോൾ ഓണാണ്.");
   L.add("Animations are off now because Reduce motion is on.", "ചലനം കുറയ്ക്കുക ഓണായതിനാൽ ആനിമേഷനുകൾ ഇപ്പോൾ ഓഫാണ്.");
   L.add("Animations are off now because the phone's animation scale is off (Developer options or battery saver).", "ഫോണിലെ ആനിമേഷൻ സ്കെയിൽ ഓഫായതിനാൽ ആനിമേഷനുകൾ ഇപ്പോൾ ഓഫാണ് (ഡെവലപ്പർ ഓപ്ഷനുകൾ അല്ലെങ്കിൽ ബാറ്ററി സേവർ).");

@@ -27,7 +27,7 @@ final class VoicePill extends FrameLayout {
   setWillNotDraw(false);
   setVisibility(GONE);
   setClipChildren(false); setClipToPadding(false);
-  timer = Ui.text(a, "0:00", 14, Glass.glassInk(), true);
+  timer = Ui.text(a, "0:00", 14, Ui.ink, true);
   FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL);
   tp.rightMargin = Ui.dp(18);
   addView(timer, tp);
@@ -46,8 +46,8 @@ final class VoicePill extends FrameLayout {
   if (!Ui.motion(this)) { timer.setText("0:00"); invalidate(); return; }
   setAlpha(0f); setScaleX(0.6f); setPivotX(getWidth()); setPivotY(getHeight() / 2f);
   animate().alpha(1f).scaleX(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(1.8f)).start();
-  Glass.stop(anim);
-  anim = Glass.loop(this, (f, dt) -> {
+  Motion.stop(anim);
+  anim = Motion.loop(this, (f, dt) -> {
    phase += dt;
    for (int i = 0; i < bars.length; i++) {
     float k = (float) Math.sin(phase * 5.2f + i * 1.7f) * 0.5f + (float) Math.sin(phase * 9.1f + i * 0.9f) * 0.5f;
@@ -63,7 +63,7 @@ final class VoicePill extends FrameLayout {
  void stop() {
   if (!live) return;
   live = false;
-  Glass.stop(anim);
+  Motion.stop(anim);
   if (!Ui.motion(this)) { setVisibility(GONE); return; }
   animate().alpha(0f).scaleX(0.6f).setDuration(180).withEndAction(() -> { setVisibility(GONE); setAlpha(1f); setScaleX(1f); }).start();
  }
@@ -72,7 +72,7 @@ final class VoicePill extends FrameLayout {
   if (!live) return;
   int w = getWidth(), h = getHeight();
   float l = Ui.dp(2), t = Ui.dp(2), r = w - Ui.dp(2), b = h - Ui.dp(2);
-  Glass.shadeRect(c, l, t, r, b, (b - t) / 2f);
+  Ui.shadeRect(c, l, t, r, b, (b - t) / 2f);
   float cy = (t + b) / 2f;
   // recording dot
   paint.setColor(0xFFFF4D5E);
@@ -90,5 +90,5 @@ final class VoicePill extends FrameLayout {
   }
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); live = false; }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); live = false; }
 }

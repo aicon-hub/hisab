@@ -36,7 +36,7 @@ final class DateSheet {
     boolean on = ld.equals(cur[0]), isToday = ld.equals(today);
     TextView t = Ui.text(a, "" + ld.getDayOfMonth(), 15f, on ? Ui.onAccent : isToday ? Ui.accent : Ui.ink, on || isToday);
     t.setGravity(Gravity.CENTER);
-    if (on) t.setBackground(Glass.ui ? Glass.tinted(22, Ui.accent, true) : Ui.shape(Ui.accent, 22)); else if (isToday) t.setBackground(Ui.outline(0, Ui.accent, 22, 1.2f));
+    if (on) t.setBackground(Ui.solid(22, Ui.accent)); else if (isToday) t.setBackground(Ui.outline(0, Ui.accent, 22, 1.2f));
     Ui.tap(t, () -> { done.on(ld); a.close(ref[0]); });
     r.addView(t, cellLp());
    }

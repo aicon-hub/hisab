@@ -101,7 +101,7 @@ public class Ui1052Test {
   assertBgIsCurrent(l);
   a.db.setPref("appearance", "Light"); a.restyle();
   assertBgIsCurrent(l);
-  Glass.ui = false; a.restyle(); l = a.layers.get(a.layers.size() - 1); assertBgIsCurrent(l); Glass.ui = true;
+  a.restyle(); l = a.layers.get(a.layers.size() - 1); assertBgIsCurrent(l);
  }
 
  @Test public void aThemeChangeFromTheSystemRepaintsOpenScreensToo() throws Exception {
@@ -114,7 +114,7 @@ public class Ui1052Test {
  private static void assertBgIsCurrent(MainActivity.Layer l) {
   android.graphics.drawable.Drawable d = l.panel.getBackground();
   if (d instanceof android.graphics.drawable.ColorDrawable) { assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) d).getColor()); return; }
-  assertTrue(d instanceof Glass.Backdrop);
+  assertTrue(d instanceof Ui.Wash);
  }
  @Test public void aTallSheetStaysBelowTheStatusBar() throws Exception {
   MainActivity a = ShotTest.start(false); a.db.wipe(); a.db.seedBasics(); a.openEntry("expense", null);

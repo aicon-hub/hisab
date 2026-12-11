@@ -36,7 +36,7 @@ final class HoldDelete extends FrameLayout {
   glyph = Ui.icon(a, "trash", 18, Ui.neg); pill.addView(glyph);
   label = Ui.text(a, text, 13.5f, Ui.neg, true); label.setPadding(Ui.dp(7), 0, 0, 0); pill.addView(label);
   addView(pill, new LayoutParams(-2, -2, Gravity.CENTER));
-  setBackground(Glass.pill(24));
+  setBackground(Ui.capsule(24));
   setClipChildren(false); setClipToPadding(false);
   setContentDescription(L.t(text) + ". " + L.t("Hold to confirm"));
   setTag("holdDelete");
@@ -54,10 +54,10 @@ final class HoldDelete extends FrameLayout {
 
  private void startHold() {
   if (fired) return;
-  Glass.stop(anim);
+  Motion.stop(anim);
   if (!Ui.motion(this)) { postDelayed(holdTimer, HOLD_MS); return; }
   final long[] t0 = {System.nanoTime()};
-  anim = Glass.loop(this, (f, dt) -> {
+  anim = Motion.loop(this, (f, dt) -> {
    progress = Math.min(1f, (System.nanoTime() - t0[0]) / (HOLD_MS * 1e6f));
    float swell = 1f + 0.05f * progress;
    pill.setScaleX(swell); pill.setScaleY(swell);
@@ -69,16 +69,16 @@ final class HoldDelete extends FrameLayout {
  private void cancelHold() {
   if (fired) return;
   removeCallbacks(holdTimer);
-  Glass.stop(anim);
+  Motion.stop(anim);
   if (progress <= 0f) return;
   if (!Ui.motion(this)) { progress = 0; fill.set(0); return; }
-  final Glass.Spring s = new Glass.Spring(220, 18); s.snap(progress * 100);
-  anim = Glass.loop(this, (f, dt) -> {
+  final Motion.Spring s = new Motion.Spring(220, 18); s.snap(progress * 100);
+  anim = Motion.loop(this, (f, dt) -> {
    progress = Math.max(0f, s.step(0, dt) / 100f);
    fill.set(progress);
    float swell = 1f + 0.05f * progress;
    pill.setScaleX(swell); pill.setScaleY(swell);
-   if (progress <= 0.001f || s.settled(0)) { progress = 0; fill.set(0); Glass.stop(anim); }
+   if (progress <= 0.001f || s.settled(0)) { progress = 0; fill.set(0); Motion.stop(anim); }
   });
  }
 
@@ -86,7 +86,7 @@ final class HoldDelete extends FrameLayout {
  void complete() {
   if (fired) return;
   fired = true;
-  Glass.stop(anim);
+  Motion.stop(anim);
   progress = 1f; fill.set(1f);
   glyph.setImageDrawable(new Icons.Draw("check", 0xFFFFFFFF));
   label.setText(L.t("Deleted")); label.setTextColor(0xFFFFFFFF);
@@ -95,7 +95,7 @@ final class HoldDelete extends FrameLayout {
   postDelayed(() -> action.run(), 250);
  }
 
- @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.stop(anim); }
+ @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Motion.stop(anim); }
 
  /** The red sweep that fills the pill from the left. */
  private static final class FillView extends FrameLayout {
