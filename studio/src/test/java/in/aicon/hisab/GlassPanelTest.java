@@ -29,6 +29,7 @@ public class GlassPanelTest {
  static void resetSampling() {
   Glass.pageSnap = null; Glass.pageSnapBlur = null; Glass.pageDown = 4; Glass.pageOx = Glass.pageOy = 0;
   Glass.manualSimple = false; Glass.degradedAuto = false; Glass.ui = true; Glass.sampleFails = 0; Glass.lastSnapSum = -1; Glass.snapAt = 0;
+  Glass.capturing = false;
  }
 
  @Test public void watchdogDegradesAfterRepeatedFailures() {
@@ -146,5 +147,46 @@ public class GlassPanelTest {
   Bitmap b = render(Glass.panel(24), 0xFF000000, 300, 140);
   float edge = lumAt(b, 150, 17), body = lumAt(b, 150, 90);
   assertTrue("top edge catches light: " + edge + " vs " + body, edge > body);
+ }
+
+ @Test public void glassDrawsNothingWhileTheSnapshotIsTaken() {
+  resetSampling();
+  Ui.density = 3f; Ui.dark = false; Ui.surface = 0xFFFFFFFF;
+  int bg = 0xFF00FF00;
+  Glass.capturing = true;
+  Bitmap shot;
+  try { shot = render(Glass.panel(20), bg, 200, 120); } finally { Glass.capturing = false; }
+  int diff = 0;
+  for (int y = 0; y < 120; y += 4) for (int x = 0; x < 200; x += 4) if (shot.getPixel(x, y) != bg) diff++;
+  org.junit.Assert.assertEquals("the page snapshot must not contain the glass itself", 0, diff);
+  Bitmap after = render(Glass.panel(20), bg, 200, 120);
+  org.junit.Assert.assertTrue("outside a capture the panel draws", after.getPixel(100, 60) != bg);
+ }
+
+ @Test public void rimBandKeepsTheFringeAtTheEdge() {
+  resetSampling();
+  Ui.density = 3f;
+  float w = 600, h = 60, rad = 24, band = Glass.rimBand(w, h);
+  org.junit.Assert.assertTrue("band is a few dp, capped by the short side: " + band, band > 1f && band <= Ui.dp(7f));
+  org.junit.Assert.assertTrue("centre stays clean: " + Glass.rimNear(w / 2, h / 2, w, h, rad, band), Glass.rimNear(w / 2, h / 2, w, h, rad, band) < 0.05f);
+  org.junit.Assert.assertTrue("rim is lit: " + Glass.rimNear(1, h / 2, w, h, rad, band), Glass.rimNear(1, h / 2, w, h, rad, band) > 0.85f);
+  int onNew = 0, onOld = 0, tot = 0;
+  for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) {
+   tot++;
+   if (Glass.rimNear(x, y, w, h, rad, band) > 0.1f) onNew++;
+   float cx = x / w - 0.5f, cy = y / h - 0.5f, d = (float) Math.hypot(cx, cy);
+   float t = Math.max(0f, Math.min(1f, (d - 0.18f) / (0.55f - 0.18f)));
+   if (t * t * (3 - 2 * t) > 0.1f) onOld++;
+  }
+  org.junit.Assert.assertTrue("the fringe covers far less of a wide bar than the centre-normalised mask did: new " + onNew + " old " + onOld, onNew * 2 < onOld);
+ }
+
+ @Test public void lensShadersMaskByDistanceFromTheRim() {
+  org.junit.Assert.assertTrue("panel lens uses the rounded-rect distance field", Glass.Panel.PANEL_LENS.contains("- rad;"));
+  org.junit.Assert.assertTrue("frost lens uses the rounded-rect distance field", Frost.LENS.contains("- rad;"));
+  org.junit.Assert.assertFalse("panel lens dropped the centre-normalised mask", Glass.Panel.PANEL_LENS.contains("0.18, 0.55"));
+  org.junit.Assert.assertFalse("frost lens dropped the centre-normalised mask", Frost.LENS.contains("0.18, 0.55"));
+  org.junit.Assert.assertTrue(Glass.Panel.PANEL_LENS.contains("uniform float rim"));
+  org.junit.Assert.assertTrue(Frost.LENS.contains("uniform float rim"));
  }
 }
