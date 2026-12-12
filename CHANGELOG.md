@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.0.63 (test build)
+The liquid glass is removed from the app, not switched off.
+- The glass panels, the page snapshot and capture path, both lens shaders, the gooey-merge shader, the sampling watchdog and the frosted dock and sheets are gone from the code.
+- What is left is a flat design on the same palette: solid cards and bars with one hairline edge, flat accent surfaces, the same colour washes behind the page, same themes, accents, fonts and sizes, and cards keep a soft shadow.
+- Settings > Look no longer has a glass switch or a glass detail row, and the hidden diagnostics toggle is gone with it.
+- The count stepper, the copy pill and the slide-to-confirm used the gooey merge, which was part of the same liquid family, so they draw plain shapes now.
+- Full suite: 57 classes, 430 tests, 0 failures. The 44 tests in the four deleted glass test classes went with the code they covered.
+
+## 1.0.62 (test build)
+The fix for why 1.0.61 still looked broken on a phone.
+- The page snapshot contained the glass panels themselves, and every panel drew the previous snapshot inside itself, so each tick fed glass back into glass. Every glass surface now draws nothing while the snapshot is taken.
+- The colour fringe was masked by distance from the panel centre, so on a wide short surface it split red and blue across most of the Type-it bar and the dock. Fringe and bend now use the rounded-rect distance field inside a 7dp rim band.
+- Page snapshot at 2x downscale (was 4x), dock and sheet at 4x (was 8x), blur raised to match and skipped when the page has not changed.
+- Capture failures are logged and counted by the watchdog instead of being swallowed.
+- Dark-mode panels less opaque, so the discs read as glass rather than solid discs.
+- 474 tests, 0 failures, including three new glass tests.
+
+## 1.0.61 (test build)
+- Glass sampling watchdog: three sampling failures drop the whole app to the plain 1.0.59 look instead of breaking.
+- Redraw churn fixed with reusable buffers and a sparse page checksum gating repaints.
+- Look > Glass detail: Full or Simple, in English and Malayalam.
+- HisabGlass log lines, and a hidden diagnostics line on Home (Settings > About, tap Version 5 times).
+- Dock capsule no longer samples outside the snapshot.
+- 471 tests, 0 failures.
+
+## 1.0.60 (test build)
+- Ten colour themes from Salman's palettes, plus Customise this theme: Background, Surface, Cards, Text, Soft text, Lines and Accent, per theme and per light or dark mode, with Reset.
+- Glass now samples the page behind every panel instead of shading only.
+- UPI log no longer loses lines when two alerts land in the same millisecond.
+- 429 tests, 0 failures.
+
 ## 1.0.59 (test build)
 Fix: on Android 13 and up the 1.0.58 dock and frosted sheets grew to cover the whole screen. The frost underlay asked for all available space inside a wrap-size container, so the dock's glass face filled the screen and hid the page. The frost now reports no size while its container measures, and fills the container only at layout time. Layout tests pin the dock and sheet bounds so this cannot come back.
 - If frost capture ever fails on a phone, the dock and sheets now fall back to the plain flat look instead of breaking the screen.
