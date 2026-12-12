@@ -1,1 +1,373 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Hisab is a development-preview Android ledger for expenses, income, debts and repayments, with optional own-Drive sync."><title>Hisab by AiCoN | A local-first personal ledger</title><link rel="icon" href="hisab.svg" type="image/svg+xml"><link rel="stylesheet" href="site.css"></head><body><header><a class="brand" href="./"><img src="hisab.svg" alt=""><span>Hisab</span></a><nav aria-label="Main"><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="mailto:aicon4tech@gmail.com">Support</a></nav></header><main><p class="eyebrow">Android personal ledger · Development preview</p><h1>Your money notes.<br>Your own ledger.</h1><p class="lead">Keep track of spending, income, money lent and money borrowed. Start on your phone. Connect your own Google Drive only if you choose.</p><p class="note"><strong>Still a test build.</strong> Hisab is not production-ready. Keep an encrypted backup of important records. Phone behavior and Google Drive sync are still being tested. Google access is currently limited to approved testers.</p><a class="button" href="https://github.com/aicon-hub/hisab/releases">View development releases</a><a href="privacy.html">Read the privacy policy</a><div class="grid"><section class="panel"><h2 style="margin-top:0">A clearer money picture</h2><p>Month-by-month income and spending, daily entries, charts, budgets and goals. Keep repayments linked to the right person and debt.</p></section><section class="panel"><h2 style="margin-top:0">A ledger that feels like yours</h2><p>Choose colours, fonts, appearance and categories. Export a printable PDF or CSV. Save a passphrase-encrypted backup with your customization.</p></section><section class="panel"><h2 style="margin-top:0">Local first. Drive optional.</h2><p>No AiCoN account server, ads or analytics. Optional sync uses Hisab's private app-data folder in your own Google Drive, not access to all your files. Connecting an account does not automatically copy your separate local ledger.</p></section><section class="panel"><h2 style="margin-top:0">Reminders stay in your hands</h2><p>Record a pay-by date and ask your phone to remind you. SMS and WhatsApp reminders open for review. You tap Send in your messaging app. The 0.2.2-dev build has no automatic SMS sender or SMS permission.</p></section></div><h2>Keep a safe copy</h2><p>Encrypted backup files can be saved wherever Android's file picker offers a supported location. This is manual backup and restore, not automatic sync with every cloud provider. CSV and PDF are readable exports, not restore backups. AiCoN cannot recover a lost backup passphrase.</p><h2>What Hisab does not do</h2><p>Hisab does not connect to your bank, read SMS or notifications, automatically capture payments, or send messages in the background. Drive sync is for your own account, not a shared ledger between people. Figures depend on the entries you record. Hisab is not financial advice.</p><h2>Questions or feedback?</h2><p>Contact <a href="mailto:aicon4tech@gmail.com">aicon4tech@gmail.com</a>. Please do not email passwords, backup passphrases or private financial records.</p></main><footer><p>Hisab by AiCoN. Original code, design and icons.</p><p><a href="privacy.html">Privacy policy</a> · <a href="mailto:aicon4tech@gmail.com">aicon4tech@gmail.com</a> · <a href="https://github.com/aicon-hub/hisab">Source repository</a></p></footer></body></html>
+<!doctype html>
+<html lang="en-IN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0C0B0A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAF6ED" media="(prefers-color-scheme: light)">
+<title>Hisab: a private money ledger for Android | AiCoN</title>
+<meta name="description" content="Hisab records expenses, income, transfers and money you lend or borrow, on your own phone. No account, no server, no ads. Free and open source, 10.4 MB APK for Android 8.0 and newer.">
+<link rel="canonical" href="https://aicon-hub.github.io/hisab/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AiCoN">
+<meta property="og:title" content="Hisab: a private money ledger for Android">
+<meta property="og:description" content="Expenses, income, transfers and money lent or borrowed, kept on your own phone. No account, no server, no ads. Free and open source.">
+<meta property="og:url" content="https://aicon-hub.github.io/hisab/">
+<meta property="og:image" content="https://aicon-hub.github.io/hisab/shots/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500&amp;family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hisab.css">
+<script>
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('aicon-theme')}catch(e){}
+var m=window.matchMedia('(prefers-color-scheme: dark)');
+var t=(s==='dark'||s==='light')?s:(m.matches?'dark':'light');
+r.dataset.theme=t;r.style.colorScheme=t;})();
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Hisab","applicationCategory":"FinanceApplication","operatingSystem":"Android 8.0 or newer","softwareVersion":"1.0.63","fileSize":"10900597","license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://aicon-hub.github.io/hisab/","downloadUrl":"https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Organization","name":"AiCoN","url":"https://aicon-hub.github.io/"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="shell bar">
+    <a class="brand" href="https://aicon-hub.github.io/" aria-label="AiCoN home">
+      <span class="badge"><img src="icon.svg" alt="" width="28" height="28"></span>
+      <span class="wordmark">Hisab</span>
+      <span class="by">by Ai<span class="c">C</span>oN</span>
+    </a>
+    <nav aria-label="Main">
+      <a class="nav-2" href="https://github.com/aicon-hub/hisab">Source</a>
+      <a class="nav-2" href="https://aicon-hub.github.io/hisab/privacy.html">Privacy</a>
+      <button id="theme-toggle" type="button" aria-label="Switch to light theme">Light</button>
+      <a class="nav-cta" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk">Download</a>
+    </nav>
+  </div>
+  <div class="progress" aria-hidden="true"><span></span></div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="shell hero-grid">
+    <div class="hero-copy">
+      <p class="kicker"><span class="dot" aria-hidden="true"></span>Android &middot; free &middot; open source</p>
+      <h1>Your money, kept on your phone.</h1>
+      <p class="lead">Hisab is a ledger for what you spend, what you earn, what you move between accounts, and what you lend or borrow. Type <span class="q">tea 40</span> and it becomes an entry. It works offline, the database is encrypted on the phone, and there is no account and no server.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk">Download the APK <span class="size">10.4 MB</span></a>
+        <a class="btn ghost" href="https://github.com/aicon-hub/hisab">Read the source</a>
+      </div>
+      <p class="fineprint">Version 1.0.63 test build &middot; Android 8.0 and newer &middot; arm64 &middot; GPL-3.0 &middot; signed with the release key, published on GitHub</p>
+    </div>
+    <figure class="hero-shot">
+      <div class="phone">
+        <img class="only-dark" src="shots/home-dark.webp" width="720" height="1560" alt="Hisab Home in dark mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
+        <img class="only-light" src="shots/home-light.webp" width="720" height="1560" alt="Hisab Home in light mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
+      </div>
+    </figure>
+  </div>
+</section>
+
+<div class="facts">
+  <div class="shell facts-row">
+    <p><b>No account</b><span>No sign-up, no login</span></p>
+    <p><b>No server</b><span>Entries stay on the phone</span></p>
+    <p><b>No ads, no analytics</b><span>No ad SDK, no crash upload</span></p>
+    <p><b>Encrypted at rest</b><span>Keystore-held key, AES-256 attachments</span></p>
+  </div>
+</div>
+
+<section class="block" id="screens">
+  <div class="shell">
+    <div class="sec-head">
+      <h2>Inside the app</h2>
+      <p>Rendered from build 1.0.63 by the app's own screenshot test, with sample records. No mockups.</p>
+    </div>
+    <div class="rail">
+      <figure>
+        <div class="phone"><img src="shots/home-light.webp" width="720" height="1560" alt="Home in light mode, showing the safe-to-spend figure, month pace, income, spent and net totals, the quick entry bar and five entry buttons."></div>
+        <figcaption><b>Home</b>What is safe to spend today, where the month is heading, and the quick bar.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="shots/entry.webp" width="720" height="1560" alt="The entry sheet: Spent, Income, Move, Lent and Borrowed tabs, an amount field, account, date and foreign currency chips, category icons, a note and tags field, and the app's own number pad."></div>
+        <figcaption><b>Entry</b>Five kinds of entry, an amount field, and the app's own number pad.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="shots/insights.webp" width="720" height="1560" alt="Insights for December 2026: kept this month, income and spent totals, then year report, net worth, subscriptions and share month summary rows."></div>
+        <figcaption><b>Insights</b>Kept this month, year report, net worth, subscriptions found in your own entries.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="shots/look.webp" width="720" height="1560" alt="The Look screen: appearance, colour theme swatches, accent colours, match app icon to accent, pure black in dark mode, and font."></div>
+        <figcaption><b>Look</b>Appearance, ten colour themes, accent colours, fonts and text size.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="shell">
+    <div class="sec-head">
+      <h2>What it does</h2>
+      <p>Read from the app source for version 1.0.63, not from a feature list written for this page.</p>
+    </div>
+    <dl class="rows">
+      <div class="row">
+        <dt>Quick entry</dt>
+        <dd>One line on Home, like <span class="q" data-type="tea 40">tea 40</span> or <span class="q">auto 25 yesterday</span>. It reads the words in English, Malayalam or Manglish, then shows a confirmation card before anything is saved.</dd>
+      </div>
+      <div class="row">
+        <dt>Five kinds of entry</dt>
+        <dd>Spent, income, move between your own accounts, lent, borrowed. Each one opens only the fields it needs, and a move records both sides so balances stay right.</dd>
+      </div>
+      <div class="row">
+        <dt>Exact money</dt>
+        <dd>Amounts are stored as whole paise, never as decimals that drift, so a split bill adds up to the total.</dd>
+      </div>
+      <div class="row">
+        <dt>Bank SMS</dt>
+        <dd>Reads transaction and balance messages from 20 Indian banks to create entries and keep account balances current. The message stays on the phone.</dd>
+      </div>
+      <div class="row">
+        <dt>UPI alerts</dt>
+        <dd>Payment notifications from Google Pay, PhonePe, Paytm, BHIM and other UPI and bank apps can be added as entries. Off until you turn it on.</dd>
+      </div>
+      <div class="row">
+        <dt>Bills and attachments</dt>
+        <dd>Photograph a supermarket bill to get itemised expenses and GST on the phone. Photos and PDFs attached to an entry are encrypted.</dd>
+      </div>
+      <div class="row">
+        <dt>Dues per person</dt>
+        <dd>Who owes you and whom you owe, a PDF statement for any one person, and Pay by UPI that opens your UPI app with the amount filled in.</dd>
+      </div>
+      <div class="row">
+        <dt>Budgets</dt>
+        <dd>A monthly limit per category, weekly limits, a daily spending limit, and one alert when a category crosses its budget.</dd>
+      </div>
+      <div class="row">
+        <dt>Goals</dt>
+        <dd>Savings goals, a savings-rate target, round-up saving, and a wishlist weighed against what you can spend now.</dd>
+      </div>
+      <div class="row">
+        <dt>Insights</dt>
+        <dd>Category breakdown, a month heat map, month-end forecast, busiest weekdays, net worth, and a year report compared with last year.</dd>
+      </div>
+      <div class="row">
+        <dt>Ask Hisab</dt>
+        <dd>Answers about your own money from your own entries, with the entries it used listed as sources. Every change it prepares waits behind a confirm card, and it never starts a delete.</dd>
+      </div>
+      <div class="row">
+        <dt>Backup and export</dt>
+        <!-- backup-drive: the only place the Drive copy is described. One edit here when the encryption fix lands. -->
+        <dd><span id="backup-local">A password-encrypted backup file you keep yourself.</span> <span id="backup-drive">Separately, the app can upload a copy to your own Google Drive.</span> CSV of your entries, and a PDF statement for a month. Restores stream the file instead of loading it whole.</dd>
+      </div>
+      <div class="row">
+        <dt>Languages</dt>
+        <dd>English and Malayalam, with Malayalam marked as a beta translation. Quick entry also reads Manglish.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="beat" id="beat" aria-label="Where the ledger lives">
+  <p class="beat-line">It starts on the phone.</p>
+  <p class="beat-line">It stays on the phone.</p>
+  <p class="beat-line">It moves only when you say so.</p>
+</section>
+
+<section class="block" id="trust">
+  <div class="shell">
+    <div class="sec-head">
+      <h2>What you can check before you install</h2>
+      <p>Each line below is a fact about this build. Where there is something to open, it is linked.</p>
+    </div>
+    <ol class="checks">
+      <li class="check"><span class="num">01</span>
+        <h3>Source you can read</h3>
+        <p>Hisab is GPL-3.0. The whole app is public at <a href="https://github.com/aicon-hub/hisab">github.com/aicon-hub/hisab</a>, and each release names the commit it was built from.</p>
+      </li>
+      <li class="check"><span class="num">02</span>
+        <h3>No account, no server</h3>
+        <p>It works offline. There is no sign-up and no Hisab server. The only network calls are an optional AI model download that you start, and an optional backup to your own Google Drive.</p>
+      </li>
+      <li class="check"><span class="num">03</span>
+        <h3>Encrypted on the phone</h3>
+        <p>The ledger is encrypted at rest with a 256-bit key wrapped by a key in the Android Keystore. Attached photos and PDFs are encrypted with AES-256-GCM. The app PIN is stored only as a salted PBKDF2 hash, 120,000 rounds.</p>
+      </li>
+      <li class="check"><span class="num">04</span>
+        <h3>No tracking</h3>
+        <p>No analytics, no crash upload, no advertising SDK. A local crash log sits in Settings &gt; About and is shared only if you choose to send it.</p>
+      </li>
+      <li class="check"><span class="num">05</span>
+        <h3>AI models only when you ask</h3>
+        <p>No model is bundled, which is why the app is 10.4 MB. The model list downloads a file from Hugging Face only on your tap, and each one is checked against its published SHA-256.</p>
+      </li>
+      <li class="check"><span class="num">06</span>
+        <h3>This exact file</h3>
+        <p>v1.0.63, versionCode 86, 10,900,597 bytes, Android 8.0 and newer, arm64 only. Signed with the release key.</p>
+        <dl class="hash">
+          <dt>APK SHA-256</dt>
+          <dd><code>73580722cdc247bf5fa7107ed27fa36e3caea6526b2c74afc12543cf59dc9e8b</code></dd>
+          <dt>Certificate SHA-1</dt>
+          <dd><code>ab9d4f4acf51c29f3d179c374d3c160733c2dba4</code></dd>
+        </dl>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="block install" id="install">
+  <div class="shell install-grid">
+    <div>
+      <h2 style="font-size:clamp(25px,6vw,36px);font-weight:600;letter-spacing:-.025em">Installing it</h2>
+      <p style="color:var(--mute);font-size:15.5px;margin-top:10px">Hisab is not on the Play Store. It ships as a signed build on GitHub Releases, which is why Android asks once before installing.</p>
+      <p class="note">Play Protect may show a warning for any app that did not come from the Play Store. You can compare the APK's SHA-256 with the value above before you install.</p>
+    </div>
+    <ol class="steps">
+      <li><b>Download the APK.</b> 10.4 MB, from the v1.0.63 release page.</li>
+      <li><b>Allow this one install.</b> Android asks whether your browser may install an unknown app. Allow it, then open the file.</li>
+      <li><b>Open Hisab.</b> A sample ledger loads so every screen has something in it. Clear it in Settings &gt; Your data, then add your own entries.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="block limits" id="limits">
+  <div class="shell">
+    <div class="sec-head">
+      <h2>What it doesn't do</h2>
+      <p>Worth knowing before you move your records across.</p>
+    </div>
+    <ul>
+      <li><b>No sync between phones.</b> Moving to a new phone means a backup file, a Drive restore, or a shared-ledger file you export yourself.</li>
+      <li><b>No interest or loan calculations.</b> Money lent is recorded as an amount, with no interest, fees or schedules.</li>
+      <li><b>Categories are flat.</b> There are no subcategories under a category.</li>
+      <li><b>No live exchange rates.</b> A foreign-currency entry keeps the rate you type in.</li>
+      <li><b>Bank SMS and UPI alert formats are written from examples.</b> A message can be missed, and anything missed can be added by hand.</li>
+      <li><b>Malayalam is a beta translation.</b> Some technical help stays in English.</li>
+      <li><b>Not on an app store yet.</b> Builds are GitHub prereleases, signed with a release key, so updates come from that same release page.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="shell">
+    <div class="foot-top">
+      <div>
+        <a class="brand" href="https://aicon-hub.github.io/"><span class="badge"><img src="icon.svg" alt="" width="28" height="28"></span><span class="wordmark">Hisab</span><span class="by">by Ai<span class="c">C</span>oN</span></a>
+        <p>A free, open-source money ledger for Android, made by AiCoN. Entries stay on your phone unless you export them or turn on the Drive copy.</p>
+      </div>
+      <div>
+        <h4>Hisab</h4>
+        <ul>
+          <li><a href="https://github.com/aicon-hub/hisab">Source code</a></li>
+          <li><a href="https://github.com/aicon-hub/hisab/releases">All releases</a></li>
+          <li><a href="https://aicon-hub.github.io/hisab/privacy.html">Privacy policy</a></li>
+          <li><a href="https://github.com/aicon-hub/hisab/blob/studio-redesign/docs/HISAB-FEATURES-1.0.63.docx">Feature list (1.0.63)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>AiCoN</h4>
+        <ul>
+          <li><a href="https://aicon-hub.github.io/">aicon-hub.github.io</a></li>
+          <li><a href="mailto:aicon4tech@gmail.com">aicon4tech@gmail.com</a></li>
+          <li><a href="https://whatsapp.com/channel/0029VawGIGTD38CRJde0fl1c">WhatsApp channel</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>GPL-3.0 &middot; &copy; 2026 AiCoN</span>
+      <span>Kerala, India</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* theme */
+  var btn=document.getElementById('theme-toggle');
+  function label(){var dark=root.dataset.theme==='dark';btn.textContent=dark?'Light':'Dark';btn.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');btn.setAttribute('aria-pressed',dark?'true':'false');}
+  btn.addEventListener('click',function(){var next=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=next;root.style.colorScheme=next;try{localStorage.setItem('aicon-theme',next)}catch(e){}label();});
+  label();
+
+  if(reduce) return;
+
+  var bar=document.querySelector('.progress span');
+  var phone=document.querySelector('.hero-shot .phone');
+  var beat=document.getElementById('beat');
+  var lines=beat?[].slice.call(beat.querySelectorAll('.beat-line')):[];
+  var pending=[];
+  function clamp(v){return v<0?0:v>1?1:v}
+
+  var ticking=false;
+  function frame(){
+    ticking=false;
+    var y=window.pageYOffset||0;
+    if(bar){var max=document.documentElement.scrollHeight-window.innerHeight;bar.style.transform='scaleX('+(max>0?clamp(y/max):0)+')';}
+    if(phone&&y<900){phone.style.transform='translateY('+(-y*0.035).toFixed(1)+'px)';}
+    if(lines.length){
+      var r=beat.getBoundingClientRect();
+      var p=clamp((window.innerHeight-r.top)/(window.innerHeight+r.height));
+      for(var i=0;i<lines.length;i++){
+        var local=p*(lines.length-1)-i;
+        lines[i].style.opacity=clamp(1-Math.abs(local)*1.6).toFixed(2);
+        lines[i].style.transform='translateY('+(local*10).toFixed(1)+'px)';
+      }
+    }
+  }
+  function reveal(){
+    if(!pending.length) return;
+    var lim=window.innerHeight*0.94;
+    for(var k=pending.length-1;k>=0;k--){
+      if(pending[k].getBoundingClientRect().top<lim){pending[k].classList.add('in');pending.splice(k,1);}
+    }
+  }
+  function onScroll(){reveal();if(!ticking){ticking=true;window.requestAnimationFrame(frame);}}
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  frame();
+
+  /* reveal once, driven by the same frame so a fast scroll cannot skip a block */
+  root.classList.add('js');
+  pending=[].slice.call(document.querySelectorAll('.facts-row p, .sec-head, .rail figure, .row, .check, .steps li, .limits li'));
+  pending.forEach(function(t,i){
+    t.classList.add('rise');
+    t.style.transitionDelay=(Math.min(i%6,5)*40)+'ms';
+  });
+  reveal();
+  window.addEventListener('load',reveal);
+  setTimeout(reveal,300);
+
+  /* quick entry types itself once */
+  var typed=document.querySelector('[data-type]');
+  if(typed&&'IntersectionObserver' in window){
+    var full=typed.getAttribute('data-type');
+    var io2=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(!e.isIntersecting) return;
+        io2.unobserve(typed);
+        typed.textContent='';
+        var i=0;
+        var t=setInterval(function(){
+          i++;
+          typed.textContent=full.slice(0,i);
+          if(i>=full.length){clearInterval(t);typed.classList.add('typed');}
+        },70);
+      });
+    },{threshold:0.9});
+    io2.observe(typed);
+  }
+})();
+</script>
+</body>
+</html>
