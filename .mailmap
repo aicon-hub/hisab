@@ -1,0 +1,25 @@
+# .mailmap - collapse every historical commit identity onto the canonical aicon-hub identity.
+# No history was rewritten: this file only remaps how existing commits are attributed.
+
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon-hub <aicon-hub@users.noreply.github.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon-hub <338687528+aicon-hub@users.noreply.github.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> hisab-studio <studio@aicon.in>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN <aicon-hub@users.noreply.github.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon-hub <aicon4tech@gmail.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon-dev <dev@aicon.in>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> hisab <noreply@example.invalid>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> hisab-build <build@aicon.local>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN <dev@aicon.in>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN Dev <dev@aicon.in>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Instinct <instinct@aicon.local>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Hisab <noreply@hisab.invalid>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN <agent@instinct.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN <aicon4tech@gmail.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> AiCoN <aicon@users.noreply.github.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon-hub <bot@aicon.local>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> hisab-build <build@invalid>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Hisab Dev <dev@aicon.in>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Hisab <dev@aicon.invalid>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> aicon <dev@aicon.invalid>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Hisab <hisab@users.noreply.github.com>
+AiCoN <338687528+aicon-hub@users.noreply.github.com> Hisab <noreply@users.noreply.github.com>
