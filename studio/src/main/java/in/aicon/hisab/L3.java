@@ -507,5 +507,48 @@ final class L3 {
   L.add("Amethyst", "അമെഥിസ്റ്റ്");
   L.add("Burnt Copper", "ബേൺറ്റ് കോപ്പർ");
   L.add("That is the largest amount Hisab can hold", "ഇതാണ് ഹിസാബിന് സൂക്ഷിക്കാവുന്ന ഏറ്റവും വലിയ തുക");
+  // backgrounds and glass (1.0.64)
+  L.add("Glass", "ഗ്ലാസ്");
+  L.add("Glass surfaces", "ഗ്ലാസ് പ്രതലങ്ങൾ");
+  L.add("Detail", "വിശദാംശം");
+  L.add("My photo", "എന്റെ ഫോട്ടോ");
+  L.add("Use a photo from my phone", "എന്റെ ഫോണിലെ ഫോട്ടോ ഉപയോഗിക്കുക");
+  L.add("In use", "ഉപയോഗത്തിൽ");
+  L.add("Reset to the default background", "സ്വതവേയുള്ള പശ്ചാത്തലത്തിലേക്ക് മടക്കുക");
+  L.add("Background set", "പശ്ചാത്തലം മാറ്റി");
+  L.add("Default background restored", "സ്വതവേയുള്ള പശ്ചാത്തലം തിരികെ വന്നു");
+  L.add("That image could not be read", "ആ ചിത്രം വായിക്കാനായില്ല");
+  L.add("That image could not be used", "ആ ചിത്രം ഉപയോഗിക്കാനായില്ല");
+  L.add("No image picked", "ചിത്രം തിരഞ്ഞെടുത്തില്ല");
+  L.add("Sandstone", "മണൽക്കല്ല്");
+  L.add("Midnight", "അർധരാത്രി");
+  L.add("Pick what sits behind your entries. A soft scrim is drawn over the image so text and cards stay readable.", "നിങ്ങളുടെ കണക്കുകൾക്ക് പിന്നിൽ എന്ത് കാണണം എന്ന് തിരഞ്ഞെടുക്കൂ. ചിത്രത്തിന് മേലെ ഒരു മങ്ങിയ പാളി വരയ്ക്കുന്നതിനാൽ അക്ഷരങ്ങളും കാർഡുകളും വായിക്കാം.");
+  L.add("A photo is copied into Hisab's own storage, sealed with the same key as your attachments, and never uploaded. Hisab reads it once when you pick it, so it needs no photo-library permission.", "ഫോട്ടോ ഹിസാബിന്റെ സ്വന്തം സ്റ്റോറേജിലേക്ക് പകർത്തി, അറ്റാച്ച്മെന്റുകളുടെ അതേ കീ ഉപയോഗിച്ച് സീൽ ചെയ്യുന്നു; ഒരിക്കലും അപ്ലോഡ് ചെയ്യില്ല. തിരഞ്ഞെടുക്കുമ്പോൾ ഒരിക്കൽ മാത്രം വായിക്കുന്നു, അതിനാൽ ഫോട്ടോ ലൈബ്രറി അനുമതി വേണ്ട.");
+  L.add("The dock and sheets are real glass: they bend the background behind them and catch a light line along the edge. Off gives the flat surfaces of 1.0.63.", "ഡോക്കും ഷീറ്റുകളും യഥാർത്ഥ ഗ്ലാസാണ്: പിന്നിലെ പശ്ചാത്തലത്തെ വളയ്ക്കുകയും അരികിൽ വെളിച്ചരേഖ കാണിക്കുകയും ചെയ്യുന്നു. ഓഫ് ചെയ്താൽ 1.0.63-ലെ പരന്ന പ്രതലങ്ങൾ.");
+  L.add("Simple draws the glass without bending the background, for phones that stutter. Hisab also drops to Simple on its own if a phone cannot keep up.", "വളയ്ക്കാതെ ഗ്ലാസ് വരയ്ക്കുന്ന ലളിത രീതി, വലിച്ചുനീട്ടുന്ന ഫോണുകൾക്ക്. ഫോണിന് വേഗം പിടിക്കാനാകില്ലെങ്കിൽ ഹിസാബ് സ്വയം ലളിത രീതിയിലേക്ക് മാറും.");
+
+  // background slot names (1.0.64)
+  L.add("Lime Dawn", "നാരങ്ങ പുലരി");
+  L.add("Mint Wash", "പുതിന നിറം");
+  L.add("Aurora Ribbon", "അരോറ റിബൺ");
+  L.add("Paper White", "കടലാസ് വെളുപ്പ്");
+  L.add("Forest Depth", "കാടിന്റെ ആഴം");
+  L.add("Lime Tint", "നാരങ്ങ നിറം");
+  L.add("Indigo Dusk", "ഇൻഡിഗോ സന്ധ്യ");
+  L.add("Cloud Bank", "മേഘക്കൂട്ടം");
+  L.add("Plum Haze", "പ്ലം മൂടൽ");
+  L.add("Blue Hour", "നീല നേരം");
+  L.add("Charcoal Grain", "ചാരക്കരി");
+  L.add("Night Grid", "രാത്രി വല");
+  L.add("Graph Paper", "ഗ്രാഫ് പേപ്പർ");
+  L.add("Midnight Rings", "അർധരാത്രി വളയങ്ങൾ");
+  L.add("Jaali Lattice", "ജാലി");
+  L.add("Carbon Weave", "കാർബൺ നെയ്ത്ത്");
+  L.add("Marble Veil", "മാർബിൾ മറ");
+  L.add("Slate Ridges", "സ്ലേറ്റ് വരമ്പുകൾ");
+  L.add("Dune Lines", "മണൽവരകൾ");
+  L.add("Paper Fold", "കടലാസ് മടക്ക്");
+  L.add("Sand Arch", "മണൽ കമാനം");
+
  }
 }

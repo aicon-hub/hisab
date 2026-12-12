@@ -12,6 +12,11 @@ final class Settings {
  static final String UPDATE_HELP = "Back up, uninstall once, install the new build, restore. This happens once because the signing key changed. Your data stays safe only if you make a backup first.";
  private Settings() {}
 
+ static String bgValue(MainActivity a) {
+  if (Bg.isDefault(a.db)) return L.t("Default");
+  if (Bg.isPhoto(a.db)) return L.t("My photo");
+  return L.t(Bg.name(Bg.id(a.db)));
+ }
  static View item(MainActivity a, String icon, String title, String value, Runnable tap) { return item(a, icon, title, value, null, tap); }
  /** Settings row: icon, title with the value as a small line under it (so long values never squeeze the title), and a chevron. */
  static View item(MainActivity a, String icon, String title, String value, String info, Runnable tap) {
@@ -184,6 +189,10 @@ final class Settings {
    look.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> touchAndMotion(a)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Custom accent colour", db.pref("accent", "Lime").equals("Custom") ? db.pref("accentHex", "#C7F23A") : "Off", () -> customAccent(a)));
+   look.addView(Ui.divider(a));
+   look.addView(item(a, "camera", "Background", bgValue(a), () -> BgPicker.open(a)));
+   look.addView(Ui.divider(a));
+   look.addView(item(a, "glasses", "Glass", db.flag("glassUi", true) ? "On" : "Off", () -> BgPicker.glass(a)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "home", "Customise Home screen", null, () -> HomeCustom.open(a))); c.addView(look);
    }

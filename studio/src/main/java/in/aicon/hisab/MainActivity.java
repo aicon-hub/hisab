@@ -17,7 +17,7 @@ import java.util.function.*;
 public class MainActivity extends Activity {
  Store db;
  FrameLayout root, tabHost, layerHost;
- FrameLayout dock; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
+ FrameLayout dock; Glass.FrostView dockFrost; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
  final Map<Integer, Runnable> cancels = new HashMap<>();
  View toastView; boolean launching; volatile boolean ready; View splashView; long splashAt;
 
- static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; }
+ static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); CrashLog.install(this);
@@ -40,13 +40,14 @@ public class MainActivity extends Activity {
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
  private void finishCreate(Bundle b) {
-  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Ui.initVib(this);
+  ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); DriveStream.deleteCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = !db.pref("glassUi", "1").equals("0"); Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
   else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
   applyTheme();
   root = new FrameLayout(this);
   setContentView(root);
+  root.getViewTreeObserver().addOnPreDrawListener(() -> { frostTick(); return true; });
   root.setOnApplyWindowInsetsListener((v, ins) -> {
    if (Build.VERSION.SDK_INT >= 30) {
     android.graphics.Insets bars = ins.getInsets(WindowInsets.Type.systemBars());
@@ -128,12 +129,14 @@ public class MainActivity extends Activity {
 
  void applyTheme() {
   L.language = db.pref("language", "English");
+  Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false);
   Privacy.apply(this);
   Fmt.currency(db.pref("currency", "INR")); Fmt.grouping = db.pref("grouping", "Indian"); Fmt.dateStyle = db.pref("dateStyle", "DMY");
   String mode = db.pref("appearance", "System");
   boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
   boolean dark = mode.equals("Dark") || (mode.equals("System") && sysDark);
   Ui.theme(this, dark, db.flag("pureBlack", false), db.pref("accent", "Lime"), db.pref("font", "Inter"), textScale(), parseHex(db.pref("accentHex", "")), db.pref("palette", Palettes.DEFAULT), Palettes.overrides(db, db.pref("palette", Palettes.DEFAULT), dark));
+  Bg.sync(this, db);
   if(root!=null)LauncherIcons.apply(this);
   StoreStart.remember(this);
   Window w = getWindow(); w.getDecorView().setBackgroundColor(Ui.bg);
@@ -167,7 +170,7 @@ public class MainActivity extends Activity {
  /** Full rebuild only for an explicit theme change. */
  void build() {
   List<Layer> keep = new ArrayList<>(layers);
-  root.removeAllViews(); root.setBackground(Ui.backdrop());
+  root.removeAllViews(); root.setBackground(Glass.backdrop());
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
   buildDock();
   layerHost = new FrameLayout(this); layerHost.setElevation(Ui.dp(24)); root.addView(layerHost, new FrameLayout.LayoutParams(-1, -1));
@@ -192,35 +195,100 @@ public class MainActivity extends Activity {
   return Math.max(Ui.dp(150), h + Ui.dp(38));
  }
 
- /** A frame that stretches its children to its own size and lays out the dock capsule over the active tab. */
- FrameLayout dockFrame() {
-  return new FrameLayout(this) {
-   @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-    super.onLayout(changed, l, t, r, b);
-    android.view.View cap = findViewWithTag("dockCap");
-    if (cap != null) {
-     android.graphics.Rect tgt = capTarget(this);
-     if (tgt != null) cap.layout(tgt.left, tgt.top, tgt.right, tgt.bottom);
-    }
-   }
-  };
+ private long lastFrost;
+ /** Refresh the dock's frost snapshot at most 20 times a second, hooked to the draw clock so scrolling, typing and page changes all keep it live. */
+ void frostTick() {
+  long now = android.os.SystemClock.uptimeMillis();
+  if (now - lastFrost < 50) return;
+  lastFrost = now;
+  try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; Glass.noteSampleFail("snapshot", t); }
+  if (dockFrost == null) return;
+  try { frostDock(); } catch (Throwable t) { dropDockFrost(); }
  }
 
- /** Bounds of the view tagged "dockOn", in this frame's coordinates. Null when there is no active tab. */
- android.graphics.Rect capTarget(android.widget.FrameLayout frame) {
-  android.view.View on = frame.findViewWithTag("dockOn");
-  if (on == null) return null;
-  int x = 0, y = 0; android.view.View v = on;
-  while (v != null && v != frame) { x += v.getLeft(); y += v.getTop(); v = (android.view.View) v.getParent(); }
-  if (v != frame) return null;
-  return new android.graphics.Rect(x, y, x + on.getWidth(), y + on.getHeight());
+ /** Shared snapshot of the visible page that every glass panel samples and bends. Refreshed on the draw clock; failures drop back to flat glass shading. */
+ void pageTick() {
+  if (!Glass.samplingOn() || tabHost == null || tabHost.getWidth() <= 0 || tabHost.getHeight() <= 0) return;
+  long t0 = android.os.SystemClock.uptimeMillis();
+  int[] tl = new int[2]; tabHost.getLocationOnScreen(tl);
+  Glass.pageOx = tl[0]; Glass.pageOy = tl[1];
+  Glass.pageSnap = Frost.snapshot(tabHost, new android.graphics.Rect(0, 0, tabHost.getWidth(), tabHost.getHeight()), Glass.pageDown, Glass.snapBuf);
+  Glass.snapBuf = Glass.pageSnap;
+  if (Glass.pageSnap == null) { Glass.pageSnapBlur = null; Glass.noteSampleFail("snapshot-null", null); return; }
+  int w = Glass.pageSnap.getWidth(), h = Glass.pageSnap.getHeight();
+  if (Glass.blurBuf == null || Glass.blurBuf.getWidth() != w || Glass.blurBuf.getHeight() != h) Glass.blurBuf = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+  if (Glass.pxBuf == null || Glass.pxBuf.length != w * h) Glass.pxBuf = new int[w * h];
+  Glass.pageSnap.getPixels(Glass.pxBuf, 0, w, 0, 0, w, h);
+  boolean changed = Glass.shouldRepaint(Glass.snapSum(Glass.pageSnap));
+  if (changed || Glass.blurBuf == null) { Frost.stackBlur(Glass.pxBuf, w, h, 6); Glass.blurBuf.setPixels(Glass.pxBuf, 0, w, 0, 0, w, h); }
+  Glass.pageSnapBlur = Glass.blurBuf;
+  Glass.snapAt = t0; Glass.lastTickMs = (int) (android.os.SystemClock.uptimeMillis() - t0);
+  Glass.noteSampleOk();
+  if (changed) {
+   Glass.refreshTracked();
+   android.view.View d = root == null ? null : root.findViewWithTag("glassDiag");
+   if (d instanceof android.widget.TextView) ((android.widget.TextView) d).setText(Glass.debugLine());
+  }
+ }
+
+ /** Frost failed on this phone: swap the glass dock for the plain pill and stop the draw-clock ticks. */
+ void dropDockFrost() {
+  if (dock == null) return;
+  if (dockFrost != null) dock.removeView(dockFrost);
+  dockFrost = null;
+  dock.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+  dock.setClipToOutline(false);
+ }
+
+ /** Snapshot the part of the current page that sits under the dock and hand it to the frost view. */
+ void frostDock() {
+  if (dockFrost == null || dock == null || tabHost == null) return;
+  if (dock.getWidth() <= 0 || dock.getHeight() <= 0 || tabHost.getWidth() <= 0) return;
+  int[] dl = new int[2], cl = new int[2];
+  dock.getLocationOnScreen(dl); tabHost.getLocationOnScreen(cl);
+  android.graphics.Rect behind = new android.graphics.Rect(dl[0] - cl[0], dl[1] - cl[1], dl[0] - cl[0] + dock.getWidth(), dl[1] - cl[1] + dock.getHeight());
+  dockFrost.setSnapshot(Frost.snapshot(tabHost, behind, 4));
+ }
+
+ /** Snapshot what a frost sheet floats over: the topmost page or layer below it. */
+ void captureSheet(Layer l) {
+  if (l.frost == null || l.panel.getWidth() <= 0 || l.panel.getHeight() <= 0) return;
+  try { captureSheetUnsafe(l); } catch (Throwable t) { dropSheetFrost(l); }
+ }
+
+ void captureSheetUnsafe(Layer l) {
+  View src = tabHost;
+  for (Layer o : layers) if (o != l && o.panel != null) src = o.panel;
+  if (src == null || src.getWidth() <= 0) return;
+  int[] pl = new int[2], cl = new int[2];
+  l.panel.getLocationOnScreen(pl); src.getLocationOnScreen(cl);
+  android.graphics.Rect behind = new android.graphics.Rect(pl[0] - cl[0], pl[1] - cl[1], pl[0] - cl[0] + l.panel.getWidth(), pl[1] - cl[1] + l.panel.getHeight());
+  l.frost.setSnapshot(Frost.snapshot(src, behind, 4));
+ }
+
+ /** Frost failed for this sheet: restore the flat rounded panel and drop the frost view. */
+ void dropSheetFrost(Layer l) {
+  if (l.frost != null) l.panel.removeView(l.frost);
+  l.frost = null;
+  l.panel.setBackground(topRounded(Ui.surface, 30));
  }
 
  void buildDock() {
-  FrameLayout frame = dockFrame();
-  frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+  FrameLayout frame = Glass.frostHost(this);
+  int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
+  Glass.FrostView frost = null;
+  if (ft != Frost.TIER_OFF) {
+   frost = new Glass.FrostView(this, ft, 34, false, false);
+   frame.addView(frost, new FrameLayout.LayoutParams(-1, -1));
+   frame.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(34)); } });
+   frame.setClipToOutline(true);
+  } else {
+   frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+  }
   View cap = new View(this);
-  cap.setBackground(Ui.solid(24, Ui.accentOnDark));
+  cap.setBackground(Glass.ui ? Glass.tinted(24, Ui.accentOnDark, true) : Ui.shape(Ui.accentOnDark, 24));
+  // not tracked for page sampling: the capsule floats on the frost dock, outside the page snapshot, so sampling would clamp to the snapshot edge and streak
+
   cap.setTag(capFrom.isEmpty() ? "dockCap" : "dockCapHold");
   frame.addView(cap, new FrameLayout.LayoutParams(1, 1));
   dockCap = cap;
@@ -247,9 +315,11 @@ public class MainActivity extends Activity {
   frame.setElevation(Ui.dp(10));
   FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); lp.bottomMargin = Ui.dp(14) + bottomInset;
   root.addView(frame, lp);
-  dock = frame;
+  dock = frame; dockFrost = frost;
   if (layerHost != null) layerHost.bringToFront();
+  if (frost != null) frame.post(this::frostDock);
   frame.post(() -> slideDockCap(frame));
+  root.post(() -> { try { pageTick(); } catch (Throwable t) { Glass.pageSnap = null; Glass.pageSnapBlur = null; } });
  }
 
  /** Slides the dock's selection capsule from its previous on-screen spot to the new active tab. Without a previous spot the layout pass places it directly. */
@@ -261,7 +331,7 @@ public class MainActivity extends Activity {
   }
   int[] fl = new int[2]; frame.getLocationOnScreen(fl);
   final android.graphics.Rect from = new android.graphics.Rect(capFrom); from.offset(-fl[0], -fl[1]); capFrom.setEmpty();
-  final android.graphics.Rect to = capTarget(frame);
+  final android.graphics.Rect to = Glass.capTarget(frame);
   if (to == null) { cap.setTag("dockCap"); frame.requestLayout(); return; }
   cap.layout(from.left, from.top, from.right, from.bottom);
   android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
@@ -302,7 +372,7 @@ public class MainActivity extends Activity {
  /** Open screens keep the colours they were opened with, so a look change must repaint their panel and scrim too. */
  void recolourLayers() {
   for (Layer l : layers) {
-   l.panel.setBackground(l.sheet ? topRounded(Ui.surface, 30) : Ui.backdrop());
+   l.panel.setBackground(l.sheet ? (l.frost != null ? null : topRounded(Ui.surface, 30)) : Glass.backdrop());
    if (l.holder.getChildCount() > 0) l.holder.getChildAt(0).setBackgroundColor(Ui.scrim);
   }
  }
@@ -327,7 +397,7 @@ public class MainActivity extends Activity {
  /** Rebuild the content of every open layer, in place. */
  void refreshLayers() {
   for (Layer l : new ArrayList<>(layers)) if (l.build != null && l.content != null) {
-   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; keepScroll(n, ly);
+   int ly = l.content instanceof ScrollView ? l.content.getScrollY() : 0; View n = l.build.get(); int idx = l.panel.indexOfChild(l.content); l.panel.removeView(l.content); l.panel.addView(n, idx, l.sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1)); l.content = n; keepScroll(n, ly); if (l.frost != null) l.panel.post(() -> captureSheet(l));
   }
  }
 
@@ -335,12 +405,14 @@ public class MainActivity extends Activity {
   Layer l = new Layer(); l.build = build; l.sheet = sheet;
   l.holder = new FrameLayout(this); l.holder.setClickable(true);
   View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-  l.panel = dockFrame();
+  l.panel = Glass.frostHost(this);
   FrameLayout.LayoutParams pp;
   if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset;
-   l.panel.setBackground(topRounded(Ui.surface, 30));
+   int ft = Glass.ui ? Frost.tier(this) : Frost.TIER_OFF;
+   if (ft != Frost.TIER_OFF) { l.frost = new Glass.FrostView(this, ft, 30, true, true); l.panel.addView(l.frost, new FrameLayout.LayoutParams(-1, -1)); l.panel.post(() -> captureSheet(l)); }
+   else l.panel.setBackground(topRounded(Ui.surface, 30));
    scrim.setOnClickListener(x -> close(l)); l.panel.setClickable(true); l.panel.setPadding(0, 0, 0, bottomInset); }
-  else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackground(Ui.backdrop()); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
+  else { pp = new FrameLayout.LayoutParams(-1, -1); l.panel.setBackground(Glass.backdrop()); l.panel.setPadding(0, topInset, 0, bottomInset); scrim.setVisibility(View.GONE); }
   l.holder.addView(l.panel, pp);
   l.content = build.get(); l.panel.addView(l.content, sheet ? new FrameLayout.LayoutParams(-1, -2) : new FrameLayout.LayoutParams(-1, -1));
   layerHost.addView(l.holder); layers.add(l);
