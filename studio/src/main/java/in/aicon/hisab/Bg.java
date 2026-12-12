@@ -15,7 +15,7 @@ final class Bg {
 
  static final int COUNT = 22;
  static final String DEFAULT = "default", PHOTO = "photo";
- static final String DEFAULT_SLOT = "bg20";
+ static final String DEFAULT_SLOT = "bg03";
 
  private static Context ctx;
  private static String id = DEFAULT;
@@ -36,10 +36,10 @@ final class Bg {
   return NAMES[i];
  }
  private static final String[] NAMES = {
-  "Lime Dawn", "Mint Wash", "Aurora Ribbon", "Paper White", "Forest Depth", "Lime Tint",
-  "Indigo Dusk", "Cloud Bank", "Plum Haze", "Blue Hour", "Charcoal Grain", "Sandstone",
-  "Night Grid", "Graph Paper", "Midnight Rings", "Jaali Lattice", "Carbon Weave", "Marble Veil",
-  "Slate Ridges", "Dune Lines", "Paper Fold", "Sand Arch"
+  "Lime Eclipse", "Mint Glass", "Deep Ribbon", "Paper Dunes", "Forest Dunes", "Lime Halo",
+  "Indigo Dunes", "Blue Glass", "Plum Orbit", "Blue Topo", "Charcoal Ribbon", "Sand Arch",
+  "Olive Topo", "Graphite Grid", "Teal Ripple", "Jaali Shade", "Carbon Weave", "Marble Orb",
+  "Slate Dunes", "Dune Horizon", "Obsidian Arch", "Sand Ripple"
  };
 
  static String slot(int index) { return String.format(java.util.Locale.ROOT, "bg%02d", index + 1); }
@@ -74,7 +74,7 @@ final class Bg {
   for (String ext : new String[]{".webp", ".png"}) {
    try (InputStream in = c.getAssets().open("bg/" + slot + ext)) {
     BitmapFactory.Options o = new BitmapFactory.Options();
-    o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+    o.inPreferredConfig = Bitmap.Config.RGB_565;
     Bitmap b = BitmapFactory.decodeStream(in, null, o);
     if (b != null) return b;
    } catch (Throwable ignored) { }

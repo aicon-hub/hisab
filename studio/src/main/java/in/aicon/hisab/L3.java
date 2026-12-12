@@ -520,7 +520,6 @@ final class L3 {
   L.add("That image could not be read", "ആ ചിത്രം വായിക്കാനായില്ല");
   L.add("That image could not be used", "ആ ചിത്രം ഉപയോഗിക്കാനായില്ല");
   L.add("No image picked", "ചിത്രം തിരഞ്ഞെടുത്തില്ല");
-  L.add("Sandstone", "മണൽക്കല്ല്");
   L.add("Midnight", "അർധരാത്രി");
   L.add("Pick what sits behind your entries. A soft scrim is drawn over the image so text and cards stay readable.", "നിങ്ങളുടെ കണക്കുകൾക്ക് പിന്നിൽ എന്ത് കാണണം എന്ന് തിരഞ്ഞെടുക്കൂ. ചിത്രത്തിന് മേലെ ഒരു മങ്ങിയ പാളി വരയ്ക്കുന്നതിനാൽ അക്ഷരങ്ങളും കാർഡുകളും വായിക്കാം.");
   L.add("A photo is copied into Hisab's own storage, sealed with the same key as your attachments, and never uploaded. Hisab reads it once when you pick it, so it needs no photo-library permission.", "ഫോട്ടോ ഹിസാബിന്റെ സ്വന്തം സ്റ്റോറേജിലേക്ക് പകർത്തി, അറ്റാച്ച്മെന്റുകളുടെ അതേ കീ ഉപയോഗിച്ച് സീൽ ചെയ്യുന്നു; ഒരിക്കലും അപ്ലോഡ് ചെയ്യില്ല. തിരഞ്ഞെടുക്കുമ്പോൾ ഒരിക്കൽ മാത്രം വായിക്കുന്നു, അതിനാൽ ഫോട്ടോ ലൈബ്രറി അനുമതി വേണ്ട.");
@@ -528,27 +527,30 @@ final class L3 {
   L.add("Simple draws the glass without bending the background, for phones that stutter. Hisab also drops to Simple on its own if a phone cannot keep up.", "വളയ്ക്കാതെ ഗ്ലാസ് വരയ്ക്കുന്ന ലളിത രീതി, വലിച്ചുനീട്ടുന്ന ഫോണുകൾക്ക്. ഫോണിന് വേഗം പിടിക്കാനാകില്ലെങ്കിൽ ഹിസാബ് സ്വയം ലളിത രീതിയിലേക്ക് മാറും.");
 
   // background slot names (1.0.64)
-  L.add("Lime Dawn", "നാരങ്ങ പുലരി");
-  L.add("Mint Wash", "പുതിന നിറം");
-  L.add("Aurora Ribbon", "അരോറ റിബൺ");
-  L.add("Paper White", "കടലാസ് വെളുപ്പ്");
-  L.add("Forest Depth", "കാടിന്റെ ആഴം");
-  L.add("Lime Tint", "നാരങ്ങ നിറം");
-  L.add("Indigo Dusk", "ഇൻഡിഗോ സന്ധ്യ");
-  L.add("Cloud Bank", "മേഘക്കൂട്ടം");
-  L.add("Plum Haze", "പ്ലം മൂടൽ");
-  L.add("Blue Hour", "നീല നേരം");
-  L.add("Charcoal Grain", "ചാരക്കരി");
-  L.add("Night Grid", "രാത്രി വല");
-  L.add("Graph Paper", "ഗ്രാഫ് പേപ്പർ");
-  L.add("Midnight Rings", "അർധരാത്രി വളയങ്ങൾ");
-  L.add("Jaali Lattice", "ജാലി");
-  L.add("Carbon Weave", "കാർബൺ നെയ്ത്ത്");
-  L.add("Marble Veil", "മാർബിൾ മറ");
-  L.add("Slate Ridges", "സ്ലേറ്റ് വരമ്പുകൾ");
-  L.add("Dune Lines", "മണൽവരകൾ");
-  L.add("Paper Fold", "കടലാസ് മടക്ക്");
+
+  // background slot names (1.0.64, premium set)
+  L.add("Lime Eclipse", "നാരങ്ങ ഗ്രഹണം");
+  L.add("Mint Glass", "പുതിന ഗ്ലാസ്");
+  L.add("Deep Ribbon", "ആഴത്തിലെ റിബൺ");
+  L.add("Paper Dunes", "കടലാസ് മണൽക്കൂനകൾ");
+  L.add("Forest Dunes", "കാട്ടിലെ മണൽക്കൂനകൾ");
+  L.add("Lime Halo", "നാരങ്ങ വലയം");
+  L.add("Indigo Dunes", "ഇൻഡിഗോ മണൽക്കൂനകൾ");
+  L.add("Blue Glass", "നീല ഗ്ലാസ്");
+  L.add("Plum Orbit", "പ്ലം ഭ്രമണപഥം");
+  L.add("Blue Topo", "നീല രൂപരേഖ");
+  L.add("Charcoal Ribbon", "കരി റിബൺ");
   L.add("Sand Arch", "മണൽ കമാനം");
+  L.add("Olive Topo", "ഒലീവ് രൂപരേഖ");
+  L.add("Graphite Grid", "ഗ്രാഫൈറ്റ് വല");
+  L.add("Teal Ripple", "ടീൽ ചുളിവ്");
+  L.add("Jaali Shade", "ജാലി നിഴൽ");
+  L.add("Carbon Weave", "കാർബൺ നെയ്ത്ത്");
+  L.add("Marble Orb", "മാർബിൾ ഗോളം");
+  L.add("Slate Dunes", "സ്ലേറ്റ് മണൽക്കൂനകൾ");
+  L.add("Dune Horizon", "മണൽ ചക്രവാളം");
+  L.add("Obsidian Arch", "ഒബ്സിഡിയൻ കമാനം");
+  L.add("Sand Ripple", "മണൽ ചുളിവ്");
 
  }
 }

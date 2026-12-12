@@ -44,7 +44,7 @@ public class BgTest {
 
  /** The default is a textured image, so the glass has edges to bend on a fresh install. */
  @Test public void defaultBackgroundIsTextured() {
-  String[] textured = {"bg11", "bg13", "bg14", "bg15", "bg16", "bg17", "bg18", "bg19", "bg20", "bg22"};
+  String[] textured = {"bg03", "bg11", "bg15", "bg17", "bg18", "bg21"};
   boolean found = false;
   for (String s : textured) if (s.equals(Bg.DEFAULT_SLOT)) found = true;
   assertTrue("default background must be one of the textured set, was " + Bg.DEFAULT_SLOT, found);
