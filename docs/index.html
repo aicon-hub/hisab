@@ -25,7 +25,7 @@
 <script>
 (function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('aicon-theme')}catch(e){}
 var m=window.matchMedia('(prefers-color-scheme: dark)');
-var t=(s==='dark'||s==='light')?s:(m.matches?'dark':'light');
+var t=(s==='dark'||s==='light')?s:'dark';
 r.dataset.theme=t;r.style.colorScheme=t;})();
 </script>
 <script type="application/ld+json">
@@ -54,25 +54,81 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
 
 <main id="main">
 
-<section class="hero">
-  <div class="shell hero-grid">
-    <div class="hero-copy">
-      <p class="kicker"><span class="dot" aria-hidden="true"></span>Android &middot; free &middot; open source</p>
-      <h1>Your money, kept on your phone.</h1>
-      <p class="lead">Hisab is a ledger for what you spend, what you earn, what you move between accounts, and what you lend or borrow. Type <span class="q">tea 40</span> and it becomes an entry. It works offline, the database is encrypted on the phone, and there is no account and no server.</p>
-      <div class="cta">
-        <a class="btn primary" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk">Download the APK <span class="size">10.4 MB</span></a>
-        <a class="btn ghost" href="https://github.com/aicon-hub/hisab">Read the source</a>
-      </div>
-      <p class="fineprint">Version 1.0.63 test build &middot; Android 8.0 and newer &middot; arm64 &middot; GPL-3.0 &middot; signed with the release key, published on GitHub</p>
+<section class="passage p-hero" id="p1">
+  <div class="shell hero-copy">
+    <p class="plabel"><span class="pnum">01</span> The ledger</p>
+    <h1>Your money,<br>kept on your phone.</h1>
+    <p class="pbody">Hisab is a ledger for what you spend, what you earn, what you move between accounts, and what you lend or borrow. It opens on today, and it works with the signal off.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk">Download the APK <span class="size">10.4 MB</span></a>
+      <a class="btn ghost" href="https://github.com/aicon-hub/hisab">Read the source</a>
     </div>
-    <figure class="hero-shot">
-      <div class="phone">
-        <img class="only-dark" src="shots/home-dark.webp" width="720" height="1560" alt="Hisab Home in dark mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
-        <img class="only-light" src="shots/home-light.webp" width="720" height="1560" alt="Hisab Home in light mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
-      </div>
-    </figure>
+    <p class="fineprint">v1.0.63 test build &middot; Android 8.0+<br>arm64 &middot; GPL-3.0</p>
   </div>
+  <figure class="hero-shot">
+    <div class="phone">
+      <img class="only-dark" src="shots/home-dark.webp" width="720" height="1560" alt="Hisab Home in dark mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
+      <img class="only-light" src="shots/home-light.webp" width="720" height="1560" alt="Hisab Home in light mode: safe to spend today, the quick entry bar, the Hisab AI row, five entry buttons and the floating dock.">
+    </div>
+  </figure>
+</section>
+
+<section class="passage p-cross" id="p2">
+  <figure class="cross-shot">
+    <img src="shots/entry-kinds.webp" width="1080" height="2160" alt="The entry sheet at full size: Spent, Income, Move, Lent and Borrowed pills, the amount field, account, date and foreign currency chips, category discs, a note and tags field, and the app&#39;s own number pad.">
+  </figure>
+  <div class="shell cross-copy">
+    <p class="plabel"><span class="pnum">02</span> Five kinds</p>
+    <h2>One sheet,<br>five kinds of entry.</h2>
+    <p class="pbody">Spent, Income, Move, Lent and Borrowed. Pick the account, the date and a category, add a note and tags, and the amount comes from the app&#39;s own number pad. Money you lend someone stays on that person until it comes back.</p>
+    <p class="pcap">Five kinds &middot; 10 currencies &middot; 22 foreign codes</p>
+  </div>
+</section>
+
+<section class="passage p-edge" id="p3">
+  <div class="shell">
+    <p class="plabel"><span class="pnum">03</span> One line</p>
+    <h2>Type it the way<br>you say it.</h2>
+    <p class="pbody">Type <span class="q" data-type="tea 40">tea 40</span> and it becomes a tea for forty. auto 25 yesterday becomes yesterday&#39;s fare. It reads English, Malayalam and Manglish, shows a card to confirm before anything is saved, and the same list takes bank messages and UPI alerts from 20 banks, read on the phone.</p>
+  </div>
+  <figure class="edge-shot">
+    <img src="shots/quick.webp" width="1080" height="585" alt="The Home quick entry bar reading Type it: tea 40, with the microphone and confirm buttons, the Hisab AI row beneath it and the five entry discs.">
+  </figure>
+  <p class="pcap shell">20 banks &middot; English and Malayalam &middot; offline</p>
+</section>
+
+<section class="passage theatre" id="p4">
+  <div class="shell theatre-grid">
+    <div class="theatre-type">
+      <p class="plabel"><span class="pnum">04</span> Insights</p>
+      <h2>Where the<br>month went.</h2>
+      <p class="pbody">Kept this month, income against spent, the year so far, net worth, and the subscriptions it finds in your own entries. Budgets and goals are checked against the same entries, and any month comes out as a PDF statement or a CSV.</p>
+      <p class="pcap">Year report &middot; net worth &middot; subscriptions</p>
+    </div>
+    <div class="theatre-shots">
+      <figure><div class="phone"><img src="shots/insights.webp" width="720" height="1560" alt="Insights for December 2026: kept this month, income and spent totals, then year report, net worth, subscriptions and share month summary rows."></div></figure>
+      <figure><img class="detail" src="shots/insights-detail.webp" width="1080" height="785" alt="The kept this month card for December 2026: 54,880 rupees kept, 91 percent of what came in, income 60,500 and spent 5,620.">
+      <figcaption>December 2026 &middot; kept this month</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="passage p-edge p-look" id="p5">
+  <div class="shell">
+    <p class="plabel"><span class="pnum">05</span> Themes</p>
+    <h2>Ten themes,<br>your own accent.</h2>
+    <p class="pbody">Ten colour themes, and an accent you pick from a row of colours. Pure black in dark mode, a launcher icon that can follow the accent, and the font is yours to change.</p>
+  </div>
+  <figure class="edge-shot">
+    <img src="shots/look-themes.webp" width="1080" height="945" alt="The Look screen, themes section: ten colour theme swatches, the accent row of colour dots, all accent colours, and match app icon to accent with its delay note.">
+  </figure>
+  <p class="pcap shell">10 themes &middot; your accent &middot; pure black</p>
+</section>
+
+<section class="beat seq" id="beat" aria-label="Where the ledger lives">
+  <p class="beat-line">It starts on the phone.</p>
+  <p class="beat-line">It stays on the phone.</p>
+  <p class="beat-line">It moves only when you say so.</p>
 </section>
 
 <div class="facts">
@@ -83,111 +139,6 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
     <p><b>Encrypted at rest</b><span>Keystore-held key, AES-256 attachments</span></p>
   </div>
 </div>
-
-<section class="beat solo" aria-label="Five ways to record money">
-  <p class="beat-line">Five ways to record money.</p>
-</section>
-
-<section class="block" id="screens">
-  <div class="shell">
-    <div class="sec-head">
-      <h2>Inside the app</h2>
-      <p>Rendered from build 1.0.63 by the app's own screenshot test, with sample records. No mockups.</p>
-    </div>
-    <div class="rail">
-      <figure>
-        <div class="phone"><img src="shots/home-light.webp" width="720" height="1560" alt="Home in light mode, showing the safe-to-spend figure, month pace, income, spent and net totals, the quick entry bar and five entry buttons."></div>
-        <figcaption><b>Home</b>What is safe to spend today, where the month is heading, and the quick bar.</figcaption>
-      </figure>
-      <figure>
-        <div class="phone"><img src="shots/entry.webp" width="720" height="1560" alt="The entry sheet: Spent, Income, Move, Lent and Borrowed tabs, an amount field, account, date and foreign currency chips, category icons, a note and tags field, and the app's own number pad."></div>
-        <figcaption><b>Entry</b>Five kinds of entry, an amount field, and the app's own number pad.</figcaption>
-      </figure>
-      <figure>
-        <div class="phone"><img src="shots/insights.webp" width="720" height="1560" alt="Insights for December 2026: kept this month, income and spent totals, then year report, net worth, subscriptions and share month summary rows."></div>
-        <figcaption><b>Insights</b>Kept this month, year report, net worth, subscriptions found in your own entries.</figcaption>
-      </figure>
-      <figure>
-        <div class="phone"><img src="shots/look.webp" width="720" height="1560" alt="The Look screen: appearance, colour theme swatches, accent colours, match app icon to accent, pure black in dark mode, and font."></div>
-        <figcaption><b>Look</b>Appearance, ten colour themes, accent colours, fonts and text size.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section class="beat solo" aria-label="Nothing here is a mockup">
-  <p class="beat-line">Nothing here is a mockup.</p>
-</section>
-
-<section class="block" id="features">
-  <div class="shell">
-    <div class="sec-head">
-      <h2>What it does</h2>
-      <p>Read from the app source for version 1.0.63, not from a feature list written for this page.</p>
-    </div>
-    <dl class="rows">
-      <div class="row">
-        <dt>Quick entry</dt>
-        <dd>One line on Home, like <span class="q" data-type="tea 40">tea 40</span> or <span class="q">auto 25 yesterday</span>. It reads the words in English, Malayalam or Manglish, then shows a confirmation card before anything is saved.</dd>
-      </div>
-      <div class="row">
-        <dt>Five kinds of entry</dt>
-        <dd>Spent, income, move between your own accounts, lent, borrowed. Each one opens only the fields it needs, and a move records both sides so balances stay right.</dd>
-      </div>
-      <div class="row">
-        <dt>Exact money</dt>
-        <dd>Amounts are stored as whole paise, never as decimals that drift, so a split bill adds up to the total.</dd>
-      </div>
-      <div class="row">
-        <dt>Bank SMS</dt>
-        <dd>Reads transaction and balance messages from 20 Indian banks to create entries and keep account balances current. The message stays on the phone.</dd>
-      </div>
-      <div class="row">
-        <dt>UPI alerts</dt>
-        <dd>Payment notifications from Google Pay, PhonePe, Paytm, BHIM and other UPI and bank apps can be added as entries. Off until you turn it on.</dd>
-      </div>
-      <div class="row">
-        <dt>Bills and attachments</dt>
-        <dd>Photograph a supermarket bill to get itemised expenses and GST on the phone. Photos and PDFs attached to an entry are encrypted.</dd>
-      </div>
-      <div class="row">
-        <dt>Dues per person</dt>
-        <dd>Who owes you and whom you owe, a PDF statement for any one person, and Pay by UPI that opens your UPI app with the amount filled in.</dd>
-      </div>
-      <div class="row">
-        <dt>Budgets</dt>
-        <dd>A monthly limit per category, weekly limits, a daily spending limit, and one alert when a category crosses its budget.</dd>
-      </div>
-      <div class="row">
-        <dt>Goals</dt>
-        <dd>Savings goals, a savings-rate target, round-up saving, and a wishlist weighed against what you can spend now.</dd>
-      </div>
-      <div class="row">
-        <dt>Insights</dt>
-        <dd>Category breakdown, a month heat map, month-end forecast, busiest weekdays, net worth, and a year report compared with last year.</dd>
-      </div>
-      <div class="row">
-        <dt>Ask Hisab</dt>
-        <dd>Answers about your own money from your own entries, with the entries it used listed as sources. Every change it prepares waits behind a confirm card, and it never starts a delete.</dd>
-      </div>
-      <div class="row">
-        <dt>Backup and export</dt>
-        <!-- backup-drive: the only place the Drive copy is described. One edit here when the encryption fix lands. -->
-        <dd><span id="backup-local">A password-encrypted backup file you keep yourself.</span> <span id="backup-drive">Separately, the app can upload a copy to your own Google Drive.</span> CSV of your entries, and a PDF statement for a month. Restores stream the file instead of loading it whole.</dd>
-      </div>
-      <div class="row">
-        <dt>Languages</dt>
-        <dd>English and Malayalam, with Malayalam marked as a beta translation. Quick entry also reads Manglish.</dd>
-      </div>
-    </dl>
-  </div>
-</section>
-
-<section class="beat seq" id="beat" aria-label="Where the ledger lives">
-  <p class="beat-line">It starts on the phone.</p>
-  <p class="beat-line">It stays on the phone.</p>
-  <p class="beat-line">It moves only when you say so.</p>
-</section>
 
 <section class="block" id="trust">
   <div class="shell">
@@ -230,11 +181,6 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
   </div>
 </section>
 
-<section class="beat stack" aria-label="10.4 MB, no sign-up">
-  <p class="beat-line">10.4 MB.</p>
-  <p class="beat-line">No sign-up, no account.</p>
-</section>
-
 <section class="block install" id="install">
   <div class="shell install-grid">
     <div>
@@ -248,10 +194,6 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
       <li><b>Open Hisab.</b> A sample ledger loads so every screen has something in it. Clear it in Settings &gt; Your data, then add your own entries.</li>
     </ol>
   </div>
-</section>
-
-<section class="beat solo" aria-label="No sync between two phones">
-  <p class="beat-line">No sync between two phones.</p>
 </section>
 
 <section class="block limits" id="limits">
@@ -359,7 +301,7 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
 
   /* reveal once, driven by the same frame so a fast scroll cannot skip a block */
   root.classList.add('js');
-  pending=[].slice.call(document.querySelectorAll('.beat.solo .beat-line, .beat.stack .beat-line, .facts-row p, .sec-head, .rail figure, .row, .check, .steps li, .limits li'));
+  pending=[].slice.call(document.querySelectorAll('.sec-head, .checks li, .steps li, .limits li, .facts-row p, .theatre-shots figure'));
   pending.forEach(function(t,i){
     t.classList.add('rise');
     t.style.transitionDelay=(Math.min(i%6,5)*40)+'ms';
