@@ -85,10 +85,11 @@ code,.q,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :root[data-theme=light] .only-light{display:block}
 
 /* 02 — the screen crosses the type */
-.p-cross{padding-top:0;align-content:start}
+.p-cross{padding-top:76px;align-content:start}
 .cross-shot{margin:0;overflow:hidden}
 .cross-shot img{width:100%;height:auto;display:block}
-.cross-copy{position:relative;z-index:2;margin-top:30px}
+.cross-shot img.shot-wide{display:none}
+.cross-copy{position:relative;z-index:2;margin-top:28px}
 .cross-copy h2{font-size:clamp(40px,11.4vw,76px)}
 .cross-copy .plabel{margin-bottom:14px}
 
@@ -216,6 +217,8 @@ html.js .rise.in{opacity:1;transform:none;transition:opacity .34s cubic-bezier(.
   .passage h2{font-size:clamp(52px,5.6vw,84px)}
   .p-cross{grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:64px;max-width:1180px;margin:0 auto;padding:96px 40px 0}
   .cross-shot{grid-column:2;grid-row:1}
+  .cross-shot img.shot-narrow{display:none}
+  .cross-shot img.shot-wide{display:block}
   .cross-copy{grid-column:1;grid-row:1;margin-top:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:center}
   .cross-copy h2{font-size:clamp(52px,5.6vw,84px)}
   .cross-copy .pbody{margin-top:22px}
