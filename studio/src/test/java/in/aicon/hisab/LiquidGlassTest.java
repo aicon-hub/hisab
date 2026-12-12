@@ -188,19 +188,19 @@ public class LiquidGlassTest {
 
  // ----- 1.0.57: the glass look across the app -----
 
- @Test public void cardsPillsAndButtonsAreGlassWhenTheLookIsOn() throws Exception {
+ @Test public void glassIsOnTheDockAndSheetsAndCardsStayFlat() throws Exception {
   MainActivity a = ShotTest.start(false);
   boolean was = Glass.ui;
   try {
    Glass.ui = true;
-   assertTrue(Ui.card(a).getBackground() instanceof Glass.Panel);
-   assertTrue(Ui.pill(a, "x", false).getBackground() instanceof Glass.Panel);
-   assertTrue(Ui.pill(a, "x", true).getBackground() instanceof Glass.Panel);
-   assertTrue(Ui.button(a, "x", true).getBackground() instanceof Glass.Panel);
-   assertTrue(Glass.backdrop() instanceof Glass.Backdrop);
-   Glass.ui = false;
+   // 1.0.64: the refracting glass lives on the dock and the sheets, where it is seen over a background.
+   // Cards, pills and buttons keep the flat 1.0.63 surface so text stays readable and frames stay cheap.
+   assertTrue("the dock carries a frost view", a.dockFrost != null);
    assertFalse(Ui.card(a).getBackground() instanceof Glass.Panel);
-   assertFalse(Glass.backdrop() instanceof Glass.Backdrop);
+   assertFalse(Ui.pill(a, "x", true).getBackground() instanceof Glass.Panel);
+   assertTrue("the page backdrop is the background drawable", Glass.backdrop() instanceof Bg.Back);
+   Glass.ui = false;
+   assertTrue("the backdrop still paints the chosen background", Glass.backdrop() instanceof Bg.Back);
   } finally { Glass.ui = was; }
  }
 
