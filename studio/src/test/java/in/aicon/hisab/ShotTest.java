@@ -35,7 +35,7 @@ public class ShotTest {
   a.showTab(3, false); snap(a, "06-insights"); scroll(a, 1700); snap(a, "07-insights-b");
   a.showTab(4, false); snap(a, "08-people");
   a.showTab(0, false); a.openEntry("expense", null); snap(a, "09-entry");
-  a.closeAll(); a.layers.clear(); a.build(); Settings.open(a); snap(a, "10-settings"); scroll(a, 2600); snap(a, "10b-settings-data");
+  a.closeAll(); a.layers.clear(); a.build(); Settings.open(a); snap(a, "10-settings"); a.settingsSection = "look"; Settings.open(a); snap(a, "13-look"); scroll(a, 2600); snap(a, "10b-settings-data");
   a.closeAll(); a.layers.clear(); a.build(); Pages.budgets(a); snap(a, "11-budgets");
   a.closeAll(); a.layers.clear(); a.build(); Pages.goals(a); snap(a, "12-goals");
   a.closeAll(); a.layers.clear(); a.build(); AutoRemind.open(a); snap(a, "70-auto-remind");
