@@ -84,6 +84,10 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
   </div>
 </div>
 
+<section class="beat solo" aria-label="Five ways to record money">
+  <p class="beat-line">Five ways to record money.</p>
+</section>
+
 <section class="block" id="screens">
   <div class="shell">
     <div class="sec-head">
@@ -109,6 +113,10 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
       </figure>
     </div>
   </div>
+</section>
+
+<section class="beat solo" aria-label="Nothing here is a mockup">
+  <p class="beat-line">Nothing here is a mockup.</p>
 </section>
 
 <section class="block" id="features">
@@ -175,7 +183,7 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
   </div>
 </section>
 
-<section class="beat" id="beat" aria-label="Where the ledger lives">
+<section class="beat seq" id="beat" aria-label="Where the ledger lives">
   <p class="beat-line">It starts on the phone.</p>
   <p class="beat-line">It stays on the phone.</p>
   <p class="beat-line">It moves only when you say so.</p>
@@ -222,6 +230,11 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
   </div>
 </section>
 
+<section class="beat stack" aria-label="10.4 MB, no sign-up">
+  <p class="beat-line">10.4 MB.</p>
+  <p class="beat-line">No sign-up, no account.</p>
+</section>
+
 <section class="block install" id="install">
   <div class="shell install-grid">
     <div>
@@ -235,6 +248,10 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
       <li><b>Open Hisab.</b> A sample ledger loads so every screen has something in it. Clear it in Settings &gt; Your data, then add your own entries.</li>
     </ol>
   </div>
+</section>
+
+<section class="beat solo" aria-label="No sync between two phones">
+  <p class="beat-line">No sync between two phones.</p>
 </section>
 
 <section class="block limits" id="limits">
@@ -304,8 +321,9 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
 
   var bar=document.querySelector('.progress span');
   var phone=document.querySelector('.hero-shot .phone');
-  var beat=document.getElementById('beat');
-  var lines=beat?[].slice.call(beat.querySelectorAll('.beat-line')):[];
+  var beats=[].slice.call(document.querySelectorAll('.beat.seq')).map(function(b){
+    return {el:b,lines:[].slice.call(b.querySelectorAll('.beat-line'))};
+  });
   var pending=[];
   function clamp(v){return v<0?0:v>1?1:v}
 
@@ -315,8 +333,10 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
     var y=window.pageYOffset||0;
     if(bar){var max=document.documentElement.scrollHeight-window.innerHeight;bar.style.transform='scaleX('+(max>0?clamp(y/max):0)+')';}
     if(phone&&y<900){phone.style.transform='translateY('+(-y*0.035).toFixed(1)+'px)';}
-    if(lines.length){
-      var r=beat.getBoundingClientRect();
+    for(var b=0;b<beats.length;b++){
+      var lines=beats[b].lines;
+      if(lines.length<2) continue;
+      var r=beats[b].el.getBoundingClientRect();
       var p=clamp((window.innerHeight-r.top)/(window.innerHeight+r.height));
       for(var i=0;i<lines.length;i++){
         var local=p*(lines.length-1)-i;
@@ -339,7 +359,7 @@ r.dataset.theme=t;r.style.colorScheme=t;})();
 
   /* reveal once, driven by the same frame so a fast scroll cannot skip a block */
   root.classList.add('js');
-  pending=[].slice.call(document.querySelectorAll('.facts-row p, .sec-head, .rail figure, .row, .check, .steps li, .limits li'));
+  pending=[].slice.call(document.querySelectorAll('.beat.solo .beat-line, .beat.stack .beat-line, .facts-row p, .sec-head, .rail figure, .row, .check, .steps li, .limits li'));
   pending.forEach(function(t,i){
     t.classList.add('rise');
     t.style.transitionDelay=(Math.min(i%6,5)*40)+'ms';

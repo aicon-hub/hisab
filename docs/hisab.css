@@ -213,8 +213,12 @@ html.js .rise{opacity:0;transform:translateY(12px)}
 html.js .rise.in{opacity:1;transform:none;transition:opacity .42s cubic-bezier(.2,.7,.2,1),transform .42s cubic-bezier(.2,.7,.2,1)}
 
 /* the type beat */
-.beat{position:relative;display:grid;place-items:center;min-height:66vh;padding:72px 22px;border-top:1px solid var(--border);overflow:hidden;text-align:center}
-.beat-line{grid-area:1/1;max-width:18ch;margin:0;font-family:Poppins,Inter,sans-serif;font-size:clamp(30px,7.4vw,56px);font-weight:600;letter-spacing:-.035em;line-height:1.1;color:var(--ink);opacity:0;will-change:opacity,transform}
+.beat{position:relative;display:grid;place-items:center;min-height:52vh;padding:64px 22px;border-top:1px solid var(--border);overflow:hidden;text-align:center}
+.beat.solo,.beat.stack{min-height:44vh}
+.beat.stack{display:block}
+.beat.stack .beat-line{position:static;opacity:1;margin:0 auto 2px;max-width:26ch}
+.beat.stack .beat-line:last-child{margin-bottom:0}
+.beat-line{grid-area:1/1;max-width:24ch;margin:0;font-family:Poppins,Inter,sans-serif;font-size:clamp(30px,7.4vw,84px);font-weight:600;letter-spacing:-.035em;line-height:1.1;color:var(--ink);opacity:0;will-change:opacity,transform}
 .beat-line:first-child{opacity:1}
 
 /* the typed example draws its own rule */
