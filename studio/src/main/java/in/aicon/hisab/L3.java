@@ -44,7 +44,8 @@ final class L3 {
   {"At this pace, (.+) ends around " + AMT, "ഈ വേഗത്തിൽ പോയാൽ $1 അവസാനിക്കുമ്പോൾ ചെലവ് ഏകദേശം $2 ആകും"},
   {"This month so far: " + AMT + "\\s+·\\s+same (\\d+) days last month: " + AMT, "ഈ മാസം ഇതുവരെ: $1  ·  കഴിഞ്ഞ മാസത്തെ ഇതേ $2 ദിവസം: $3"},
   {"Weekdays " + AMT + " a day on average - weekends " + AMT + "\\.", "പ്രവൃത്തി ദിവസങ്ങളിൽ ദിവസം ശരാശരി $1, വാരാന്ത്യങ്ങളിൽ $2."},
-  {"Days shaded darker had more spending\\. Deepest: " + AMT + " in one day\\.", "കൂടുതൽ കടും നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതലായിരുന്നു. ഏറ്റവും കൂടുതൽ: ഒരു ദിവസം $1."},
+  {"Darker days had more spending\\. Highest: " + AMT + " in one day\\.", "കൂടുതൽ കടും നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതലായിരുന്നു. ഏറ്റവും കൂടുതൽ: ഒരു ദിവസം $1."},
+  {"Brighter days had more spending\\. Highest: " + AMT + " in one day\\.", "കൂടുതൽ തെളിഞ്ഞ നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതലായിരുന്നു. ഏറ്റവും കൂടുതൽ: ഒരു ദിവസം $1."},
   {"Totals, top categories and the biggest day of (\\d+)", "$1-ലെ ആകെ തുക, പ്രധാന വിഭാഗങ്ങൾ, ഏറ്റവും വലിയ ദിവസം"},
   {"(\\d+)-day entry streak", "$1 ദിവസമായി തുടർച്ചയായി എൻട്രി ചേർക്കുന്നു"},
   {"(\\d+) of (\\d+) rows", "$2 വരികളിൽ $1"},
@@ -310,5 +311,11 @@ final class L3 {
   L.add("No UPI app found on this phone", "ഈ ഫോണിൽ UPI ആപ്പ് കണ്ടെത്തിയില്ല");
   L.add("Hisab does not handle payments. Your UPI app does.", "ഹിസാബ് പേയ്മെന്റുകൾ കൈകാര്യം ചെയ്യുന്നില്ല. നിങ്ങളുടെ UPI ആപ്പാണ് ചെയ്യുന്നത്.");
   L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തുടരും. ഇത് നിങ്ങൾക്ക് ഉപകരിക്കുന്നെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങാം. ഇത് നിർബന്ധമല്ല, ആപ്പിൽ ഒന്നും മാറ്റില്ല.");
+  L.add("Search entries...", "എൻട്രികൾ തിരയുക...");
+  L.add("No spending in these 7 days", "ഈ 7 ദിവസങ്ങളിൽ ചെലവൊന്നുമില്ല");
+  L.add("Digital", "ഡിജിറ്റൽ");
+  L.add("Digital covers bank, card and wallet. Read from the account each entry uses - UPI itself is not tracked.", "ഡിജിറ്റൽ എന്നതിൽ ബാങ്ക്, കാർഡ്, വാലറ്റ് എന്നിവ ഉൾപ്പെടുന്നു. ഓരോ എൻട്രിയും ഏത് അക്കൗണ്ടിൽ നിന്നാണോ എടുത്തത് അതിൽ നിന്നാണ് കണക്കാക്കുന്നത് - UPI നേരിട്ട് ട്രാക്ക് ചെയ്യുന്നില്ല.");
+  L.add("Darker days are where you spent more. Tap a day.", "കടും നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതൽ. ഒരു ദിവസം തൊടുക.");
+  L.add("Brighter days are where you spent more. Tap a day.", "തെളിഞ്ഞ നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതൽ. ഒരു ദിവസം തൊടുക.");
  }
 }

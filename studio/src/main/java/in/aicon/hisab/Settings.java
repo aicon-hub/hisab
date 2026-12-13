@@ -199,7 +199,7 @@ final class Settings {
 
    if (sec.equals("ai")) {
    LinearLayout ai = Ui.card(a); ai.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
-   ai.addView(item(a,"bell","Ask Hisab AI","Chat with a model on this phone",()->ChatPage.open(a))); ai.addView(Ui.divider(a));
+   ai.addView(item(a,"spark","Ask Hisab AI","Chat with a model on this phone",()->ChatPage.open(a))); ai.addView(Ui.divider(a));
    ai.addView(item(a,"download","AI models","Download, delete, phone check",()->ModelsPage.open(a))); ai.addView(Ui.divider(a));
    Privacy.toggle(a,ai,"Read my Hisab data","chatRead",false,()->{});
    ai.addView(Ui.text(a,"The model sees your numbers. Hisab works them out exactly; the model only words them. Off: the model never sees your data.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));

@@ -100,13 +100,15 @@ final class Ui {
   GradientDrawable g = shape(fill, radiusDp); g.setStroke(Math.max(1, dp(strokeDp)), stroke); return g;
  }
 
+ /** Tabular figures, so amounts line up in a column instead of shifting as the digits change. Lora and Inter both carry the feature; Poppins does not and ignores it. */
+ static final String NUM = "tnum";
  static TextView text(Context c, CharSequence s, float sp, int color, boolean bold) {
   TextView t = new TextView(c); t.setText(L.t(s)); t.setTextSize(sp * scale); t.setTextColor(color);
-  t.setTypeface(bold ? bodyBold : body); t.setIncludeFontPadding(L.isMl()); return t;
+  t.setTypeface(bold ? bodyBold : body); t.setIncludeFontPadding(L.isMl()); t.setFontFeatureSettings(NUM); return t;
  }
  static TextView big(Context c, CharSequence s, float sp, int color) {
   TextView t = new TextView(c); t.setText(L.t(s)); t.setTextSize(sp * scale); t.setTextColor(color);
-  t.setTypeface(displayBold); t.setIncludeFontPadding(L.isMl()); return t;
+  t.setTypeface(displayBold); t.setIncludeFontPadding(L.isMl()); t.setFontFeatureSettings(NUM); return t;
  }
  static TextView label(Context c, CharSequence s) {
   TextView t = text(c, s.toString().toUpperCase(java.util.Locale.ROOT), 11, muted, true); t.setLetterSpacing(0.09f); return t;

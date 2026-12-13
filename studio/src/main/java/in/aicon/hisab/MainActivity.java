@@ -18,6 +18,8 @@ public class MainActivity extends Activity {
  Store db;
  FrameLayout root, tabHost, layerHost;
  FrameLayout dock; Glass.FrostView dockFrost; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
+ /** Fade over the status bar area, so scrolled section headers do not run into the clock. Sits under the dock and any open page. */
+ View topScrim;
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -156,6 +158,7 @@ public class MainActivity extends Activity {
     col.setPadding(col.getPaddingLeft(), col.getPaddingTop() + dt, col.getPaddingRight(), col.getPaddingBottom() + dbottom);
    }
   }
+  if (topScrim != null) { FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) topScrim.getLayoutParams(); sp.height = topInset; topScrim.setLayoutParams(sp); }
   if (dock != null) {
    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dock.getLayoutParams();
    lp.bottomMargin = Ui.dp(14) + bottomInset; dock.setLayoutParams(lp);
@@ -172,6 +175,9 @@ public class MainActivity extends Activity {
   List<Layer> keep = new ArrayList<>(layers);
   root.removeAllViews(); root.setBackground(Glass.backdrop());
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
+  topScrim = new View(this); topScrim.setTag("topScrim"); topScrim.setClickable(false); topScrim.setFocusable(false); topScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  topScrim.setBackground(topFade()); topScrim.setAlpha(0f);
+  root.addView(topScrim, new FrameLayout.LayoutParams(-1, topInset));
   buildDock();
   layerHost = new FrameLayout(this); layerHost.setElevation(Ui.dp(24)); root.addView(layerHost, new FrameLayout.LayoutParams(-1, -1));
   for (Layer l : keep) {
@@ -187,6 +193,24 @@ public class MainActivity extends Activity {
  private void sealPhotosInBackground() {
   if (!Sql.PHONE) return;
   final Store s = db; new Thread(() -> PhotoVault.sealAll(s), "hisab-seal-photos").start();
+ }
+
+ /** The theme background fading out downwards. Over a photo it is a soft wash rather than a flat bar, because the backdrop behind it is an image. */
+ private android.graphics.drawable.Drawable topFade() {
+  return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Ui.bg, Ui.withAlpha(Ui.bg, 0)});
+ }
+
+ /** Shows the status bar fade only once the page has scrolled, so a page at rest keeps its clean top edge. */
+ void bindTopScrim(View page) {
+  if (topScrim == null) return;
+  if (!(page instanceof ScrollView)) { topScrim.setAlpha(0f); return; }
+  final ScrollView s = (ScrollView) page;
+  s.setOnScrollChangeListener((vv, x, y, ox, oy) -> scrimAlpha(y));
+  scrimAlpha(s.getScrollY());
+ }
+ void scrimAlpha(int y) {
+  if (topScrim == null) return;
+  topScrim.setAlpha(Math.max(0f, Math.min(1f, y / (float) Ui.dp(10))));
  }
 
  /** Space a scroll screen leaves at its bottom so nothing hides under the dock (added to the bottom inset): dock height plus its margin plus a gap, never under 150 dp. */
@@ -361,6 +385,7 @@ public class MainActivity extends Activity {
   View v;
   switch (i) { case 1: v = LedgerPage.build(this); break; case 3: v = InsightsPage.build(this); break; case 4: v = PeoplePage.build(this); break; default: v = HomePage.build(this); }
   tabHost.addView(v, new FrameLayout.LayoutParams(-1, -1));
+  bindTopScrim(v);
   if (animate && change && Ui.motion(root)) { v.setAlpha(0); v.setTranslationY(Ui.dp(10)); v.animate().alpha(1).translationY(0).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start(); Motion.stagger(v, 40); }
 
   root.removeView(dock); buildDock();
@@ -391,6 +416,7 @@ public class MainActivity extends Activity {
   tabHost.removeAllViews(); View v;
   switch (tab) { case 1: v = LedgerPage.build(this); break; case 3: v = InsightsPage.build(this); break; case 4: v = PeoplePage.build(this); break; default: v = HomePage.build(this); }
   tabHost.addView(v, new FrameLayout.LayoutParams(-1, -1)); keepScroll(v, sy);
+  bindTopScrim(v);
   refreshLayers();
  }
 

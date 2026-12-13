@@ -19,11 +19,13 @@ final class AiPill extends View {
   int W = getWidth(), H = getHeight(); RectF r = new RectF(0, 0, W, H); long t = android.os.SystemClock.uptimeMillis();
   if (glass == null) glass = Ui.card(26);
   glass.setBounds(0, 0, W, H); glass.draw(c);
-  p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Ui.dp(1.2f)); p.setColor(Ui.accent); p.setAlpha(120); c.drawRoundRect(r, H / 2f, H / 2f, p); p.setAlpha(255);
+  // The rim and the sheen are dialled down in dark mode, where the bright band was eating the contrast of the small line under the label.
+  int sheen = Ui.dark ? 0x18 : 0x38;
+  p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Ui.dp(1.2f)); p.setColor(Ui.accent); p.setAlpha(Ui.dark ? 70 : 120); c.drawRoundRect(r, H / 2f, H / 2f, p); p.setAlpha(255);
   // shimmer: a soft diagonal band sweeps across every 4 seconds
   float ph = (t % 4000) / 4000f; float x = -W * 0.3f + ph * W * 1.6f;
   c.save(); Path clip = new Path(); clip.addRoundRect(r, H / 2f, H / 2f, Path.Direction.CW); c.clipPath(clip);
-  p.setStyle(Paint.Style.FILL); p.setShader(new LinearGradient(x, 0, x + W * 0.3f, 0, new int[]{0x00FFFFFF & Ui.accent, (0x38 << 24) | (0x00FFFFFF & Ui.accent), 0x00FFFFFF & Ui.accent}, null, Shader.TileMode.CLAMP));
+  p.setStyle(Paint.Style.FILL); p.setShader(new LinearGradient(x, 0, x + W * 0.3f, 0, new int[]{0x00FFFFFF & Ui.accent, (sheen << 24) | (0x00FFFFFF & Ui.accent), 0x00FFFFFF & Ui.accent}, null, Shader.TileMode.CLAMP));
   c.drawRect(r, p); p.setShader(null); c.restore();
   // spark: pulses slowly
   float pulse = 0.75f + 0.25f * (float) Math.sin(t / 450.0); float cx = H / 2f + Ui.dp(4), cy = H / 2f, rr = Ui.dp(9) * pulse;

@@ -73,7 +73,7 @@ final class InsightsPage {
    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, summary(db, ym));
    a.launchExternal(android.content.Intent.createChooser(i, "Share month summary"));
   }));
-  more.addView(Ui.divider(a)); more.addView(Settings.item(a, "bell", "Ask Hisab AI", "Ask about your money, add entries by chat", () -> ChatPage.open(a)));
+  more.addView(Ui.divider(a)); more.addView(Settings.item(a, "spark", "Ask Hisab AI", "Ask about your money, add entries by chat", () -> ChatPage.open(a)));
   c.addView(more, Ui.lpm(-1, -2, 0, 22, 0, 14));
   if (RoundUp.step(db) > 0) { LinearLayout ru = Ui.card(a); ru.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
    LinearLayout rr = Ui.row(a); rr.addView(Ui.text(a, "Round-up pot", 13, Ui.muted, true), Ui.weight(1)); rr.addView(Ui.big(a, Fmt.money(RoundUp.pot(db)), 20, Ui.ink)); ru.addView(rr);
@@ -108,7 +108,7 @@ final class InsightsPage {
      if (v > 0) cell.setBackground(Ui.shape((alpha << 24) | (Ui.accent & 0xFFFFFF), 10)); day++; }
     gRow.addView(cell, Ui.weight(1)); cell.getLayoutParams().height = Ui.dp(34); }
    hc.addView(gRow); }
-  if (maxDay > 0) hc.addView(Ui.text(a, "Days shaded darker had more spending. Deepest: " + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
+  if (maxDay > 0) hc.addView(Ui.text(a, (Ui.dark ? "Brighter days had more spending. Highest: " : "Darker days had more spending. Highest: ") + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
   c.addView(hc);
 
   // cash vs digital split
@@ -117,9 +117,9 @@ final class InsightsPage {
   if (out > 0) { c.addView(Kit.sectionHead(a, "Cash or digital", null, null)); LinearLayout kc = Ui.card(a);
    LinearLayout kr = Ui.row(a); kr.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
    LinearLayout k1 = Ui.col(a); k1.addView(Ui.text(a, "Cash", 13, Ui.muted, true)); k1.addView(Ui.big(a, Fmt.money(cashOut), 20, Ui.ink)); kr.addView(k1, Ui.weight(1));
-   LinearLayout k2 = Ui.col(a); k2.addView(Ui.text(a, "Digital (bank, card, wallet)", 13, Ui.muted, true)); k2.addView(Ui.big(a, Fmt.money(digOut), 20, Ui.ink)); kr.addView(k2, Ui.weight(1)); kc.addView(kr);
+   LinearLayout k2 = Ui.col(a); k2.addView(Ui.text(a, "Digital", 13, Ui.muted, true)); k2.addView(Ui.big(a, Fmt.money(digOut), 20, Ui.ink)); kr.addView(k2, Ui.weight(1)); kc.addView(kr);
    kc.addView(new Charts.Pace(a, out > 0 ? cashOut / (float) out : 0, -1, Ui.accent, Ui.surface2), Ui.lpm(-1, Ui.dp(16), 0, 4, 0, 0));
-   kc.addView(Ui.text(a, "Read from the account each entry uses - UPI itself is not tracked.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
+   kc.addView(Ui.text(a, "Digital covers bank, card and wallet. Read from the account each entry uses - UPI itself is not tracked.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
    c.addView(kc); }
 
   // frequent

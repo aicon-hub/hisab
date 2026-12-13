@@ -43,9 +43,9 @@ final class EntrySheet {
   LinearLayout meta = Ui.col(a), cats = Ui.col(a); TextView[] amountTv = new TextView[1], subTv = new TextView[1]; EditText note;
   Runnable[] renderAll = new Runnable[1];
   // type pills
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pills = Ui.row(a);
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pills = Ui.row(a); pills.setPadding(0, 0, Ui.dp(2), 0);
   String[][] ks = {{"expense", "Spent"}, {"income", "Income"}, {"transfer", "Move"}, {"lent", "Lent"}, {"borrowed", "Borrowed"}};
-  for (String[] k : ks) { TextView p = Ui.pill(a, k[1], s.kind.equals(k[0])); p.setTag(k[0]); pills.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(p, () -> { if (s.id > 0 && (s.kind.startsWith("repay"))) return; s.kind = k[0]; if (s.cat != 0 && db.categoryMap().get(s.cat) != null && !db.categoryMap().get(s.cat).kind.equals(k[0])) s.cat = 0; for (int i = 0; i < pills.getChildCount(); i++) { TextView q = (TextView) pills.getChildAt(i); boolean on = q.getTag().equals(s.kind); q.setTextColor(on ? Ui.onAccent : Ui.ink); q.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); } renderAll[0].run(); }); }
+  for (String[] k : ks) { TextView p = kindPill(a, k[1], s.kind.equals(k[0])); p.setTag(k[0]); pills.addView(p, Ui.lpm(-2, -2, 0, 0, 6, 0)); Ui.tap(p, () -> { if (s.id > 0 && (s.kind.startsWith("repay"))) return; s.kind = k[0]; if (s.cat != 0 && db.categoryMap().get(s.cat) != null && !db.categoryMap().get(s.cat).kind.equals(k[0])) s.cat = 0; for (int i = 0; i < pills.getChildCount(); i++) { TextView q = (TextView) pills.getChildAt(i); boolean on = q.getTag().equals(s.kind); q.setTextColor(on ? Ui.onAccent : Ui.ink); q.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); } renderAll[0].run(); }); }
   if (s.kind.startsWith("repay")) { TextView p = Ui.pill(a, Kit.kindName(s.kind), true); pills.addView(p); }
   hs.addView(pills); c.addView(hs, Ui.lpm(-1, -2, 0, 14, 0, 6));
   // amount
@@ -132,16 +132,36 @@ final class EntrySheet {
   LinearLayout l = Ui.row(a); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(14), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44)); l.addView(Ui.icon(a, icon, 18, Ui.ink)); TextView t = Ui.text(a, text, 13.5f, Ui.ink, true); t.setPadding(Ui.dp(7), 0, 0, 0); l.addView(t); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, r); return l;
  }
 
+ /** Entry-kind pill. Tighter than Ui.pill on purpose: the five kinds have to fit across a 360dp phone, and at the normal pill padding "Borrowed" was clipped to "Borrowe". */
+ static TextView kindPill(MainActivity a, String text, boolean on) {
+  TextView t = Ui.text(a, text, 12.5f, on ? Ui.onAccent : Ui.ink, true);
+  t.setPadding(Ui.dp(10), Ui.dp(9), Ui.dp(10), Ui.dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(Ui.dp(44));
+  t.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); return t;
+ }
+
+ /** A scrolling row with a soft fade on its right edge, so a tile running past the edge reads as "more here" instead of a chopped word. */
+ static View edgeFade(MainActivity a, View scroll) {
+  FrameLayout wrap = new FrameLayout(a);
+  wrap.addView(scroll, new FrameLayout.LayoutParams(-1, -2));
+  View fade = new View(a);
+  fade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Ui.withAlpha(Ui.surface, 0), Ui.surface}));
+  fade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  wrap.addView(fade, new FrameLayout.LayoutParams(Ui.dp(24), -1, Gravity.END));
+  return wrap;
+ }
+
  static void renderCats(MainActivity a, S s, LinearLayout box) {
   box.removeAllViews(); if (!(s.kind.equals("expense") || s.kind.equals("income"))) return; List<Store.Cat> cs = a.db.categories(s.kind);
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); hs.addView(row); row.setPadding(0, Ui.dp(12), 0, 0);
-  for (Store.Cat c : cs) { boolean on = c.id == s.cat; LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
-   FrameLayout b = Ui.badge(a, c.icon, 52, on ? Kit.tone(c.id) : Ui.surface2, on ? 0xFF14151A : Ui.ink); if (on) b.setBackground(Ui.outline(Kit.tone(c.id), Ui.ink, 26, 2)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52))); TextView t = Ui.text(a, c.name, 11f, on ? Ui.ink : Ui.muted, on); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); cell.addView(t, Ui.lp(-1, -2)); row.addView(cell, Ui.lpm(Ui.dp(72), -2, 0, 0, 4, 0)); Ui.tap(cell, () -> { s.cat = c.id; renderCats(a, s, box); }); cell.setOnLongClickListener(v -> { Pages.catMenu(a, c, () -> { if (s.cat == c.id && a.db.categoryMap().get(c.id) == null) s.cat = 0; renderCats(a, s, box); }); return true; }); }
-  { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); hs.addView(row); row.setPadding(0, Ui.dp(12), Ui.dp(18), 0);
+  for (Store.Cat c : cs) { boolean on = c.id == s.cat; LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(3), Ui.dp(2), Ui.dp(3), Ui.dp(2));
+   FrameLayout b = Ui.badge(a, c.icon, 52, on ? Kit.tone(c.id) : Ui.surface2, on ? 0xFF14151A : Ui.ink); if (on) b.setBackground(Ui.outline(Kit.tone(c.id), Ui.accent, 26, 2.5f)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52)));
+   TextView t = Ui.text(a, c.name, 11f, on ? Ui.ink : Ui.muted, on); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); t.setSingleLine(false); t.setMaxLines(2); t.setEllipsize(null); cell.addView(t, Ui.lp(-1, -2));
+   row.addView(cell, Ui.lpm(Ui.dp(68), -2, 0, 0, 3, 0)); Ui.tap(cell, () -> { s.cat = c.id; renderCats(a, s, box); }); cell.setOnLongClickListener(v -> { Pages.catMenu(a, c, () -> { if (s.cat == c.id && a.db.categoryMap().get(c.id) == null) s.cat = 0; renderCats(a, s, box); }); return true; }); }
+  { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(3), Ui.dp(2), Ui.dp(3), Ui.dp(2));
    FrameLayout b = Ui.badge(a, "plus", 52, Ui.surface2, Ui.muted); b.setBackground(Ui.outline(0, Ui.line, 26, 1)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52)));
    TextView t = Ui.text(a, "New", 11f, Ui.muted, false); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); cell.addView(t, Ui.lp(-1, -2));
-   row.addView(cell, Ui.lpm(Ui.dp(72), -2, 0, 0, 4, 0)); Ui.tap(cell, () -> newCategory(a, s, box)); }
-  box.addView(hs);
+   row.addView(cell, Ui.lpm(Ui.dp(68), -2, 0, 0, 3, 0)); Ui.tap(cell, () -> newCategory(a, s, box)); }
+  box.addView(edgeFade(a, hs));
  }
 
  /** Make your own category: name it, pick an icon from the built-in set, and it joins the row. */

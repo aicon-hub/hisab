@@ -99,4 +99,25 @@ public class ShotTest {
   a.closeAll();Store.Acc ac=a.db.accounts().get(1);a.db.setPref("smsEnabled","1");a.db.setPref("smsMap:HDFC:1234",""+ac.id);BankSms.apply(a.db,"VM-HDFCBK","A/c XX1234 Avl. Bal is Rs. 1,20,000.00",System.currentTimeMillis());a.db.setPref("hideAll","0");BankSms.open(a);View outer=a.layers.get(0).content;ScrollView sv=(ScrollView)((ViewGroup)outer).getChildAt(1);snap(a,"66-sms-top");sv.scrollTo(0,1050);snap(a,"67-sms-balance");
  }
 
+ /** 12 December polish pass: the screens it touches, in both modes, plus Malayalam at Large text where clipping shows up first. */
+ @Test public void polish1212() throws Exception {
+  new java.io.File(OUT).mkdirs();
+  MainActivity a = start(false);
+  snap(a, "90-home-polish");
+  a.openEntry("expense", null); snap(a, "91-entry-polish");
+  a.closeAll(); a.layers.clear(); a.build();
+  a.showTab(1, false); snap(a, "92-ledger-polish");
+  a.showTab(3, false); snap(a, "93-insights-polish");
+  a.showTab(4, false); snap(a, "94-people-polish");
+  a.db.setPref("language", "മലയാളം"); a.db.setPref("textScale", "Large"); a.applyTheme(); a.build();
+  a.showTab(0, false); snap(a, "95-home-ml-large");
+  a.openEntry("expense", null); snap(a, "96-entry-ml-large");
+  a.closeAll(); a.layers.clear(); a.build();
+  a.showTab(1, false); snap(a, "97-ledger-ml-large");
+  a.db.setPref("language", "English"); a.db.setPref("textScale", "Standard"); a.db.setPref("appearance", "Dark"); a.applyTheme(); a.build();
+  a.showTab(3, false); scroll(a, 1750); snap(a, "98-insights-dark-calendar");
+  a.showTab(1, false); a.ledgerCalendar = true; a.refresh(); snap(a, "99-ledger-dark-calendar");
+  a.openEntry("expense", null); snap(a, "9a-entry-dark");
+ }
+
 }

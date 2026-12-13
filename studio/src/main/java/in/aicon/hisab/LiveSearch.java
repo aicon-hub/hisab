@@ -86,6 +86,11 @@ final class LiveSearch extends FrameLayout {
  boolean isOpen() { return open; }
  EditText field() { return field; }
 
+ /** Opens the field straight away, with no animation and no focus, so a screen can show a search bar instead of a search button and no keyboard appears on its own. */
+ void startOpen() {
+  open = true; collapsed.setVisibility(GONE); expanded.setVisibility(VISIBLE); refreshClear();
+ }
+
  /** Opens the field. With motion the pill cross fades with a spring overshoot. */
  void expand(boolean focus) {
   if (open) return;
