@@ -11,7 +11,6 @@
  <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
  <uses-feature android:name="android.hardware.telephony" android:required="false"/>
  <application android:label="Hisab" android:extractNativeLibs="false" android:theme="@style/AppTheme" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="true" android:usesCleartextTraffic="false">
-  <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr"/>
   <receiver android:name="in.aicon.hisab.HisabWidget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_info"/></receiver>
   <receiver android:name="in.aicon.hisab.SmallWidgets$Add" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_add_info"/></receiver>
   <receiver android:name="in.aicon.hisab.SmallWidgets$Today" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info"/></receiver>

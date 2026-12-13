@@ -176,7 +176,7 @@ final class HomePage {
   Store db = a.db;
   String name = db.pref("name", "You");
   if (name.equals("You") || name.trim().isEmpty()) {
-   try { com.google.android.gms.auth.api.signin.GoogleSignInAccount acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getLastSignedInAccount(a); if (acc != null && acc.getGivenName() != null && !acc.getGivenName().trim().isEmpty()) name = acc.getGivenName().trim(); } catch (Throwable ignored) {}
+   try { String g = in.aicon.hisab.platform.Platform.backup().givenName(a); if (g != null && !g.trim().isEmpty()) name = g.trim(); } catch (Throwable ignored) {}
   }
   LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(18));
   LinearLayout t = Ui.col(a);

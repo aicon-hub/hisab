@@ -15,10 +15,9 @@ final class Profile {
  private static boolean fetchingGoogle;
  static void syncGooglePhoto(MainActivity a){
   try {
-   if (fetchingGoogle || !a.db.pref("profilePhoto", "").isEmpty() || !DriveBackup.enabled(a.db)) return;
-   com.google.android.gms.auth.api.signin.GoogleSignInAccount acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getLastSignedInAccount(a);
-   if (acc == null || acc.getPhotoUrl() == null) return;
-   String url = acc.getPhotoUrl().toString();
+   if (fetchingGoogle || !a.db.pref("profilePhoto", "").isEmpty()) return;
+   String url = in.aicon.hisab.platform.Platform.backup().photoUrl(a);
+   if (url == null || url.isEmpty()) return;
    if (url.equals(a.db.pref("googlePhotoUrl", "")) && !a.db.pref("googlePhoto", "").isEmpty()) return;
    fetchingGoogle = true;
    new Thread(() -> {

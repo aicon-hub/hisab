@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.graphics.*;
 import android.net.Uri;
 import android.widget.*;
-import com.google.mlkit.vision.text.Text;
 import java.io.File;
 import java.time.LocalDate;
 import java.util.*;
@@ -44,7 +43,6 @@ final class BillScan {
 
  static void scan(MainActivity a, Uri u, File temp) {
   a.toast("Reading the bill…", null);
-  com.google.mlkit.vision.text.TextRecognizer recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
   new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>()).execute(() -> {
    OcrParse.Result done = new OcrParse.Result();
    int failed = 0; boolean modelPending = false;
@@ -52,7 +50,7 @@ final class BillScan {
     Bitmap bmp = OcrImport.decode(a, u);
     if (bmp == null) failed++;
     else {
-     List<OcrParse.El> els = OcrImport.ocr(recognizer, bmp);
+     List<OcrParse.El> els = OcrImport.ocr(a, bmp);
      Bill b = parse(els, bmp.getWidth(), LocalDate.now());
      if (b.items.isEmpty()) failed++;
      else {

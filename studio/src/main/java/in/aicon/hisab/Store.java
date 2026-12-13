@@ -7,7 +7,7 @@ import java.time.*;
 import java.util.*;
 
 /** On-device ledger. One SQLite file, no network, no server. Amounts are minor units (paise). */
-final class Store extends Sql {
+public final class Store extends Sql {
  static final class Acc { long id; String name, kind; long opening; }
  static final class Cat { long id; String name, kind, icon; }
  static final class Person { long id; String name, phone; }
@@ -61,7 +61,7 @@ final class Store extends Sql {
   try { work.run(); d.setTransactionSuccessful(); } finally { batching--; d.endTransaction(); }
   if (batching == 0 && pendingChange) { pendingChange = false; changed(); }
  }
- private void changed() { if (batching > 0) { pendingChange = true; return; } try { DriveBackup.dataChanged(this); } catch (Exception e) { CrashLog.note(ctx, "Store.changed drive", e); } try { HisabWidget.refresh(ctx); } catch (Exception e) { CrashLog.note(ctx, "Store.changed widget", e); } }
+ private void changed() { if (batching > 0) { pendingChange = true; return; } try { in.aicon.hisab.platform.Platform.backup().dataChanged(this); } catch (Exception e) { CrashLog.note(ctx, "Store.changed drive", e); } try { HisabWidget.refresh(ctx); } catch (Exception e) { CrashLog.note(ctx, "Store.changed widget", e); } }
 
  List<Acc> accounts() {
   List<Acc> l = new ArrayList<>();

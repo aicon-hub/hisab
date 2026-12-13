@@ -20,6 +20,13 @@ final class ModelChat {
 
  /** Engine and model set-up cards. Returns true when a model is ready to answer. */
  static boolean setup(MainActivity a, LinearLayout box, Runnable rebuild) {
+  if (!in.aicon.hisab.platform.Platform.llm().downloadAllowed()) {
+   LinearLayout card = Ui.card(a);
+   card.addView(Ui.text(a, "AI models", 15, Ui.ink, true));
+   card.addView(Ui.text(a, in.aicon.hisab.platform.Platform.llm().note(), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+   box.addView(card, Ui.lpm(-1, -2, 0, 0, 0, 10));
+   return false;
+  }
   if (!AiEngine.installed(a)) {
    LinearLayout card = Ui.card(a);
    card.addView(Ui.text(a, "Step 1: the AI engine (about " + AiModels.mb(AiEngine.size()) + ")", 15, Ui.ink, true));

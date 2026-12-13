@@ -219,7 +219,7 @@ final class DriveBackup {
 
  /** True when an automatic upload may run now. A change blocked by the daily cap or the Wi-Fi rule is kept as "deferred" and goes up on the next start or stop. */
  static boolean allowedAuto(Store db) {
-  String d = DrivePolicy.now(db);
+  String d = DrivePolicy.now(db, lastBackupAt(db));
   if (d.equals(DrivePolicy.GO) || d.equals(DrivePolicy.WAIT)) { db.setPref("driveDeferred", "0"); return true; }
   db.setPref("driveDeferred", "1"); return false;
  }
