@@ -13,8 +13,8 @@ android {
   minSdk 26
   targetSdk 35
   ndk { abiFilters 'arm64-v8a' }
-  versionCode 87
-  versionName '1.0.64-pro'
+  versionCode 88
+  versionName '1.0.65-pro'
   testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
  }
  signingConfigs {
