@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
    frame.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(34)); } });
    frame.setClipToOutline(true);
   } else {
-   frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.ink, Ui.dark ? Ui.line : Ui.ink, 34, 1));
+   frame.setBackground(Ui.outline(Ui.dark ? Ui.surface2 : Ui.surface, Ui.line, 34, 1)); // no glass: the bar follows the theme instead of going near-black on a light screen
   }
   View cap = new View(this);
   cap.setBackground(Glass.ui ? Glass.tinted(24, Ui.accentOnDark, true) : Ui.shape(Ui.accentOnDark, 24));
@@ -295,7 +295,7 @@ public class MainActivity extends Activity {
   LinearLayout row = Ui.row(this); row.setGravity(Gravity.CENTER);
   row.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
   String[] icons = {"home", "ledger", "plus", "chart", "people"}, names = {"Home", "Ledger", "", "Insights", "People"};
-  int idle = Ui.dark ? Ui.muted : 0xB3FFFFFF;
+  int idle = Glass.ui && !Ui.dark ? 0xB3FFFFFF : Ui.muted; // the pale icons are for the dark glass bar; a flat bar takes the theme tone
   for (int i = 0; i < 5; i++) {
    final int idx = i;
    if (i == 2) {
