@@ -139,6 +139,12 @@ final class L3 {
   L.add("UPI QR code. Tap to open your UPI app", "UPI QR കോഡ്. UPI ആപ്പ് തുറക്കാൻ ടാപ്പ് ചെയ്യുക");
   L.add("Copy UPI ID", "UPI ID പകർത്തുക");
   L.add("Open in a UPI app", "UPI ആപ്പിൽ തുറക്കുക");
+  L.add("UPI payment alerts", "UPI പേയ്മെന്റ് അലേർട്ടുകൾ");
+  L.add("Read UPI payment alerts", "UPI പേയ്മെന്റ് അലേർട്ടുകൾ വായിക്കുക");
+  L.add("Ask me first", "ആദ്യം എന്നോട് ചോദിക്കുക");
+  L.add("Below your minimum", "നിങ്ങളുടെ കുറഞ്ഞ പരിധിക്ക് താഴെ");
+  L.add("Not read as a payment", "പേയ്മെന്റായി വായിച്ചിട്ടില്ല");
+  L.add("Allow notification access?", "നോട്ടിഫിക്കേഷൻ ആക്സസ് അനുവദിക്കണോ?");
   L.add("No UPI app found on this phone", "ഈ ഫോണിൽ UPI ആപ്പ് കണ്ടെത്തിയില്ല");
   L.add("Hisab does not handle payments. Your UPI app does.", "ഹിസാബ് പേയ്മെന്റുകൾ കൈകാര്യം ചെയ്യുന്നില്ല. നിങ്ങളുടെ UPI ആപ്പാണ് ചെയ്യുന്നത്.");
   L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തുടരും. ഇത് നിങ്ങൾക്ക് ഉപകരിക്കുന്നെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങാം. ഇത് നിർബന്ധമല്ല, ആപ്പിൽ ഒന്നും മാറ്റില്ല.");
