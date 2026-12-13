@@ -10,7 +10,7 @@ import java.util.*;
 final class EntrySheet {
  private EntrySheet() {}
 
- static final class S { String kind; StringBuilder expr = new StringBuilder(); long account, dest, cat, person; LocalDate day = LocalDate.now(); String note = ""; String tags = ""; long id; }
+ static final class S { String kind; StringBuilder expr = new StringBuilder(); long account, dest, cat, person; LocalDate day = LocalDate.now(); String note = ""; String tags = ""; long id; String fxCode = "", fxRate = "", fxDay = "", fxSrc = ""; }
 
  /** Whole-number digits one amount may hold. Ledger.parse refuses more than 10, so typing stops there instead of failing later with a wrong message. */
  static final int MAX_INT_DIGITS = 10;
@@ -27,7 +27,7 @@ final class EntrySheet {
  static void open(MainActivity a, String kind, Store.Tx edit) {
   S s = new S(); Store db = a.db; List<Store.Acc> accs = db.accounts(); if (accs.isEmpty()) { a.toast("Add an account first", null); return; }
   s.kind = kind; s.account = accs.get(0).id; long last = Long.parseLong(db.pref("lastAcc", "0")); for (Store.Acc x : accs) if (x.id == last) s.account = x.id;
-  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = LocalDate.parse(edit.day); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; }
+  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = LocalDate.parse(edit.day); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; s.fxCode = edit.fxCode; s.fxRate = edit.fxRate; s.fxDay = edit.fxDay; s.fxSrc = edit.fxSrc; }
   else if (accs.size() > 1) s.dest = accs.get(1).id == s.account ? accs.get(0).id : accs.get(1).id;
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null;
@@ -90,6 +90,9 @@ final class EntrySheet {
  }
  static void okIcon(View key, S s) {}
 
+ /** What the Foreign panel starts from: this entry's own date, and the rate it already carries. */
+ static TravelFx.Seed fxSeed(S s) { TravelFx.Seed seed = new TravelFx.Seed(); seed.entry = s.day; seed.code = s.fxCode; seed.rate = s.fxRate; seed.day = s.fxDay; seed.src = s.fxSrc; return seed; }
+
  static void renderMeta(MainActivity a, S s, LinearLayout meta, MainActivity.Layer[] ref) {
   meta.removeAllViews(); Store db = a.db; List<Store.Acc> accs = db.accounts(); Map<Long, Store.Acc> am = Kit.accMap(db); Map<Long, Store.Person> pm = Kit.peopleMap(db);
   LinearLayout row = Ui.row(a); HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); hs.addView(row);
@@ -97,11 +100,12 @@ final class EntrySheet {
   row.addView(chip(a, "wallet", (transfer ? "From " : "") + (am.get(s.account) == null ? "Account" : am.get(s.account).name), () -> { List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < accs.size(); i++) { n.add(accs.get(i).name + "   " + Privacy.amount(db,accs.get(i),db.balance(accs.get(i)))); ic.add(accs.get(i).kind.equals("cash") ? "cash" : accs.get(i).kind.equals("bank") ? "bank" : accs.get(i).kind.equals("card") ? "card" : "wallet"); if (accs.get(i).id == s.account) sel = i; } Sheets.pick(a, "Account", n, ic, sel, i -> { s.account = accs.get(i).id; renderMeta(a, s, meta, ref); }); }));
   if (transfer) row.addView(chip(a, "right", "To " + (am.get(s.dest) == null ? "Account" : am.get(s.dest).name), () -> { List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < accs.size(); i++) { n.add(accs.get(i).name); ic.add("wallet"); if (accs.get(i).id == s.dest) sel = i; } Sheets.pick(a, "Move to", n, ic, sel, i -> { s.dest = accs.get(i).id; renderMeta(a, s, meta, ref); }); }));
   row.addView(chip(a, "calendar", Fmt.dayLabel(s.day.toString()), () -> DateSheet.show(a, s.day, d -> { s.day = d; renderMeta(a, s, meta, ref); })));
-  if (!transfer && !people) row.addView(chip(a, "globe", "Foreign", () -> TravelFx.ask(a, (home, text) -> {
-   s.expr.setLength(0); s.expr.append(Ledger.plain(home));
-   View root = meta.getRootView(); View tv = root.findViewWithTag("entryAmount"); if (tv instanceof TextView) { ((TextView) tv).setText(Ledger.plain(home)); ((TextView) tv).setTextColor(Ui.ink); }
-   s.note = s.note == null || s.note.isEmpty() ? text : s.note + " " + text;
+  if (!transfer && !people) row.addView(chip(a, "globe", "Foreign", () -> TravelFx.ask(a, db, fxSeed(s), p -> {
+   s.expr.setLength(0); s.expr.append(Ledger.plain(p.home));
+   View root = meta.getRootView(); View tv = root.findViewWithTag("entryAmount"); if (tv instanceof TextView) { ((TextView) tv).setText(Ledger.plain(p.home)); ((TextView) tv).setTextColor(Ui.ink); }
+   s.note = s.note == null || s.note.isEmpty() ? p.note : s.note + " " + p.note;
    View nv = root.findViewWithTag("entryNote"); if (nv instanceof EditText) ((EditText) nv).setText(s.note);
+   s.fxCode = p.code; s.fxRate = p.rate; s.fxDay = p.day; s.fxSrc = p.src;
   })));
   row.addView(infoChip(a));
   if (people) row.addView(chip(a, "user", pm.get(s.person) == null ? "Choose person" : pm.get(s.person).name, () -> { List<Store.Person> ps = db.people(); List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < ps.size(); i++) { n.add(ps.get(i).name); ic.add("user"); if (ps.get(i).id == s.person) sel = i; } n.add("New from contacts"); ic.add("people"); n.add("New by name"); ic.add("plus"); final int cnt = ps.size();
@@ -193,6 +197,7 @@ final class EntrySheet {
   if (people && s.person == 0) { a.toast("Choose a person first", null); return; }
   if (s.kind.equals("transfer") && (s.dest == 0 || s.dest == s.account)) { a.toast("Pick two different accounts", null); return; }
   Store.Tx t = new Store.Tx(); t.id = s.id; t.kind = s.kind; t.amount = v; t.day = s.day.toString(); t.account = s.account; t.dest = s.kind.equals("transfer") ? s.dest : 0; t.person = people ? s.person : 0; t.note = s.note; t.tags = s.tags;
+  t.fxCode = s.fxCode; t.fxRate = s.fxRate; t.fxDay = s.fxDay; t.fxSrc = s.fxSrc;
   if (s.kind.equals("expense") || s.kind.equals("income")) { t.cat = s.cat; if (t.cat == 0) { List<Store.Cat> cs = a.db.categories(s.kind); if (!cs.isEmpty()) t.cat = cs.get(cs.size() - 1).id; } }
   long id = a.db.save(t); a.db.setPref("lastAcc", "" + s.account); if (t.kind.equals("expense")) BudgetAlert.check(a, a.db, t.cat); a.close(ref[0]); a.refresh();
   final boolean fresh = s.id == 0; { Store.Cat sc = a.db.categoryMap().get(s.cat); Speech.saved(a, fresh ? "Added" : "Updated", v, sc == null ? null : sc.name); } a.toast((fresh ? "Added " : "Updated ") + Fmt.money(v), fresh ? () -> { a.db.deleteTx(id); a.refresh(); } : null);

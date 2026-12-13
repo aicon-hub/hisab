@@ -3,6 +3,7 @@ package in.aicon.hisab;
 import android.text.InputType;
 import android.view.*;
 import android.widget.*;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.*;
 
@@ -104,6 +105,7 @@ final class Sheets {
   card.addView(kv(a, "Type", Kit.kindName(t.kind))); if (tone) { Store.Cat ct = cats.get(t.cat); card.addView(kv(a, "Category", ct == null ? "None" : ct.name)); }
   card.addView(kv(a, t.kind.equals("transfer") ? "From" : "Account", accs.get(t.account) == null ? "None" : accs.get(t.account).name)); if (t.kind.equals("transfer")) card.addView(kv(a, "To", accs.get(t.dest) == null ? "None" : accs.get(t.dest).name));
   if (t.person != 0 && people.get(t.person) != null) card.addView(kv(a, "Person", people.get(t.person).name)); card.addView(kv(a, "Date", Fmt.dayLabel(t.day) + ", " + t.day)); if (!t.note.isEmpty()) card.addView(kv(a, "Note", t.note)); if (t.tags != null && !t.tags.isEmpty()) card.addView(kv(a, "Tags", t.tags));
+  if (t.fxCode != null && !t.fxCode.isEmpty() && t.fxRate != null && !t.fxRate.isEmpty()) card.addView(kv(a, "Rate", fxLine(t)));
   int na = db.attachments(t.id).size(); View pr = kv(a, "Bills and photos", na == 0 ? "None yet - tap to add" : na + (na == 1 ? " attached" : " attached")); card.addView(pr); Ui.tap(pr, () -> Attach.view(a, t));
   c.addView(card);
   LinearLayout r = Ui.row(a); TextView e = Ui.button(a, "Edit", true), d = Ui.button(a, "Delete", false); d.setTextColor(Ui.neg);
@@ -113,6 +115,15 @@ final class Sheets {
   TextView dup = Ui.button(a, "Duplicate", false); c.addView(dup, Ui.lpm(-1, -2, 0, 10, 0, 0));
   Ui.tap(dup, () -> { Store.Tx copy = new Store.Tx(); copy.kind = t.kind; copy.amount = t.amount; copy.day = t.day; copy.account = t.account; copy.dest = t.dest; copy.cat = t.cat; copy.person = t.person; copy.note = t.note; long nid = a.db.save(copy); a.close(ref[0]); a.refresh(); a.toast("Copied " + Fmt.money(t.amount), () -> { a.db.deleteTx(nid); a.refresh(); }); });
   ref[0] = show(a, c);
+ }
+ /** The stored rate on an entry: the rate, the day it belongs to and where it came from, so an old
+  *  entry is never read as that day's rate when it is not, and a hand-typed rate says so. */
+ static String fxLine(Store.Tx t) {
+  BigDecimal v = null; try { v = new BigDecimal(t.fxRate); } catch (Exception e) { }
+  String one = "1 " + t.fxCode + " = " + Fmt.symbol + (v == null ? t.fxRate : FxRates.plain(v, 2));
+  if (FxRates.MANUAL.equals(t.fxSrc)) return one + " · set by you";
+  String when = t.fxDay == null || t.fxDay.isEmpty() ? "" : " · " + TravelFx.dayShort(t.fxDay) + " rate";
+  return one + when + (t.fxSrc == null || t.fxSrc.isEmpty() ? "" : " · " + FxRates.sourceName(t.fxSrc));
  }
  static View kv(MainActivity a, String k, String v) { LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(13), 0, Ui.dp(13)); r.addView(Ui.text(a, k, 14, Ui.muted, false), Ui.weight(1)); TextView t = Ui.text(a, v, 14.5f, Ui.ink, true); t.setGravity(Gravity.END); t.setMaxWidth(Ui.dp(220)); r.addView(t); return r; }
 }

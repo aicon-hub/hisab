@@ -11,7 +11,11 @@ public final class Store extends Sql {
  static final class Acc { long id; String name, kind; long opening; }
  static final class Cat { long id; String name, kind, icon; }
  static final class Person { long id; String name, phone; }
- static final class Tx { long id; String kind, day, note; long amount, account, dest, cat, person; long deleted; String tags = ""; }
+ static final class Tx { long id; String kind, day, note; long amount, account, dest, cat, person; long deleted; String tags = "";
+  /** The foreign rate this entry was converted with, when it has one: the code, the rate, the day
+   *  that rate belongs to, and where it came from (frankfurter, fawazahmed0, or manual). Stored on
+   *  the row so an old entry never moves when rates change. */
+  String fxCode = "", fxRate = "", fxDay = "", fxSrc = ""; }
  static final class Goal { long id; String name, icon; long target, saved; }
  static final class Rec { long id; String title, kind, period, next; long amount, account, cat; boolean active; }
  static final class Att { long id; long tx; String path; }
@@ -19,21 +23,25 @@ public final class Store extends Sql {
  static final String[] KINDS = {"expense", "income", "transfer", "lent", "borrowed"};
  final Context ctx;
 
- Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 5); ctx = c.getApplicationContext(); }
+ Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 6); ctx = c.getApplicationContext(); }
 
  @Override void onCreate(Db d) {
   d.execSQL("CREATE TABLE prefs(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
   d.execSQL("CREATE TABLE account(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, opening INTEGER NOT NULL DEFAULT 0)");
   d.execSQL("CREATE TABLE category(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, icon TEXT NOT NULL)");
   d.execSQL("CREATE TABLE person(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '')");
-  d.execSQL("CREATE TABLE tx(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, account INTEGER NOT NULL, dest INTEGER NOT NULL DEFAULT 0, cat INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', person INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '')");
+  d.execSQL("CREATE TABLE tx(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, account INTEGER NOT NULL, dest INTEGER NOT NULL DEFAULT 0, cat INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', person INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '', fx_code TEXT NOT NULL DEFAULT '', fx_rate TEXT NOT NULL DEFAULT '', fx_day TEXT NOT NULL DEFAULT '', fx_src TEXT NOT NULL DEFAULT '')");
   d.execSQL("CREATE INDEX tx_day ON tx(day)");
   d.execSQL("CREATE TABLE budget(cat INTEGER PRIMARY KEY, amount INTEGER NOT NULL)");
   d.execSQL("CREATE TABLE goal(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target INTEGER NOT NULL, saved INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT 'target')");
   d.execSQL("CREATE TABLE recur(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, account INTEGER NOT NULL, cat INTEGER NOT NULL, period TEXT NOT NULL, next TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
   d.execSQL("CREATE TABLE attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
+  d.execSQL(FX_TABLE);
   addIndexes(d);
  }
+ /** Looked-up exchange rates, so a second entry on the same day costs no network call. day is the
+  *  date that was asked for, src_day the date the rate really belongs to. */
+ static final String FX_TABLE = "CREATE TABLE IF NOT EXISTS fxrate(code TEXT NOT NULL, day TEXT NOT NULL, rate TEXT NOT NULL, src_day TEXT NOT NULL DEFAULT '', src TEXT NOT NULL DEFAULT '', PRIMARY KEY(code, day))";
  /** Indexes for the screens that filter by account, category, person or the trash flag, and for photo lookup. Safe to run again. */
  static void addIndexes(Db d) {
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_account ON tx(account)");
@@ -47,6 +55,7 @@ public final class Store extends Sql {
  @Override void onUpgrade(Db d, int a, int b) {
   if (a < 2) d.execSQL("CREATE TABLE IF NOT EXISTS attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
   if (a < 3) { d.execSQL("ALTER TABLE tx ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0"); d.execSQL("ALTER TABLE tx ADD COLUMN tags TEXT NOT NULL DEFAULT ''"); }
+  if (a < 6) { d.execSQL("ALTER TABLE tx ADD COLUMN fx_code TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_rate TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_day TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_src TEXT NOT NULL DEFAULT ''"); d.execSQL(FX_TABLE); }
   addIndexes(d);
  }
 
@@ -135,8 +144,9 @@ public final class Store extends Sql {
   return n;
  }
 
- private static Tx tx(Cursor c) { Tx t = new Tx(); t.id = c.getLong(0); t.kind = c.getString(1); t.amount = c.getLong(2); t.day = c.getString(3); t.account = c.getLong(4); t.dest = c.getLong(5); t.cat = c.getLong(6); t.note = c.getString(7); t.person = c.getLong(8); t.deleted = c.getLong(9); t.tags = c.getString(10); return t; }
- static final String COLS = "id,kind,amount,day,account,dest,cat,note,person,deleted,tags";
+ private static Tx tx(Cursor c) { Tx t = new Tx(); t.id = c.getLong(0); t.kind = c.getString(1); t.amount = c.getLong(2); t.day = c.getString(3); t.account = c.getLong(4); t.dest = c.getLong(5); t.cat = c.getLong(6); t.note = c.getString(7); t.person = c.getLong(8); t.deleted = c.getLong(9); t.tags = c.getString(10); t.fxCode = str(c, 11); t.fxRate = str(c, 12); t.fxDay = str(c, 13); t.fxSrc = str(c, 14); return t; }
+ private static String str(Cursor c, int i) { String s = c.getString(i); return s == null ? "" : s; }
+ static final String COLS = "id,kind,amount,day,account,dest,cat,note,person,deleted,tags,fx_code,fx_rate,fx_day,fx_src";
  List<Tx> txs(String from, String to) {
   List<Tx> l = new ArrayList<>();
   try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted=0 AND day>=? AND day<=? ORDER BY day DESC, id DESC", new String[]{from, to})) { while (c.moveToNext()) l.add(tx(c)); }
@@ -266,6 +276,7 @@ public final class Store extends Sql {
  Tx txById(long id) { try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE id=?", new String[]{"" + id})) { return c.moveToFirst() ? tx(c) : null; } }
  long save(Tx t) {
   ContentValues v = new ContentValues(); v.put("kind", t.kind); v.put("amount", t.amount); v.put("day", t.day); v.put("account", t.account); v.put("dest", t.dest); v.put("cat", t.cat); v.put("note", t.note == null ? "" : t.note); v.put("person", t.person); v.put("tags", t.tags == null ? "" : t.tags);
+  v.put("fx_code", t.fxCode == null ? "" : t.fxCode); v.put("fx_rate", t.fxRate == null ? "" : t.fxRate); v.put("fx_day", t.fxDay == null ? "" : t.fxDay); v.put("fx_src", t.fxSrc == null ? "" : t.fxSrc);
   long id;
   if (t.id > 0) { getWritableDatabase().update("tx", v, "id=?", new String[]{"" + t.id}); id = t.id; }
   else id = getWritableDatabase().insert("tx", null, v);
@@ -308,6 +319,18 @@ public final class Store extends Sql {
   changed();
   return ids;
  }
+ /** A cached rate for this currency and asked-for date: {rate, the date it belongs to, source}, or null. */
+ String[] fxRate(String code, String day) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT rate,src_day,src FROM fxrate WHERE code=? AND day=?", new String[]{code, day})) {
+   return c.moveToFirst() ? new String[]{c.getString(0), c.getString(1), c.getString(2)} : null;
+  }
+ }
+ /** Keeps a looked-up rate so the same currency and date never costs a second call. */
+ void fxRemember(String code, String day, String rate, String realDay, String src) {
+  ContentValues v = new ContentValues(); v.put("code", code); v.put("day", day); v.put("rate", rate); v.put("src_day", realDay == null ? "" : realDay); v.put("src", src == null ? "" : src);
+  getWritableDatabase().insertWithOnConflict("fxrate", null, v, Db.CONFLICT_REPLACE);
+ }
+
  List<Att> attachments(long tx) { List<Att> l = new ArrayList<>(); try (Cursor c = getReadableDatabase().rawQuery("SELECT id,path FROM attach WHERE tx=? ORDER BY id", new String[]{"" + tx})) { while (c.moveToNext()) { Att x = new Att(); x.id = c.getLong(0); x.tx = tx; x.path = c.getString(1); l.add(x); } } return l; }
  long addAttach(long tx, String path) { ContentValues v = new ContentValues(); v.put("tx", tx); v.put("path", path); long id = getWritableDatabase().insert("attach", null, v); changed(); return id; }
  void removeAttach(long id) { getWritableDatabase().delete("attach", "id=?", new String[]{"" + id}); changed(); }
