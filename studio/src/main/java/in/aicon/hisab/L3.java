@@ -126,5 +126,19 @@ final class L3 {
   L.add("Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Tap the round picture on Home to open this list, or swipe up and down on it to move between profiles.", "ഓരോ പ്രൊഫൈലും ഈ ഫോണിലെ വേറിട്ട ഒരു ലെഡ്ജറാണ്. എൻട്രികളും അക്കൗണ്ടുകളും ക്രമീകരണങ്ങളും അവയ്ക്കിടയിൽ പങ്കിടുന്നില്ല. ബാക്കപ്പും എക്സ്പോർട്ടും സജീവമായ പ്രൊഫൈലിന് മാത്രം. ഈ ലിസ്റ്റ് തുറക്കാൻ ഹോമിലെ വൃത്താകൃതിയിലുള്ള ചിത്രത്തിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ അതിൽ മുകളിലേക്കും താഴേക്കും സ്വൈപ്പ് ചെയ്ത് പ്രൊഫൈലുകൾ മാറ്റുക.");
   L.add("Active. Tap to rename.", "സജീവം. പേരുമാറ്റാൻ ടാപ്പ് ചെയ്യുക.");
   L.add("Tap to switch to this profile. The round picture on Home does the same.", "ഈ പ്രൊഫൈലിലേക്ക് മാറാൻ ടാപ്പ് ചെയ്യുക. ഹോമിലെ വൃത്താകൃതിയിലുള്ള ചിത്രവും ഇതേ കാര്യം ചെയ്യും.");
+  L.add("by AiCoN", "AiCoN-ന്റെ");
+  L.add("Support the developer", "ഡെവലപ്പറെ പിന്തുണയ്ക്കുക");
+  L.add("Good morning", "സുപ്രഭാതം");
+  L.add("Good afternoon", "ശുഭ ഉച്ച");
+  L.add("Good evening", "ശുഭ സായാഹ്നം");
+  L.add("Good night", "ശുഭ രാത്രി");
+  L.add("Buy the developer a coffee", "ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങുക");
+  L.add("Optional. Scan a UPI QR code", "നിർബന്ധമല്ല. UPI QR കോഡ് സ്കാൻ ചെയ്യുക");
+  L.add("Scan it with any UPI app", "ഏത് UPI ആപ്പ് കൊണ്ടും സ്കാൻ ചെയ്യുക");
+  L.add("Tap the QR to open your UPI app", "UPI ആപ്പ് തുറക്കാൻ QR ടാപ്പ് ചെയ്യുക");
+  L.add("UPI QR code. Tap to open your UPI app", "UPI QR കോഡ്. UPI ആപ്പ് തുറക്കാൻ ടാപ്പ് ചെയ്യുക");
+  L.add("Copy UPI ID", "UPI ID പകർത്തുക");
+  L.add("Hisab does not handle payments. Your UPI app does.", "ഹിസാബ് പേയ്മെന്റുകൾ കൈകാര്യം ചെയ്യുന്നില്ല. നിങ്ങളുടെ UPI ആപ്പാണ് ചെയ്യുന്നത്.");
+  L.add("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", "ഹിസാബ് സൗജന്യമാണ്, സൗജന്യമായി തുടരും. ഇത് നിങ്ങൾക്ക് ഉപകരിക്കുന്നെങ്കിൽ ഡെവലപ്പർക്ക് ഒരു കാപ്പി വാങ്ങാം. ഇത് നിർബന്ധമല്ല, ആപ്പിൽ ഒന്നും മാറ്റില്ല.");
  }
 }

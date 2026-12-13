@@ -26,7 +26,7 @@ final class Brand {
  static LinearLayout byLine(MainActivity a, int ink) {
   LinearLayout row = Ui.row(a); row.setGravity(Gravity.CENTER_VERTICAL); row.setTag("byAicon");
   row.addView(logo(a, 22));
-  TextView t = Ui.text(a, "by AiCoN", 13.5f, ink, true); t.setPadding(Ui.dp(8), 0, 0, 0); row.addView(t);
+  TextView t = Ui.text(a, L.t("by AiCoN"), 13.5f, ink, true); t.setPadding(Ui.dp(8), 0, 0, 0); row.addView(t);
   return row;
  }
 
@@ -48,18 +48,18 @@ final class Brand {
 
  /** Page with the bundled UPI QR code at the top. Tapping it opens the user's UPI app. */
  static void supportPage(MainActivity a) {
-  Kit.page(a, "Support the developer", null, null, c -> {
+  Kit.page(a, L.t("Support the developer"), null, null, c -> {
    c.setGravity(Gravity.CENTER_HORIZONTAL);
    ImageView qr = new ImageView(a); qr.setImageResource(R.drawable.upi_qr); qr.setTag("upiQr"); qr.setBackgroundColor(0xFFFFFFFF); qr.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8)); qr.setAdjustViewBounds(true);
    qr.setContentDescription(L.t("UPI QR code. Tap to open your UPI app"));
    Ui.tap(qr, () -> openUpiApp(a));
    c.addView(qr, Ui.lpm(Ui.dp(260), Ui.dp(260), 0, 4, 0, 0));
-   c.addView(Ui.text(a, "Tap the QR to open your UPI app", 13, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0));
-   TextView id = Ui.text(a, "UPI ID: " + UPI_ID, 15, Ui.ink, true); id.setTag("upiId"); c.addView(id, Ui.lpm(-2, -2, 0, 14, 0, 0));
-   LiquidCopy copy = new LiquidCopy(a, "copy", "Copy UPI ID", "Copied", () -> copyUpiId(a)); copy.setTag("copyUpi");
+   c.addView(Ui.text(a, L.t("Scan it with any UPI app"), 13, Ui.onBg(), false), Ui.lpm(-2, -2, 0, 10, 0, 0));
+   TextView id = Ui.text(a, L.t("UPI ID") + ": " + UPI_ID, 15, Ui.ink, true); id.setTag("upiId"); c.addView(id, Ui.lpm(-2, -2, 0, 14, 0, 0));
+   LiquidCopy copy = new LiquidCopy(a, "copy", L.t("Copy UPI ID"), L.t("Copied"), () -> copyUpiId(a)); copy.setTag("copyUpi");
    c.addView(copy, Ui.lpm(-2, Ui.dp(52), 0, 10, 0, 0));
-   c.addView(Ui.text(a, "Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app.", 13.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 22, 0, 0));
-   c.addView(Ui.text(a, "Hisab does not handle payments. Your UPI app does.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
+   c.addView(Ui.text(a, L.t("Hisab is free and stays free. If it helps you, you can buy the developer a coffee. This is optional and changes nothing in the app."), 13.5f, Ui.onBg(), false), Ui.lpm(-1, -2, 0, 22, 0, 0));
+   c.addView(Ui.text(a, L.t("Hisab does not handle payments. Your UPI app does."), 12.5f, Ui.onBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   });
  }
 }

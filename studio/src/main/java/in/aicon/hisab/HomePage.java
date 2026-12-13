@@ -11,7 +11,7 @@ final class HomePage {
  private HomePage() {}
 
  /** Over the photo background the muted grey reads as ghost text in the light theme, so use ink there. */
- static int overBg() { return Ui.dark ? Ui.muted : Ui.ink; }
+ static int overBg() { return Ui.onBg(); }
 
  static View build(MainActivity a) {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
@@ -182,7 +182,7 @@ final class HomePage {
   int labelTone = overBg();
   t.addView(Ui.text(a, today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, L.locale()) + ", " + Fmt.shortDate(today.toString()), 13, labelTone, true));
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
-  t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, labelTone, false));
+  t.addView(Ui.text(a, L.t(greet(java.time.LocalTime.now().getHour())), 13.5f, labelTone, false));
   r.addView(t, Ui.weight(1));
   r.addView(profileAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
   return r;

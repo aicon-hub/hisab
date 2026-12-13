@@ -132,7 +132,7 @@ final class Settings {
      if (si > 0) hub.addView(Ui.divider(a));
      hub.addView(item(a, secs[si][0], secs[si][1], secs[si][2], () -> { a.settingsSection = id; open(a); a.settingsSection = ""; }));
     }
-    hub.addView(Ui.divider(a)); View coffee = item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
+    hub.addView(Ui.divider(a)); View coffee = item(a, "gift", L.t("Buy the developer a coffee"), L.t("Optional. Scan a UPI QR code"), () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
     c.addView(hub);
     return;
    }
@@ -369,7 +369,7 @@ final class Settings {
    ab.addView(item(a, "share", "Share Hisab with a friend", "Recommend the app and how to install it", () -> shareHisab(a)));
    ShareBloom bloom = new ShareBloom(a, "Share", () -> shareHisab(a));
    ab.addView(bloom, Ui.lpm(-2, Ui.dp(44), 0, 4, 0, 10));
-   ab.addView(item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)));
+   ab.addView(item(a, "gift", L.t("Buy the developer a coffee"), L.t("Optional. Scan a UPI QR code"), () -> Brand.supportPage(a)));
    ab.addView(item(a, "info", "Section guides", "Short explanations, shown once per section · tap to see them again", () -> { a.db.getWritableDatabase().delete("prefs", "k LIKE 'infoSeen_%'", null); a.toast("Guides will show again when you open each section", null); a.refresh(); }));
    c.addView(ab);
    LinearLayout note=Ui.card(a);
