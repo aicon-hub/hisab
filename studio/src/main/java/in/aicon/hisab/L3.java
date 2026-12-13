@@ -323,6 +323,11 @@ final class L3 {
   L.add("Brighter days are where you spent more. Tap a day.", "തെളിഞ്ഞ നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതൽ. ഒരു ദിവസം തൊടുക.");
 
   L.add("On-device reader", "ഈ ഫോണിൽ വായിക്കുന്നത്");
+  L.add("Show details", "വിവരങ്ങൾ കാണിക്കുക");
+  L.add("Hide details", "വിവരങ്ങൾ മറയ്ക്കുക");
+  L.add("Reasoning", "ചിന്തനം");
+  L.add("The model thought out loud but did not answer. Ask again.", "മോഡൽ ചിന്തിച്ചെങ്കിലും ഉത്തരം നൽകിയില്ല. വീണ്ടും ചോദിക്കുക.");
+  L.add("The answer was cut off.", "ഉത്തരം പൂർത്തിയായില്ല.");
   L.add("Check for updates", "അപ്ഡേറ്റുകൾ പരിശോധിക്കുക");
   L.add("From Hisab's GitHub releases", "ഹിസാബിന്റെ GitHub റിലീസുകളിൽ നിന്ന്");
   L.add("You spend the most on Wednesdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ബുധനാഴ്ചകളിലാണ്.");

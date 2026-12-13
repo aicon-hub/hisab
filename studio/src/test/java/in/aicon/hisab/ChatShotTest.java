@@ -1,0 +1,59 @@
+package in.aicon.hisab;
+
+import android.graphics.*;
+import android.os.Looper;
+import android.view.*;
+import android.widget.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import java.io.*;
+
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "w360dp-h780dp-notnight-xxhdpi")
+public class ChatShotTest {
+ static final String OUT = System.getProperty("shots", "/tmp/shots");
+ static final String ANSWER = "**What Hisab can do**\n\nHisab keeps your money diary on this phone.\n\n- Add an entry from a sentence, like `tea 20`\n- See *where* the money went, month by month\n- Set a budget and get a warning before you cross it\n\n1. Open the Entries tab\n2. Tap the big plus button\n\nNothing leaves your phone unless you turn on Drive backup.";
+ static final String NOTE = "AI model with your Hisab data. Qwen3.5 2B Instruct: 350 pieces, 5.6 per second, first word after 20.2 s. The answer was cut off.";
+ static final String REASON = "Thinking Process:\n\n1. **Analyze the Request:** the user asks what the app can do.\n2. **Check the data:** totals are not needed here.\n3. **Plan:** list the main things, keep it short.";
+
+ static void snap(View v, String name) throws Exception {
+  int w = 1080, h = 2340;
+  v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+  v.layout(0, 0, w, h);
+  Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
+  try (FileOutputStream o = new FileOutputStream(OUT + "/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+ }
+ static void idle() { try { org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle(); } catch (Throwable t) { } }
+
+ static void seed() {
+  ChatPage.LOG.clear();
+  ChatPage.LOG.add(new String[]{"me", "What can you do in Hisab?", ""});
+  ChatPage.LOG.add(new String[]{"hisab", ANSWER, NOTE + "\n" + REASON});
+ }
+
+ static void chat(boolean dark, String name, boolean expand) throws Exception {
+  new File(OUT).mkdirs();
+  seed();
+  MainActivity a = ShotTest.start(dark);
+  ChatPage.open(a); idle();
+  if (expand) {
+   idle();
+   java.util.List<View> all = new java.util.ArrayList<>(); collect(a.getWindow().getDecorView(), all);
+   for (View v : all) if (v instanceof TextView && L.t("Show details").contentEquals(((TextView) v).getText())) { v.performClick(); break; }
+   idle();
+  }
+  idle();
+  /* scrollDown() is posted, so pin the list to the top and snap before another looper turn can move it. */
+  java.util.List<View> allv = new java.util.ArrayList<>(); collect(a.getWindow().getDecorView(), allv);
+  for (View v : allv) if (v instanceof ScrollView) { if (expand) ((ScrollView) v).scrollTo(0, 100000); else ((ScrollView) v).scrollTo(0, 0); }
+  snap(a.getWindow().getDecorView(), name);
+ }
+ static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }
+
+ @Test public void chatLight() throws Exception { chat(false, "chat-light-360", false); }
+ @Test public void chatDark() throws Exception { chat(true, "chat-dark-360", false); }
+ @Test public void chatLightDetails() throws Exception { chat(false, "chat-light-details-360", true); }
+}

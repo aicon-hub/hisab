@@ -149,7 +149,7 @@ final class AiEngine {
  }
  static volatile String warmError;
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
- private static final Runnable IDLE = () -> { if (!running && !loading) POOL.execute(AiEngine::unloadNow); };
+ private static final Runnable IDLE = () -> { if (!running && !loading && !ChatPage.pageOpen) POOL.execute(AiEngine::unloadNow); };
  /** Frees the model's memory five minutes after the last use. */
  static void idle() { H.removeCallbacks(IDLE); H.postDelayed(IDLE, 5 * 60 * 1000L); }
  /** Loads the chosen model in the background so the first question does not wait for it. */

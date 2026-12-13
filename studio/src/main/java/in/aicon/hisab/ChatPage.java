@@ -19,6 +19,8 @@ final class ChatPage {
  /** [who, text, note]: who is "me" or "hisab". */
  static final List<String[]> LOG = new ArrayList<>();
  static ChatBrain.Reply pending;
+ /** True while the chat page is on screen, so the model is not unloaded from under it. */
+ static boolean pageOpen = false;
  static String draft = "";
  /** Weak, so a closed chat page and its Activity can be freed. The views are held by the window while the page is open. */
  private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
@@ -26,7 +28,7 @@ final class ChatPage {
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
  private static ScrollView scroll() { return scrollW == null ? null : scrollW.get(); }
  /** Called when the Activity is destroyed. */
- static void release() { topW = null; msgsW = null; scrollW = null; pending = null; }
+ static void release() { topW = null; msgsW = null; scrollW = null; pending = null; pageOpen = false; }
  private static void scrollDown() { ScrollView s = scroll(); if (s != null) s.post(() -> s.fullScroll(View.FOCUS_DOWN)); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
@@ -38,10 +40,11 @@ final class ChatPage {
   if (LOG.isEmpty() && a.db.flag("chatSave", false)) load(a);
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
+   pageOpen = true;
    LinearLayout outer = Ui.col(a);
    outer.addView(Kit.bar(a, "Ask Hisab", ref, null, null));
    LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
-   ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(10)); scroll.addView(msgs);
+   ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(18)); scroll.setClipToPadding(false); scroll.addView(msgs);
    /* The mic button un-clips every ancestor of the input row. The list sits in its own clipping frame so old bubbles cannot draw over the title or the input. */
    android.widget.FrameLayout frame = new android.widget.FrameLayout(a); frame.setClipChildren(true); frame.setClipToPadding(true);
    frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -105,9 +108,21 @@ final class ChatPage {
   boolean me = "me".equals(m[0]);
   LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
   GradientDrawable g = new GradientDrawable(); g.setColor(me ? Ui.accent : Ui.surface); g.setCornerRadius(Ui.dp(18)); b.setBackground(g);
-  b.addView(Ui.text(a, m[1], 14.5f, me ? Ui.onAccent : Ui.ink, false));
+  String[] parts = me ? new String[]{m[1], ""} : ChatText.split(m[1]);
+  CharSequence shown = me ? (CharSequence) m[1] : ChatText.md(parts[0], Ui.surface2);
+  /* Explicit wrap width: a match-parent child inside a wrap-content bubble collapses the bubble to its narrowest sibling. */
+  b.addView(Ui.styled(a, shown, 14.5f, me ? Ui.onAccent : Ui.ink, false), new LinearLayout.LayoutParams(-2, -2));
   if (!me) {
-   if (m.length > 2 && !m[2].isEmpty()) b.addView(Ui.text(a, m[2], 11, Ui.muted, false), Ui.lpm(-1, -2, 0, 8, 0, 0));
+   /* Reasoning and the run stats are for the curious, never for the answer itself. */
+   String note = m.length > 2 ? m[2] : "";
+   String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
+   if (!extra.isEmpty()) {
+    TextView more = Ui.text(a, L.t("Show details"), 11.5f, Ui.muted, true);
+    TextView detail = Ui.styled(a, ChatText.md(extra, 0), 11, Ui.muted, false); detail.setVisibility(View.GONE);
+    detail.setPadding(0, Ui.dp(6), 0, 0);
+    Ui.tap(more, () -> { boolean open = detail.getVisibility() == View.VISIBLE; detail.setVisibility(open ? View.GONE : View.VISIBLE); more.setText(L.t(open ? "Show details" : "Hide details")); });
+    b.addView(more, Ui.lpm(-2, -2, 0, 8, 0, 0)); b.addView(detail, Ui.lpm(-2, -2, 0, 0, 0, 0));
+   }
    LiquidCopy cp = new LiquidCopy(a, "copy", "Copy", "Copied", () -> { android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Hisab", m[1])); a.toast("Copied", null); });
    b.addView(cp);
   }
@@ -174,8 +189,11 @@ final class ChatPage {
    if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return; }
    LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return;
   }
-  String facts = read(a) ? ModelChat.facts(a, s, r) : null;
-  String ground = read(a) && !r.intent.isEmpty() ? r.text : null;
+  /* Routing before data: a greeting, a capability question or anything else with no money intent never sees the ledger,
+     so the same spending block cannot come back for every question. */
+  boolean money = read(a) && !r.intent.isEmpty();
+  String facts = money ? ModelChat.facts(a, s, r) : null;
+  String ground = money ? r.text : null;
   ModelChat.send(a, s, facts, ground, LOG, () -> { save(a); refresh(a); });
  }
 

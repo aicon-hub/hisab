@@ -106,6 +106,11 @@ final class Ui {
   TextView t = new TextView(c); t.setText(L.t(s)); t.setTextSize(sp * scale); t.setTextColor(color);
   t.setTypeface(bold ? bodyBold : body); t.setIncludeFontPadding(L.isMl()); t.setFontFeatureSettings(NUM); return t;
  }
+ /** For text that is already final (styled spans, model output): same look as text(), but no translation pass. */
+ static TextView styled(Context c, CharSequence s, float sp, int color, boolean bold) {
+  TextView t = new TextView(c); t.setText(s); t.setTextSize(sp * scale); t.setTextColor(color);
+  t.setTypeface(bold ? bodyBold : body); t.setIncludeFontPadding(L.isMl()); t.setFontFeatureSettings(NUM); return t;
+ }
  static TextView big(Context c, CharSequence s, float sp, int color) {
   TextView t = new TextView(c); t.setText(L.t(s)); t.setTextSize(sp * scale); t.setTextColor(color);
   t.setTypeface(displayBold); t.setIncludeFontPadding(L.isMl()); t.setFontFeatureSettings(NUM); return t;

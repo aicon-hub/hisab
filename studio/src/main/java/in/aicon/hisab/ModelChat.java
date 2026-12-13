@@ -84,7 +84,7 @@ final class ModelChat {
  static void paint() {
   TextView liveView = liveViewW == null ? null : liveViewW.get(), liveStat = liveStatW == null ? null : liveStatW.get();
   if (liveView == null || liveStat == null) return;
-  String t = AiEngine.live.toString(); liveView.setText(t.isEmpty() ? "..." : t);
+  String t = ChatText.split(AiEngine.live.toString())[0]; liveView.setText(t.isEmpty() ? "..." : ChatText.md(t, 0));
   String s = AiEngine.running ? AiEngine.stage : "";
   if (AiEngine.tokens > 0) s = AiEngine.tokens + " pieces, " + String.format(java.util.Locale.US, "%.1f", AiEngine.tps()) + " per second";
   liveStat.setText(s + (AiEngine.running ? (s.isEmpty() ? "" : "  ") + (System.currentTimeMillis() - AiEngine.tStart) / 1000 + " s" : ""));
@@ -133,21 +133,23 @@ final class ModelChat {
    roles.add("user"); texts.add(text.length() > 3000 ? text.substring(0, 3000) : text);
   } else { roles.add("user"); texts.add("Question: " + text + "\nHisab's exact answer: " + ground); }
   final String used = facts == null ? "" : " Hisab data used (exact): " + (facts.length() > 500 ? facts.substring(0, 500) + "..." : facts).replace("\n", " ");
-  AiEngine.cap = ground != null ? 160 : facts != null ? 350 : 600;
+  AiEngine.cap = ground != null ? 420 : facts != null ? 700 : 1000;
   AiEngine.ask(a, m, roles.toArray(new String[0]), texts.toArray(new String[0]), ground != null ? 0.3f : facts == null ? 0.7f : 0.4f,
    () -> a.runOnUiThread(ModelChat::paint),
    err -> a.runOnUiThread(() -> {
-    String ans = AiEngine.live.toString().trim(); String note = "";
+    String[] parts = ChatText.split(AiEngine.live.toString());
+    String ans = parts[0].trim(), why = parts[1].trim(); String note = "";
     if (AiEngine.repeated) note += " Stopped early: the model began repeating itself.";
-    if (AiEngine.capped) note += " Cut off at the length limit.";
+    if (AiEngine.capped) note += " The answer was cut off.";
     if (ground != null) {
      if (ans.isEmpty() || !numbersOk(ans, ground)) { log.add(new String[]{"hisab", ground, "Hisab's own exact answer (the model's wording had a number that is not in your data, so it was not shown)." + note + used}); release(); rebuild.run(); return; }
-     log.add(new String[]{"hisab", ans, "AI model wording of Hisab's exact answer, numbers checked. " + AiEngine.lastNote + note + used});
+     log.add(new String[]{"hisab", ans, "AI model wording of Hisab's exact answer, numbers checked. " + AiEngine.lastNote + note + used + (why.isEmpty() ? "" : "\n" + why)});
     } else if (!ans.isEmpty()) {
      if (facts != null && !numbersOk(ans, facts + " " + text)) note += " Warning: some numbers here are not from your Hisab data. Do not trust them.";
-     log.add(new String[]{"hisab", ans, "AI model " + (facts == null ? "(general knowledge, not checked against your data). " : "with your Hisab data. ") + AiEngine.lastNote + note + used});
+     log.add(new String[]{"hisab", ans, "AI model " + (facts == null ? "(general knowledge, not checked against your data). " : "with your Hisab data. ") + AiEngine.lastNote + note + used + (why.isEmpty() ? "" : "\n" + why)});
     }
     else if (err != null) log.add(new String[]{"hisab", err, ""});
+    else if (!why.isEmpty()) log.add(new String[]{"hisab", L.t("The model thought out loud but did not answer. Ask again."), ""});
     else log.add(new String[]{"hisab", "The model gave no answer.", ""});
     if (err != null && !ans.isEmpty()) log.add(new String[]{"hisab", "Stopped: " + err, ""});
     release(); rebuild.run();
