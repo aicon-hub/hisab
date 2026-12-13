@@ -27,10 +27,11 @@ final class Kit {
   return r;
  }
 
+ /** Section heading. The action link sits on the page background, where the muted grey greys out in the light theme. */
  static View sectionHead(MainActivity a, String text, String action, Runnable onAction) {
   LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(action == null ? 26 : 14), 0, Ui.dp(action == null ? 12 : 0));
   r.addView(Ui.text(a, text, 17, Ui.ink, true), Ui.weight(1));
-  if (action != null) { TextView x = Ui.text(a, action, 13, Ui.muted, true); x.setPadding(Ui.dp(12), 0, 0, 0); x.setMinHeight(Ui.dp(48)); x.setGravity(Gravity.CENTER_VERTICAL | Gravity.END); r.addView(x); Ui.tap(x, onAction); }
+  if (action != null) { TextView x = Ui.text(a, action, 13, Ui.dark ? Ui.muted : Ui.ink, true); x.setPadding(Ui.dp(12), 0, 0, 0); x.setMinHeight(Ui.dp(48)); x.setGravity(Gravity.CENTER_VERTICAL | Gravity.END); r.addView(x); Ui.tap(x, onAction); }
   return r;
  }
 
