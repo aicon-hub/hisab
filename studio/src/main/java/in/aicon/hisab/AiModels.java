@@ -13,29 +13,36 @@ import java.util.concurrent.Executors;
 /**
  * Optional on-device AI models (GGUF files from Hugging Face). Nothing is bundled, so the app stays small.
  * Files go straight from huggingface.co to this phone and each one is checked against its published SHA-256.
- * Downloading is never automatic. In this version a downloaded model is stored only; Hisab does not run it yet.
+ * Downloading is never automatic. A downloaded model runs in Ask Hisab model chat, through the engine that is downloaded separately.
  */
 final class AiModels {
  private AiModels() {}
  static final class M {
-  final String id, name, repo, file, sha, tier, note; final long size; final int minRam;
+  final String id, name, repo, file, sha, tier, note, licence;
+  /** A vision model's projector file. Empty for text models, which is every model that can run today. */
+  final String projFile, projSha; final long projSize;
+  final long size; final int minRam;
   M(String id, String name, String repo, String file, long size, String sha, int minRam, String note) {
-   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this(id, name, repo, file, size, sha, minRam, note, "", "", 0L, "");
   }
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence) {
+   this(id, name, repo, file, size, sha, minRam, note, licence, "", 0L, "");
+  }
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence, String projFile, long projSize, String projSha) {
+   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this.licence = licence; this.projFile = projFile; this.projSize = projSize; this.projSha = projSha;
+  }
+  boolean hasProjector() { return projFile != null && !projFile.isEmpty(); }
   String url() { if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/main/" + file; }
   String page() { return "https://huggingface.co/" + repo; }
  }
- /** Sizes and SHA-256 values read from the Hugging Face file listings on 27 Nov 2026. Q4_K_M quantisation. */
+ /** Sizes, SHA-256 and licences read from the Hugging Face file listings on 13 Dec 2026. Q4_K_M quantisation.
+  * Gemma and Llama are out: neither licence is OSI approved, so neither belongs in a build heading for F-Droid. */
  static final M[] ALL = {
-  new M("qwen05", "Qwen2.5 0.5B Instruct", "Qwen/Qwen2.5-0.5B-Instruct-GGUF", "qwen2.5-0.5b-instruct-q4_k_m.gguf", 491400032L, "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db", 4, "Smallest and fastest. Short answers, weak Malayalam."),
-  new M("llama1", "Llama 3.2 1B Instruct", "bartowski/Llama-3.2-1B-Instruct-GGUF", "Llama-3.2-1B-Instruct-Q4_K_M.gguf", 807694464L, "6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83", 4, "Small and quick. English first."),
-  new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Good balance for most phones."),
-  new M("gemma2", "Gemma 2 2B Instruct", "bartowski/gemma-2-2b-it-GGUF", "gemma-2-2b-it-Q4_K_M.gguf", 1708582752L, "e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787", 6, "Clear writing. Uses more memory than its size suggests."),
-  new M("qwen3b", "Qwen2.5 3B Instruct", "Qwen/Qwen2.5-3B-Instruct-GGUF", "qwen2.5-3b-instruct-q4_k_m.gguf", 2104932768L, "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d", 8, "Better understanding of messy sentences."),
-  new M("llama3", "Llama 3.2 3B Instruct", "bartowski/Llama-3.2-3B-Instruct-GGUF", "Llama-3.2-3B-Instruct-Q4_K_M.gguf", 2019377696L, "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff", 8, "Strong English, mid-size."),
-  new M("qwen7", "Qwen2.5 7B Instruct", "bartowski/Qwen2.5-7B-Instruct-GGUF", "Qwen2.5-7B-Instruct-Q4_K_M.gguf", 4683074240L, "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423", 12, "High-end phones. Slow on most."),
-  new M("gemma9", "Gemma 2 9B Instruct", "bartowski/gemma-2-9b-it-GGUF", "gemma-2-9b-it-Q4_K_M.gguf", 5761057728L, "13b2a7b4115bbd0900162edcebe476da1ba1fc24e718e8b40d32f6e300f56dfe", 12, "High-end phones. Heavy."),
-  new M("qwen14", "Qwen2.5 14B Instruct", "bartowski/Qwen2.5-14B-Instruct-GGUF", "Qwen2.5-14B-Instruct-Q4_K_M.gguf", 8988110976L, "e47ad95dad6ff848b431053b375adb5d39321290ea2c638682577dafca87c008", 16, "16 GB phones only. Very slow on a phone.")};
+  new M("qwen35_08", "Qwen3.5 0.8B Instruct", "unsloth/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q4_K_M.gguf", 532517120L, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", 4, "Default. Best Malayalam of the small text models.", "apache-2.0"),
+  new M("qwen35_2b", "Qwen3.5 2B Instruct", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1280835840L, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 6, "More capable. Needs more memory.", "apache-2.0"),
+  new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Safe English fallback. Its Malayalam is weak.", "apache-2.0"),
+  new M("minicpm", "MiniCPM-V 4.7-1B", "openbmb/MiniCPM-V-4.7-1B-gguf", "MiniCPM-V-4_7-1B-Q4_K_M.gguf", 672003680L, "f18f594747e5317ab490cff9c06339c9cfb89acbe2f02ebc48a4e167bc23576d", 6, "Text only in this build. Vision needs an engine that can take an image.", "apache-2.0", "mmproj-model-f16.gguf", 1110117984L, "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900")};
  static String testBase;
  static final int[] TIERS = {4, 6, 8, 12, 16};
 

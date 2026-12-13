@@ -46,7 +46,7 @@ final class ModelsPage {
   LinearLayout t = Ui.card(a);
   t.addView(Ui.text(a, "Which models for how much memory", 15, Ui.ink, true));
   StringBuilder sb = new StringBuilder();
-  for (int tier : AiModels.TIERS) { sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
+  for (int tier : AiModels.TIERS) { boolean has = false; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) has = true; if (!has) continue; sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
   t.addView(Ui.text(a, sb.toString().trim(), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   String engine = "Engine: llama.cpp (MIT licence, ggml authors). A phone can also download the models of the smaller tiers. A 4 GB phone: the first tier only. Below 4 GB, nothing is advised.";
   t.addView(Ui.text(a, engine, 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));

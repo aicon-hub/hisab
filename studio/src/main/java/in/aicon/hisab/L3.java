@@ -257,6 +257,11 @@ final class L3 {
   L.add("Google Drive backup", "Google Drive ബാക്കപ്പ്");
   L.add("High-end phones. Heavy.", "ഉയർന്ന നിലവാരമുള്ള ഫോണുകൾ. ഭാരം കൂടിയത്.");
   L.add("High-end phones. Slow on most.", "ഉയർന്ന നിലവാരമുള്ള ഫോണുകൾ. മിക്കവയിലും സാവധാനം.");
+  L.add("Default. Best Malayalam of the small text models.", "സ്ഥിരസ്ഥിതി. ചെറിയ ടെക്സ്റ്റ് മോഡലുകളിൽ മികച്ച മലയാളം.");
+  L.add("More capable. Needs more memory.", "കൂടുതൽ കഴിവ്. കൂടുതൽ മെമ്മറി വേണം.");
+  L.add("Safe English fallback. Its Malayalam is weak.", "ഇംഗ്ലീഷിന് സുരക്ഷിതം. മലയാളം ദുർബലമാണ്.");
+  L.add("4 GB: Qwen3.5 0.8B\n6 GB: Qwen3.5 2B, Qwen2.5 1.5B, MiniCPM-V 4.7-1B", "4 GB മെമ്മറി: Qwen3.5 0.8B\n6 GB മെമ്മറി: Qwen3.5 2B, Qwen2.5 1.5B, MiniCPM-V 4.7-1B");
+  L.add("Text only in this build. Vision needs an engine that can take an image.", "ഈ ബിൽഡിൽ വാചകം മാത്രം. ചിത്രം സ്വീകരിക്കുന്ന എൻജിൻ വേണം കാഴ്ചയ്ക്ക്.");
   L.add("Hisab brain (offline helper for chat)", "ഹിസാബ് ബ്രെയിൻ (ചാറ്റിനുള്ള ഓഫ്‌ലൈൻ സഹായി)");
   L.add("Hisab can read payment alerts from your UPI apps and add them as entries. This is off until you switch it on. Only the apps you allow are read. The alert text is read on this phone, used once to make the entry and then dropped. Nothing is stored except the entry, and nothing is sent anywhere.", "നിങ്ങളുടെ UPI ആപ്പുകളിലെ പേയ്മെന്റ് അലേർട്ടുകൾ ഹിസാബിന് വായിച്ച് എൻട്രികളായി ചേർക്കാം. നിങ്ങൾ ഓൺ ചെയ്യുന്നതുവരെ ഇത് ഓഫാണ്. നിങ്ങൾ അനുവദിക്കുന്ന ആപ്പുകൾ മാത്രം വായിക്കും. അലേർട്ട് ടെക്സ്റ്റ് ഈ ഫോണിൽ വായിച്ച്, എൻട്രി ഉണ്ടാക്കാൻ ഒരു തവണ ഉപയോഗിച്ച് നീക്കം ചെയ്യും. എൻട്രി മാത്രമാണ് സൂക്ഷിക്കുന്നത്, എങ്ങോട്ടും അയക്കുന്നില്ല.");
   L.add("If a notification only says Protected message, your phone's app lock is hiding the amount, and Hisab cannot read it. Turn off hide notification content for your bank app, or use bank SMS. Banks send an SMS to the payer. For money received, many send one only for larger credits, so small credits may need a manual entry.", "ഒരു നോട്ടിഫിക്കേഷൻ Protected message മാത്രം കാണിച്ചാൽ, ഫോണിന്റെ ആപ്പ് ലോക്ക് തുക മറയ്ക്കുകയാണ്, ഹിസാബിന് അത് വായിക്കാനാവില്ല. നിങ്ങളുടെ ബാങ്ക് ആപ്പിനുള്ള hide notification content ഓഫ് ചെയ്യുക, അല്ലെങ്കിൽ ബാങ്ക് SMS ഉപയോഗിക്കുക. ബാങ്കുകൾ പണം നൽകുന്നയാൾക്ക് SMS അയക്കുന്നു. പണം ലഭിക്കുമ്പോൾ വലിയ തുകകൾക്ക് മാത്രം അയക്കുന്നവരുണ്ട്, ചെറിയ തുകകൾ കൈകൊണ്ട് ചേർക്കേണ്ടിവരാം.");
