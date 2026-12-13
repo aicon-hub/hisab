@@ -26,6 +26,10 @@ public class ShotTest {
   MainActivity a = Robolectric.buildActivity(MainActivity.class, new android.content.Intent().putExtra("noLaunch", true)).setup().get();
   a.db.setPref("appearance", dark ? "Dark" : "Light"); a.applyTheme(); a.topInset = Ui.dp(30); a.bottomInset = Ui.dp(20); a.build(); return a;
  }
+ /** Glass is off by default since 1.0.65; a test that asserts the glass layer has to switch it on and rebuild the dock. */
+ static MainActivity startGlass(boolean dark) throws Exception {
+  MainActivity a = start(dark); a.db.setPref("glassUi", "1"); Glass.ui = true; a.build(); a.restyle(); return a;
+ }
  static void scroll(MainActivity a, int y) { View v = a.tabHost.getChildAt(0); if (v instanceof ScrollView) { v.measure(View.MeasureSpec.makeMeasureSpec(1080, 1073741824), View.MeasureSpec.makeMeasureSpec(2340, 1073741824)); v.layout(0, 0, 1080, 2340); ((ScrollView) v).scrollTo(0, y); } }
 
  @Test public void light() throws Exception {

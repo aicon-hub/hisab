@@ -189,7 +189,7 @@ public class LiquidGlassTest {
  // ----- 1.0.57: the glass look across the app -----
 
  @Test public void glassIsOnTheDockAndSheetsAndCardsStayFlat() throws Exception {
-  MainActivity a = ShotTest.start(false);
+  MainActivity a = ShotTest.startGlass(false);
   boolean was = Glass.ui;
   try {
    Glass.ui = true;

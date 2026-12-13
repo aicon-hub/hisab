@@ -21,7 +21,7 @@ public class FrostLayoutTest {
 
  @Test public void dockWrapsAndHugsTheBottom() throws Exception {
   Assert.assertEquals(Frost.TIER_LENS, Frost.tier(35, false, true));
-  MainActivity a = ShotTest.start(false);
+  MainActivity a = ShotTest.startGlass(false);
   lay(a);
   Assert.assertNotNull(a.dock);
   Assert.assertTrue("dock frost is active on sdk 35", a.dockFrost != null);
@@ -41,7 +41,7 @@ public class FrostLayoutTest {
  }
 
  @Test public void frostSheetWrapsItsContent() throws Exception {
-  MainActivity a = ShotTest.start(false);
+  MainActivity a = ShotTest.startGlass(false);
   a.openEntry("expense", null);
   lay(a);
   MainActivity.Layer l = a.layers.get(a.layers.size() - 1);

@@ -73,7 +73,7 @@ public class FrostTest {
  // ----- wiring -----
 
  @Test public void dockIsFrostedOnCapablePhones() throws Exception {
-  MainActivity a = ShotTest.start(false);
+  MainActivity a = ShotTest.startGlass(false);
   assertTrue(a.dock instanceof android.widget.FrameLayout);
   assertNotNull("dock gets a frost view on a capable phone", a.dockFrost);
  }
@@ -86,7 +86,7 @@ public class FrostTest {
  }
 
  @Test public void frostViewNeverThrowsWhenTheShaderDrawFails() throws Exception {
-  MainActivity a = ShotTest.start(false);
+  MainActivity a = ShotTest.startGlass(false);
   assertNotNull(a.dockFrost);
   a.dockFrost.setSnapshot(Frost.snapshot(a.tabHost, new Rect(0, 0, 200, 60), 4));
   Bitmap out = Bitmap.createBitmap(200, 60, Bitmap.Config.ARGB_8888);
