@@ -152,11 +152,11 @@ public class ModelChatTest {
   assertTrue(last[1], last[1].split("10,025", -1).length - 1 <= 7);
  }
  @Test public void lengthCapStopsLongAnswers() throws Exception {
-  Fake f = new Fake(); for (int k = 0; k < 900; k++) f.out.add(("w" + k + " ").getBytes());
+  Fake f = new Fake(); for (int k = 0; k < 1400; k++) f.out.add(("w" + k + " ").getBytes());
   MainActivity a = setup(f); ChatPage.open(a); ChatPage.LOG.add(new String[]{"me", "q", ""});
   ModelChat.send(a, "q", null, ChatPage.LOG, () -> { });
   for (int k = 0; k < 200 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
-  assertEquals(600, AiEngine.tokens); assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[2].contains("length limit"));
+  assertEquals(1000, AiEngine.tokens); assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[2].contains("cut off"));
  }
  @Test public void numberCheck() {
   assertTrue(ModelChat.numbersOk("You spent 10,025 this month, 3 times", "Spent 10025.00 total"));
