@@ -30,6 +30,7 @@ final class ChatPage {
  /** Called when the Activity is destroyed. */
  static void release() { topW = null; msgsW = null; scrollW = null; pending = null; pageOpen = false; }
  private static void scrollDown() { ScrollView s = scroll(); if (s != null) s.post(() -> s.fullScroll(View.FOCUS_DOWN)); }
+ private static int contentHeight(ScrollView s) { return s.getChildCount() == 0 ? 0 : s.getChildAt(0).getHeight(); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
  static boolean read(MainActivity a) { return a.db.flag("chatRead", false); }
@@ -48,6 +49,14 @@ final class ChatPage {
    /* The mic button un-clips every ancestor of the input row. The list sits in its own clipping frame so old bubbles cannot draw over the title or the input. */
    android.widget.FrameLayout frame = new android.widget.FrameLayout(a); frame.setClipChildren(true); frame.setClipToPadding(true);
    frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   /* The keyboard opening shrinks this list without changing its scroll position, which would leave the newest answer
+      below the fold. When the height changes, keep the newest answer in view. */
+   scroll.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, orr, ob) -> {
+    int was = (ob - ot), now = (bo - t);
+    if (now == was) return;
+    boolean atBottom = scroll.getScrollY() + was >= contentHeight(scroll) - Ui.dp(24);
+    if (atBottom || now < was) scrollDown();
+   });
    outer.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
    outer.addView(footer(a), new LinearLayout.LayoutParams(-1, -2));
    refresh(a); return outer;
