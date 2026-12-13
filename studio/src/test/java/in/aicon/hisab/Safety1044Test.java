@@ -73,8 +73,8 @@ public class Safety1044Test {
  @Test public void aNewRateNeverRewritesOldEntries() {
   Store db = fresh();
   BigDecimal r1 = TravelFx.parseRate("83.5"), r2 = TravelFx.parseRate("84");
-  long a1 = TravelFx.convert(1000, r1); Store.Tx first = tx(db, "expense", a1, "2027-01-10", TravelFx.noteText("USD", 1000, r1));
-  long a2 = TravelFx.convert(1000, r2); tx(db, "expense", a2, "2027-01-11", TravelFx.noteText("USD", 1000, r2));
+  long a1 = TravelFx.convert(1000, r1); Store.Tx first = tx(db, "expense", a1, "2027-01-10", TravelFx.noteText("USD", 1000, r1, null, null));
+  long a2 = TravelFx.convert(1000, r2); tx(db, "expense", a2, "2027-01-11", TravelFx.noteText("USD", 1000, r2, null, null));
   assertNotEquals(a1, a2);
   Store.Tx back = null; for (Store.Tx t : db.txs("2027-01-10", "2027-01-10")) back = t;
   assertEquals(a1, back.amount); assertEquals(first.note, back.note); assertTrue(back.note.endsWith("@ 83.5"));

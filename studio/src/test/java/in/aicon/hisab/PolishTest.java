@@ -406,8 +406,8 @@ public class PolishTest {
   assertNull(TravelFx.parseRate(null)); assertNotNull(TravelFx.parseRate("1,234.5"));
   assertEquals(-1, TravelFx.convert(0, r)); assertEquals(-1, TravelFx.convert(100, null)); assertEquals(-1, TravelFx.convert(Long.MAX_VALUE, r));
   assertEquals("USD", TravelFx.parseCode(" usd ")); assertNull(TravelFx.parseCode("US")); assertNull(TravelFx.parseCode("US1"));
-  assertEquals("USD 12.50 @ 83.5", TravelFx.noteText("USD", 1250, r));
-  assertEquals("EUR 3 @ 90", TravelFx.noteText("EUR", 300, new java.math.BigDecimal("90.000")));
+  assertEquals("USD 12.50 @ 83.5", TravelFx.noteText("USD", 1250, r, null, null));
+  assertEquals("EUR 3 @ 90", TravelFx.noteText("EUR", 300, new java.math.BigDecimal("90.000"), null, null));
   a.db.wipe(); a.db.seedBasics(); EntrySheet.open(a, "expense", null);
   View tv = a.root.findViewWithTag("entryAmount"); assertNotNull(tv); assertNotNull(a.root.findViewWithTag("entryNote"));
   assertTrue(texts(a.root).contains("Foreign")); a.closeAll();
