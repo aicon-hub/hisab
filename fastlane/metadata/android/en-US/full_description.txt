@@ -1,9 +1,49 @@
-Hisab is a local-first Android money ledger. Record income, expenses and transfers manually; keep lent and borrowed money separate; review account balances and weekly, monthly and yearly reports.
+Hisab is a money ledger for Android that keeps your records on your phone.
 
-A compact balance-first Home, amount-first entry, larger centred icons, light/dark Glass surfaces and a floating add action keep everyday tasks close by. Choose On device appearance, dynamic colour, bundled fonts and configurable Home sections.
+No account to create. No server of ours to trust. No analytics and no ad SDKs. The app is licensed GPL-3.0 and the source is on GitHub.
 
-People ledgers track repayments. Optional reviewed SMS/WhatsApp actions open your messaging app: you check the recipient and tap Send. Hisab does not send automatically. Local reminders are optional and Android may delay them.
+WHAT IT DOES
 
-Encrypted file backup/restore, CSV export and printable raster PDF statements are included. CSV/PDF are readable exports, not restore backups. No ads or analytics. Local-only is the default. Optional Google/own-Drive ledgers in the current preview need Google services and remain phone-unverified. Drive app data is not an application-encrypted backup and is not person-to-person sharing.
+Record what you spend, receive, move between accounts, lend and borrow. Five kinds of entry: Spent, Income, Move, Lent, Borrowed. Amounts are stored as whole paise, so totals add up exactly.
 
-DEVELOPMENT PREVIEW, NOT PRODUCTION-READY. Use sample data and a separate backup. Phone installation/Play Protect, Drive round trip, upgrade/data retention, pickers, messaging handoff, notifications and performance still require device testing. Store metadata preparation does not mean this app is listed or approved by any store.
+Entry is built for speed. A custom keypad adds and subtracts inside the amount field, so 40+35+120 is one tap away. The quick entry line reads plain English, Malayalam or Manglish, such as tea 40, or auto 60 yesterday.
+
+PRIVACY
+
+The database is encrypted with SQLCipher and its key is held by the Android Keystore. Photos and PDFs attached to entries are encrypted with AES-256-GCM. Local backups are encrypted with AES-256-GCM using a password you choose. CSV and PDF exports are readable files by design, so keep them where you keep your other documents.
+
+There is no sign in. If you turn on Google Drive backup, Hisab writes an encrypted copy into the hidden app folder of your own Drive, and nothing else leaves the phone.
+
+PEOPLE AND DUES
+
+Lent and borrowed money is tracked per person, interest free. Each person gets a statement you can share as a PDF, and a reminder you send by WhatsApp or SMS after you press send. Hisab never sends a message on its own.
+
+PLANNING
+
+Safe to spend today, monthly budgets that carry what you did not spend into the next month, goals, a spending calendar, net worth, and a one tap Hide balances switch.
+
+INSIGHTS
+
+Monthly and yearly reports, category and month comparisons, busiest days, cash against digital spending, and a rules based Ask Hisab AI that answers from your own entries. On phones with enough memory you can also download a small language model and run it on the device. That is optional and off by default.
+
+OPTIONAL CAPTURE
+
+UPI payment alerts: with your permission, Hisab reads payment alerts from the apps you allow, adds the entry, and drops the alert text. Off until you switch it on.
+
+Bank SMS: alerts from 20 Indian banks are read on the phone. One time passwords and unclear formats are ignored.
+
+Bill photos: OCR reads the items and the GST from a photo of a bill. It uses Google's ML Kit, which needs Play services, and it is not in the F-Droid build yet.
+
+CSV and PDF import brings entries in from a spreadsheet, a statement or another expense app, with a review step before anything is saved.
+
+LANGUAGES
+
+English and Malayalam throughout, including the reports.
+
+THE F-DROID BUILD
+
+The F-Droid build leaves out three things. Google Drive backup needs Google services. The in app update check needs a network endpoint that build does not carry. The optional on-device language model needs a downloaded engine, which that build does not load. Everything else described above works the same way in both builds.
+
+REQUIREMENTS
+
+Android 8.0 or newer. Records stay in the phone's storage. There is no server of ours for them to go to.

@@ -1,0 +1,9 @@
+First public release.
+
+Hisab keeps a money ledger on the phone. Spent, Income, Move, Lent and Borrowed entries, exact paise amounts, a keypad that adds inside the amount field, and quick entry in English, Malayalam or Manglish.
+
+Budgets carry over, goals and a spending calendar track the month, and the reports cover months and years. Lent and borrowed money is tracked per person, interest free, with a PDF statement and a reminder you send yourself.
+
+The database is encrypted with SQLCipher, attachments and local backups with AES-256-GCM. No account, no server, no analytics, no ad SDKs. GPL-3.0.
+
+Optional and off until you switch it on: UPI payment alerts, bank SMS from 20 Indian banks, bill photos read on the phone, and CSV or PDF import.
