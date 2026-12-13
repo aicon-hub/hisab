@@ -26,8 +26,8 @@ public class BgTest {
    String n = Bg.name(Bg.slot(i));
    assertFalse("slot " + i + " has no name", n.isEmpty());
   }
-  assertEquals("Dune Lines", Bg.name("bg20"));
-  assertEquals("Sand Arch", Bg.name("bg22"));
+  assertEquals("Dune Horizon", Bg.name("bg20"));
+  assertEquals("Sand Ripple", Bg.name("bg22"));
  }
 
  /** All 22 images ship in the APK as assets, 720x1560 WebP, and none of them is missing. */
