@@ -38,7 +38,13 @@ public class Stage1UiTest {
  }
  @Test public void backupFailureTextsUseTheStickyAlert() throws Exception {
   for (String f : new String[]{"Backup.java", "DriveBackup.java"}) {
-   String s = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src/main/java/in/aicon/hisab/" + f)), "UTF-8");
+   // The flavour split moved DriveBackup.java into the github source root; check every root, not one.
+   java.io.File file = null;
+   for (String root : new String[]{"src/main/java/in/aicon/hisab/", "src/github/java/in/aicon/hisab/", "src/foss/java/in/aicon/hisab/"}) {
+    java.io.File c = new java.io.File(root + f); if (c.isFile()) { file = c; break; }
+   }
+   assertNotNull(f + " not found in any source root", file);
+   String s = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8");
    assertFalse(f, s.matches("(?s).*toast\\([^;]*(Backup failed|Invalid backup|Could not reach Google Drive)[^;]*\\).*"));
   }
  }

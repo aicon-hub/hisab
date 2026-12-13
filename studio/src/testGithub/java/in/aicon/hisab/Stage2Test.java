@@ -62,7 +62,14 @@ public class Stage2Test {
  }
  @Test public void smsPermissionsAreAskedOnlyInsideSmsFeatures() throws Exception {
   File dir = new File("src/main/java/in/aicon/hisab");
-  for (File f : dir.listFiles()) {
+  // The flavour split added packages under this directory (platform/) and code in src/github and src/foss,
+  // so skip directories and check all three roots instead of assuming a flat list of files.
+  java.util.List<File> files = new java.util.ArrayList<>();
+  for (String root : new String[]{"src/main/java/in/aicon/hisab", "src/github/java/in/aicon/hisab", "src/foss/java/in/aicon/hisab"}) {
+   File[] list = new File(root).listFiles(); if (list == null) continue;
+   for (File f : list) if (f.isFile()) files.add(f);
+  }
+  for (File f : files) {
    String src = new String(Files.readAllBytes(f.toPath()), "UTF-8");
    boolean asks = src.contains("permission.READ_SMS}") || src.contains("permission.SEND_SMS}") || src.contains("permission.RECEIVE_SMS}");
    if (asks) assertTrue(f.getName(), f.getName().equals("BankSms.java") || f.getName().equals("AutoRemind.java") || f.getName().equals("SmsAuto.java"));
