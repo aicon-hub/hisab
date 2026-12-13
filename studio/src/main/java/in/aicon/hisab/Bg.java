@@ -24,8 +24,8 @@ final class Bg {
  static Bitmap scene;          // downscaled copy the glass shader samples
 
  static String id(Store db) { String v = db.pref("bg", DEFAULT); return v == null || v.isEmpty() ? DEFAULT : v; }
- /** The out-of-the-box background: a textured one, so the glass has edges to bend on a fresh install. */
- static String current(Store db) { String v = id(db); return v.equals(DEFAULT) ? DEFAULT_SLOT : v; }
+ /** The out-of-the-box background is plain: no image at all. A wallpaper is shown only once someone picks one. */
+ static String current(Store db) { return id(db); }
  static boolean isPhoto(Store db) { return PHOTO.equals(id(db)); }
  static boolean isDefault(Store db) { return DEFAULT.equals(id(db)); }
 
@@ -170,7 +170,8 @@ final class Bg {
     wash.setShader(new LinearGradient(0, b.top, 0, b.bottom, Ui.withAlpha(sc & 0xFFFFFF, (int) (topA * 0.55f)), sc, Shader.TileMode.CLAMP));
     c.drawRect(b, wash);
    }
-   // the theme's colour glow, kept so the app still reads as Hisab over any photo
+   // the theme's colour glow, so the app still reads as Hisab over a photo. A plain background stays flat.
+   if (image == null) return;
    int accent = Ui.accent, sky = 0xFF7AC0FF;
    int aA = (Ui.dark ? 0x3A : 0x2A);
    wash.setShader(new RadialGradient(b.width() * 0.12f, b.height() * 0.05f, b.width() * 0.6f, Ui.withAlpha(accent, aA), 0x00000000, Shader.TileMode.CLAMP));

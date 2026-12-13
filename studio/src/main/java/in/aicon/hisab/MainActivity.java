@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
   Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false);
   Privacy.apply(this);
   Fmt.currency(db.pref("currency", "INR")); Fmt.grouping = db.pref("grouping", "Indian"); Fmt.dateStyle = db.pref("dateStyle", "DMY");
-  String mode = db.pref("appearance", "System");
+  String mode = db.pref("appearance", "Light"); // the app opens light: dark is a choice
   boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
   boolean dark = mode.equals("Dark") || (mode.equals("System") && sysDark);
   Ui.theme(this, dark, db.flag("pureBlack", false), db.pref("accent", "Lime"), db.pref("font", "Inter"), textScale(), parseHex(db.pref("accentHex", "")), db.pref("palette", Palettes.DEFAULT), Palettes.overrides(db, db.pref("palette", Palettes.DEFAULT), dark));

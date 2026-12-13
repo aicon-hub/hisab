@@ -1,12 +1,16 @@
 package in.aicon.hisab;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.io.File;
 
 import static org.junit.Assert.*;
 
 /** Backgrounds: slot names, the shipped set, and the out-of-the-box choice. */
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 35)
 public class BgTest {
 
  @Test public void slotsRoundTrip() {
@@ -42,12 +46,14 @@ public class BgTest {
   assertTrue("the whole set stays under 2 MB, was " + total, total < 2 * 1024 * 1024);
  }
 
- /** The default is a textured image, so the glass has edges to bend on a fresh install. */
- @Test public void defaultBackgroundIsTextured() {
-  String[] textured = {"bg03", "bg11", "bg15", "bg17", "bg18", "bg21"};
-  boolean found = false;
-  for (String s : textured) if (s.equals(Bg.DEFAULT_SLOT)) found = true;
-  assertTrue("default background must be one of the textured set, was " + Bg.DEFAULT_SLOT, found);
+ /** The default is plain: no wallpaper at all on a fresh install. Images are opt-in. */
+ @Test public void defaultBackgroundIsPlain() {
+  Store db = new Store(org.robolectric.RuntimeEnvironment.getApplication());
+  db.setPref("bg", "");
+  assertEquals("a fresh install must be plain", Bg.DEFAULT, Bg.current(db));
+  assertTrue(Bg.isDefault(db));
+  db.setPref("bg", "bg03");
+  assertEquals("picking a slot is what puts an image up", "bg03", Bg.current(db));
  }
 
  @Test public void defaultAndPhotoAreNotSlots() {
