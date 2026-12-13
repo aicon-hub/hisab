@@ -70,7 +70,7 @@ android.applicationVariants.all { v ->
  def distDir = layout.buildDirectory.dir("dist")
  def copy = tasks.register("copy${cap}Apk", Copy) {
   dependsOn "assemble${cap}"
-  from(v.outputs.files) { include '*.apk' }
+  from(layout.buildDirectory.dir("outputs/apk/${v.flavorName}/${v.buildType.name}")) { include '*.apk' }
   into distDir
   rename { String n -> outName }
  }
