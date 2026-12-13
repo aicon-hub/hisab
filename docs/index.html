@@ -250,7 +250,10 @@
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; transition: none; }
     }
-  </style>
+  
+  /* nav jumps: keep section labels clear of the fixed header (68px pill) */
+  section[id], [id="top"] { scroll-margin-top: 84px; }
+</style>
 <style id="fonts-inline">
 /* latin-ext */
 @font-face {
