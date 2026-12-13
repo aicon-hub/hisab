@@ -17,6 +17,13 @@ android {
   versionName '1.0.65-pro'
   testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
  }
+ // Two builds from the same code. github: Google Drive backup, in-app updates, optional AI engine.
+ // foss: no Play Services, no install permission, no downloaded native code, so F-Droid can build and ship it.
+ flavorDimensions 'dist'
+ productFlavors {
+  github { dimension 'dist' }
+  foss { dimension 'dist' }
+ }
  signingConfigs {
   release {
    def path = hisabSign('storeFile')
@@ -35,8 +42,8 @@ android {
 }
 dependencies {
  implementation 'androidx.core:core:1.15.0'
- implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
- implementation 'com.google.android.gms:play-services-auth:20.7.0'
+ implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0'
+ githubImplementation 'com.google.android.gms:play-services-auth:20.7.0'
  implementation 'net.zetetic:sqlcipher-android:4.6.1@aar'
  implementation 'androidx.sqlite:sqlite:2.2.0'
  testImplementation 'junit:junit:4.13.2'
@@ -46,9 +53,36 @@ dependencies {
 }
 
 // A release build without the signing key fails here, with the steps to fix it. Debug builds and tests are not affected.
+// The flavours rename the tasks (assembleGithubRelease, bundleFossRelease), so this matches the name pattern, not one task name.
 gradle.taskGraph.whenReady { graph ->
- def wantsRelease = graph.allTasks.any { it.path.startsWith(':studio:') && (it.name == 'assembleRelease' || it.name == 'bundleRelease') }
+ def wantsRelease = graph.allTasks.any { it.path.startsWith(':studio:') && it.name ==~ /(assemble|bundle).*Release/ }
  if (wantsRelease && !(hisabSign('storeFile') && hisabSign('storePassword') && file(hisabSign('storeFile')).exists())) {
   throw new GradleException('Release signing key not found. Set HISAB_STOREFILE and HISAB_STOREPASSWORD (or hisab.storeFile and hisab.storePassword in local.properties). See docs/SIGNING.md. Do not create a new key.')
+ }
+}
+
+// Release APKs are copied out of the build folder under their published name and printed with their SHA-256.
+// ./gradlew :studio:distGithubRelease  or  :studio:distFossRelease
+android.applicationVariants.all { v ->
+ if (!v.buildType.name.equals('release')) return
+ def cap = v.name.substring(0, 1).toUpperCase() + v.name.substring(1)
+ def outName = "Hisab-${v.versionName}-${v.flavorName}-releasekey.apk"
+ def distDir = layout.buildDirectory.dir("dist")
+ def copy = tasks.register("copy${cap}Apk", Copy) {
+  dependsOn "assemble${cap}"
+  from(v.outputs.files) { include '*.apk' }
+  into distDir
+  rename { String n -> outName }
+ }
+ tasks.register("dist${cap}") {
+  dependsOn copy
+  doLast {
+   def f = new File(distDir.get().asFile, outName)
+   if (!f.exists()) throw new GradleException("No APK at " + f)
+   def md = java.security.MessageDigest.getInstance('SHA-256')
+   f.withInputStream { s -> def buf = new byte[1 << 16]; int n; while ((n = s.read(buf)) > 0) md.update(buf, 0, n) }
+   println "APK      : ${f} (${f.length()} bytes)"
+   println "SHA-256  : ${md.digest().collect { String.format('%02x', it) }.join()}"
+  }
  }
 }

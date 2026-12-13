@@ -22,6 +22,8 @@ final class AiModels {
   /** A vision model's projector file. Empty for text models, which is every model that can run today. */
   final String projFile, projSha; final long projSize;
   final long size; final int minRam;
+  /** Folder under filesDir, the name on disk, and the pinned commit, for models that are not the chat models. */
+  final String sub, local, rev;
   M(String id, String name, String repo, String file, long size, String sha, int minRam, String note) {
    this(id, name, repo, file, size, sha, minRam, note, "", "", 0L, "");
   }
@@ -31,9 +33,17 @@ final class AiModels {
   M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence, String projFile, long projSize, String projSha) {
    this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
    this.licence = licence; this.projFile = projFile; this.projSize = projSize; this.projSha = projSha;
+   this.sub = null; this.local = file; this.rev = null;
+  }
+  /** A model kept in its own folder and pinned to one commit, such as the on-device reader. */
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence, String sub, String local, String rev) {
+   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this.licence = licence; this.projFile = ""; this.projSize = 0L; this.projSha = "";
+   this.sub = sub; this.local = local == null ? file : local; this.rev = rev;
   }
   boolean hasProjector() { return projFile != null && !projFile.isEmpty(); }
-  String url() { if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/main/" + file; }
+  /** Hugging Face URL, pinned to one commit when the entry names one, so the bytes behind a checksum never change. */
+  String url() { if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/" + (rev == null ? "main" : rev) + "/" + file; }
   String page() { return "https://huggingface.co/" + repo; }
  }
  /** Sizes, SHA-256 and licences read from the Hugging Face file listings on 13 Dec 2026. Q4_K_M quantisation.
@@ -43,6 +53,11 @@ final class AiModels {
   new M("qwen35_2b", "Qwen3.5 2B Instruct", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1280835840L, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 6, "More capable. Needs more memory.", "apache-2.0"),
   new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Safe English fallback. Its Malayalam is weak.", "apache-2.0"),
   new M("minicpm", "MiniCPM-V 4.7-1B", "openbmb/MiniCPM-V-4.7-1B-gguf", "MiniCPM-V-4_7-1B-Q4_K_M.gguf", 672003680L, "f18f594747e5317ab490cff9c06339c9cfb89acbe2f02ebc48a4e167bc23576d", 6, "Text only in this build. Vision needs an engine that can take an image.", "apache-2.0", "mmproj-model-f16.gguf", 1110117984L, "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900")};
+ /** The on-device reader. Pinned revisions and SHA-256 values read from the Hugging Face file listings on 13 Dec 2026. */
+ static final M[] OCR = {
+  new M("ppocr-det", "PP-OCRv6 small text detector", "PaddlePaddle/PP-OCRv6_small_det_onnx", "inference.onnx", 9880512L, "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e", 4, "Finds the lines of text in a photo.", "apache-2.0", "ocr/ppocrv6_small", "det.onnx", "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"),
+  new M("ppocr-rec", "PP-OCRv6 small text reader", "PaddlePaddle/PP-OCRv6_small_rec_onnx", "inference.onnx", 21159378L, "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634", 4, "Reads each line it found.", "apache-2.0", "ocr/ppocrv6_small", "rec.onnx", "b8f84f0b80c529de40b4fbb3544b84fa7233a513")};
+
  static String testBase;
  static final int[] TIERS = {4, 6, 8, 12, 16};
 
@@ -103,11 +118,13 @@ final class AiModels {
  static String mb(long b) { return b >= 1_000_000_000L ? String.format(java.util.Locale.US, "%.1f GB", b / 1e9) : Math.round(b / 1e6) + " MB"; }
 
  // ---- files ----
- static File dir(Context c) { File d = new File(c.getFilesDir(), "ai-models"); d.mkdirs(); return d; }
- static File file(Context c, M m) { return new File(dir(c), m.file); }
- static boolean installed(Context c, M m) { return file(c, m).isFile() && new File(dir(c), m.file + ".ok").isFile(); }
- static long partial(Context c, M m) { File f = new File(dir(c), m.file + ".part"); return f.isFile() ? f.length() : 0; }
- static void delete(Context c, M m) { file(c, m).delete(); new File(dir(c), m.file + ".ok").delete(); new File(dir(c), m.file + ".part").delete(); }
+ static File dir(Context c) { return dir(c, "ai-models"); }
+ static File dir(Context c, String sub) { File d = new File(c.getFilesDir(), sub == null ? "ai-models" : sub); d.mkdirs(); return d; }
+ static File dir(Context c, M m) { return dir(c, m.sub); }
+ static File file(Context c, M m) { return new File(dir(c, m), m.local); }
+ static boolean installed(Context c, M m) { return file(c, m).isFile() && new File(dir(c, m), m.local + ".ok").isFile(); }
+ static long partial(Context c, M m) { File f = new File(dir(c, m), m.local + ".part"); return f.isFile() ? f.length() : 0; }
+ static void delete(Context c, M m) { file(c, m).delete(); new File(dir(c, m), m.local + ".ok").delete(); new File(dir(c, m), m.local + ".part").delete(); }
  static String sha256(File f) throws Exception {
   MessageDigest md = MessageDigest.getInstance("SHA-256"); byte[] buf = new byte[1 << 16];
   try (InputStream in = new FileInputStream(f)) { int n; while ((n = in.read(buf)) > 0) md.update(buf, 0, n); }
@@ -127,7 +144,7 @@ final class AiModels {
   POOL.execute(() -> {
    String err = null;
    try {
-    File out = file(c, m), part = new File(dir(c), m.file + ".part"); new File(dir(c), m.file + ".ok").delete();
+    File out = file(c, m), part = new File(dir(c, m), m.local + ".part"); new File(dir(c, m), m.local + ".ok").delete();
     long have = part.isFile() ? part.length() : 0;
     if (c.getFilesDir().getUsableSpace() < m.size - have + 100_000_000L) throw new IOException("Not enough free storage. It needs " + mb(m.size - have + 100_000_000L) + ".");
     done = have; d0 = have; t0 = System.currentTimeMillis();
@@ -148,7 +165,7 @@ final class AiModels {
     phase = "Checking"; progress.run();
     if (part.length() != m.size || !sha256(part).equals(m.sha)) { part.delete(); throw new IOException("The file did not match its checksum and was discarded. Try again."); }
     if (!part.renameTo(out)) throw new IOException("Could not save the file.");
-    new File(dir(c), m.file + ".ok").createNewFile();
+    new File(dir(c, m), m.local + ".ok").createNewFile();
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    active = null; phase = ""; error = "paused".equals(err) ? null : err; String fe = err; end.accept(fe);
   });

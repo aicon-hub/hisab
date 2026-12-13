@@ -5,10 +5,7 @@ import android.graphics.*;
 import android.net.Uri;
 import android.view.*;
 import android.widget.*;
-import com.google.android.gms.tasks.Tasks;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.*;
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
@@ -45,7 +42,6 @@ final class OcrImport {
 
  static void process(MainActivity a, List<Uri> uris) {
   a.toast(uris.size() == 1 ? "Reading the file…" : "Reading " + uris.size() + " files…", null);
-  TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
   ExecutorService pool = Executors.newSingleThreadExecutor();
   pool.execute(() -> {
    List<OcrParse.Result> results = new ArrayList<>();
@@ -61,7 +57,7 @@ final class OcrImport {
       int before = 0; for (OcrParse.Result x : results) before += x.count();
       int sizeBefore = results.size();
       List<OcrParse.El> docEls = new ArrayList<>(); final int[] docWidth = {1};
-      boolean ok = readPdf(a, recognizer, u, (els, w) -> {
+      boolean ok = readPdf(a, u, (els, w) -> {
        docEls.addAll(els); if (w > docWidth[0]) docWidth[0] = w;
        OcrParse.Result one = OcrParse.parse(els, w, LocalDate.now());
        if (one.count() > 0) results.add(one);
@@ -74,7 +70,7 @@ final class OcrImport {
      } else {
       Bitmap bmp = decode(a, u);
       if (bmp == null) { failed++; continue; }
-      results.add(OcrParse.parse(ocr(recognizer, bmp), bmp.getWidth(), LocalDate.now()));
+      results.add(OcrParse.parse(ocr(a, bmp), bmp.getWidth(), LocalDate.now()));
      }
     } catch (Exception e) { failed++; if (modelBusy(e)) modelPending[0] = true; }
    }
@@ -113,22 +109,18 @@ final class OcrImport {
   if (total == 0 && then != null) then.run();
  }
 
+ /** True when the on-device reader has not been downloaded yet, so the user gets the right message. */
  static boolean modelBusy(Throwable e) {
   while (e != null) {
-   if (e instanceof com.google.mlkit.common.MlKitException && ((com.google.mlkit.common.MlKitException) e).getErrorCode() == com.google.mlkit.common.MlKitException.UNAVAILABLE) return true;
+   if (e instanceof LocalOcr.Missing) return true;
    e = e.getCause();
   }
   return false;
  }
 
- static List<OcrParse.El> ocr(TextRecognizer recognizer, Bitmap bmp) throws Exception {
-  Text text = Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)));
-  List<OcrParse.El> els = new ArrayList<>();
-  for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) {
-   Rect box = l.getBoundingBox();
-   if (box != null && l.getText() != null) els.add(new OcrParse.El(l.getText(), box.left, box.top, box.right, box.bottom));
-  }
-  return els;
+ /** Reads the text on one picture with the on-device PP-OCRv6 reader. */
+ static List<OcrParse.El> ocr(MainActivity a, Bitmap bmp) throws Exception {
+  return LocalOcr.els(a, bmp);
  }
 
  interface PageSink { void onPage(List<OcrParse.El> els, int width) throws Exception; }
@@ -147,7 +139,7 @@ final class OcrImport {
  }
 
  /** Renders each page, OCRs it, then frees the bitmap before the next page, so a long statement does not run out of memory. */
- static boolean readPdf(MainActivity a, TextRecognizer recognizer, Uri u, PageSink sink) {
+ static boolean readPdf(MainActivity a, Uri u, PageSink sink) {
   try (android.os.ParcelFileDescriptor pfd = a.getContentResolver().openFileDescriptor(u, "r");
        android.graphics.pdf.PdfRenderer renderer = new android.graphics.pdf.PdfRenderer(pfd)) {
    int n = Math.min(renderer.getPageCount(), 30);
@@ -160,7 +152,7 @@ final class OcrImport {
     page.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
     int w = bmp.getWidth();
     page.close();
-    try { sink.onPage(ocr(recognizer, bmp), w); } finally { bmp.recycle(); }
+    try { sink.onPage(ocr(a, bmp), w); } finally { bmp.recycle(); }
    }
    return true;
   } catch (Exception e) {

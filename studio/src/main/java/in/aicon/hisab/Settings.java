@@ -307,25 +307,29 @@ final class Settings {
    da.addView(item(a,"ledger","Trash bin",null,()->Trash.open(a)));da.addView(Ui.divider(a));
    da.addView(item(a,"lock","Encrypted backup",null,()->Backup.password(a,true)));da.addView(Ui.divider(a));
    da.addView(item(a,"download","Restore encrypted backup",null,()->Backup.password(a,false)));da.addView(Ui.divider(a));
+   da.addView(item(a, "spark", "On-device reader", OcrSettings.value(a), "Hisab reads bill photos and screenshots on this phone with PP-OCRv6 small, a free and open-source reader. The two model files are downloaded once and checked against their published SHA-256. Nothing is uploaded.", () -> OcrSettings.open(a)));da.addView(Ui.divider(a));
    if (Undo.available(a, System.currentTimeMillis())) { da.addView(item(a, "download", "Undo last import, clear or restore", null, "Brings back your entries, people and settings as they were before. Available for 24 hours.", () -> Sheets.confirm(a, "Undo last import, clear or restore", L.t("Brings back your entries, people and settings as they were before. Available for 24 hours."), "Undo", () -> Undo.undoNow(a)))); da.addView(Ui.divider(a)); }
-   da.addView(item(a, "google", "Google Drive backup", DriveBackup.toggleValue(DriveBackup.enabled(db), DriveBackup.account(db)), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> DriveBackup.toggle(a)));
+   in.aicon.hisab.platform.CloudBackupProvider cb = in.aicon.hisab.platform.Platform.backup();
+   if (cb.available(a)) {
+   da.addView(item(a, "google", "Google Drive backup", cb.toggleValue(db), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> cb.toggle(a)));
    da.addView(Ui.divider(a));
+   }
     da.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> touchAndMotion(a)));
     da.addView(Ui.divider(a));
     da.addView(item(a, "user", "Profiles", "Active: " + Profiles.name(a, Profiles.active(a)), () -> Profiles.open(a)));
     da.addView(Ui.divider(a));
     da.addView(item(a, "chart", "Pie colours", "Choose the colour of each slice", () -> PieColors.open(a)));
     da.addView(Ui.divider(a));
-   if (DriveBackup.enabled(db)) {
-    da.addView(item(a, "upload", "Back up to Google Drive now", DriveBackup.backupNowValue(DriveBackup.lastBackupAt(db), DriveBackup.errorAt(db)), "Uploads a fresh copy of all your entries, accounts and attached bills to your own Google Drive right now. Backups also happen on their own after every change.", () -> DriveBackup.backupNow(a, false)));
+   if (cb.available(a) && cb.enabled(db)) {
+    da.addView(item(a, "upload", "Back up to Google Drive now", cb.backupNowValue(db), "Uploads a fresh copy of all your entries, accounts and attached bills to your own Google Drive right now. Backups also happen on their own after every change.", () -> cb.backupNow(a, false)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "download", "Restore from Google Drive", "Replaces everything on this phone", "Puts the Google Drive copy back on this phone. Everything currently on this phone, including attached photos, is replaced by the backup.", () -> DriveBackup.restoreNow(a)));
+    da.addView(item(a, "download", "Restore from Google Drive", "Replaces everything on this phone", "Puts the Google Drive copy back on this phone. Everything currently on this phone, including attached photos, is replaced by the backup.", () -> cb.restoreNow(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "upload", "Backup limits", "Wi-Fi only, gap between uploads, daily cap", () -> Kit.page(a, "Backup limits", null, null, vc -> { Privacy.toggle(a, vc, "Upload on Wi-Fi only", "driveWifiOnly", false, () -> { }); vc.addView(Ui.text(a, "Automatic uploads wait at least " + DrivePolicy.gapMin(db) + " minutes between each other and stop after " + DrivePolicy.cap(db) + " a day. Anything blocked goes up the next time Hisab opens or closes. Back up now is never limited.", 13, Ui.muted, false)); })));
+    da.addView(item(a, "upload", "Backup limits", "Wi-Fi only, gap between uploads, daily cap", () -> cb.openLimits(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "upload", "Include photos and PDFs", DriveBackup.images(db) ? "On" : "Off", "Attached bill photos and PDFs go into the Drive copy too. Turn off to keep the backup small.", () -> DriveBackup.imagesSwitch(a)));
+    da.addView(item(a, "upload", "Include photos and PDFs", cb.images(db) ? "On" : "Off", "Attached bill photos and PDFs go into the Drive copy too. Turn off to keep the backup small.", () -> cb.imagesSwitch(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "lock", "Encrypt my backup with a password", DriveBackup.encrypted(db) ? "On" : "Off", "Off: restoring needs only your Google sign-in. On: the Drive copy is scrambled with your password, which Hisab keeps only on this phone and cannot recover for you.", () -> DriveBackup.encryptSwitch(a)));
+    da.addView(item(a, "lock", "Encrypt my backup with a password", cb.encrypted(db) ? "On" : "Off", "Off: restoring needs only your Google sign-in. On: the Drive copy is scrambled with your password, which Hisab keeps only on this phone and cannot recover for you.", () -> cb.encryptSwitch(a)));
     da.addView(Ui.divider(a));
    }
    da.addView(item(a, "share", "Export entries as CSV", "A spreadsheet of your entries to share or save", "Sends all your entries as a CSV file that spreadsheet apps like Excel and Google Sheets can open. Nothing is uploaded anywhere; you choose where it goes.", () -> exportCsv(a)));
@@ -363,6 +367,7 @@ final class Settings {
    ab.addView(vt);
    vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n);  });
    String st = a.db.pref("startOpenMs", ""); if (!st.isEmpty()) ab.addView(Ui.text(a, "Last start: opened in " + st + " ms, first screen in " + a.db.pref("startScreenMs", "?") + " ms", 12, Ui.muted, false));
+   if (in.aicon.hisab.platform.Platform.update().canUpdate()) { ab.addView(item(a, "download", "Check for updates", "From Hisab's GitHub releases", "Asks GitHub for the newest release. If it is newer than this build, Hisab downloads it, checks its SHA-256 and hands it to Android's installer.", () -> in.aicon.hisab.platform.Platform.update().checkAndOffer(a))); ab.addView(Ui.divider(a)); }
    ab.addView(item(a, "info", "Install says a different certificate?", "Steps for the one-time update after the signing key changed", () -> Sheets.confirm(a, "Install says a different certificate?", UPDATE_HELP, "Got it", () -> { })));
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));
    ab.addView(Ui.divider(a), Ui.lpm(-1, -2, 0, 14, 0, 0));
