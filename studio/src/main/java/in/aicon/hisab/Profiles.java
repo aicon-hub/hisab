@@ -85,16 +85,18 @@ final class Profiles {
 
  static void open(MainActivity a) {
   Kit.page(a, "Profiles", null, null, c -> {
-   TextView hint = Ui.text(a, "Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Swipe up or down on the round picture on Home to move between profiles.", 13.5f, Ui.muted, false); hint.setPadding(0, 0, 0, Ui.dp(12)); c.addView(hint);
+   TextView hint = Ui.text(a, "Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Tap the round picture on Home to open this list, or swipe up and down on it to move between profiles.", 13.5f, Ui.muted, false); hint.setPadding(0, 0, 0, Ui.dp(12)); c.addView(hint);
    LinearLayout card = Ui.card(a); int act = active(a); int n = count(a);
    for (int i = 0; i < n; i++) { final int idx = i; if (i > 0) card.addView(Ui.divider(a));
     LinearLayout row = Ui.col(a); row.setPadding(0, Ui.dp(12), 0, Ui.dp(12));
-    row.addView(Ui.text(a, name(a, idx), 15.5f, Ui.ink, true)); row.addView(Ui.text(a, idx == act ? "Active. Tap to rename." : "Tap to switch to this profile. You can also tap the profile name on Home.", 12.5f, Ui.muted, false));
+    row.addView(Ui.text(a, name(a, idx), 15.5f, Ui.ink, true)); row.addView(Ui.text(a, idx == act ? "Active. Tap to rename." : "Tap to switch to this profile. The round picture on Home does the same.", 12.5f, Ui.muted, false));
     Ui.tap(row, () -> { if (idx == act) Sheets.form(a, "Rename profile", new String[]{"Name"}, new String[]{name(a, idx)}, new int[]{Sheets.TEXT}, "Save", v -> { if (rename(a, idx, v[0])) { a.closeAll(); a.refresh(); open(a); } }, null); else { a.switchProfile(idx); } });
     card.addView(row);
    }
    c.addView(card);
-   TextView add = Ui.button(a, "Add a profile", true); c.addView(add, Ui.lpm(-1, -2, 0, 16, 0, 0));
+   TextView set = Ui.button(a, L.t("Settings"), false); c.addView(set, Ui.lpm(-1, -2, 0, 16, 0, 0));
+   Ui.tap(set, () -> { a.closeAll(); a.settingsSection = ""; Settings.open(a); });
+   TextView add = Ui.button(a, "Add a profile", true); c.addView(add, Ui.lpm(-1, -2, 0, 10, 0, 0));
    Ui.tap(add, () -> Sheets.form(a, "Add a profile", new String[]{"Name (Work, Organisation, Shop...)"}, new String[]{defaultName(count(a))}, new int[]{Sheets.TEXT}, "Add",
     v -> { add(a, v[0]); a.getIntent().putExtra("profileFade", true); a.closeAll(); a.recreate(); }, null));
   });

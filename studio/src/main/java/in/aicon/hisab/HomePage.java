@@ -180,17 +180,15 @@ final class HomePage {
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
   t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, Ui.muted, false));
   r.addView(t, Ui.weight(1));
-  r.addView(settingsAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
+  r.addView(profileAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
   return r;
  }
- /** The round picture with a small gear on it, so it reads as Settings. Swipe up for the next profile, down for the previous one. Tap opens Settings. */
- static View settingsAvatar(MainActivity a) {
-  android.widget.FrameLayout f = new android.widget.FrameLayout(a); f.setTag("settingsAvatar");
+ /** The round picture on Home, with no gear on it. Tap opens the profile list, so switching lives where the face is, and Settings is one row inside that list. Swipe up for the next profile, down for the previous one, as before. */
+ static View profileAvatar(MainActivity a) {
+  android.widget.FrameLayout f = new android.widget.FrameLayout(a); f.setTag("profileAvatar");
   f.addView(Profile.avatar(a, 44), new android.widget.FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), android.view.Gravity.START | android.view.Gravity.TOP));
-  ImageView gear = new ImageView(a); gear.setImageDrawable(new Icons.Draw("settings", Ui.ink)); gear.setBackground(Ui.shape(Ui.surface, 9)); gear.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
-  f.addView(gear, new android.widget.FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), android.view.Gravity.END | android.view.Gravity.BOTTOM));
-  f.setContentDescription(L.t("Settings"));
-  f.setOnClickListener(v -> { a.settingsSection = ""; Settings.open(a); });
+  f.setContentDescription(L.t("Switch profile"));
+  f.setOnClickListener(v -> Profiles.open(a));
   f.setOnTouchListener(avatarTouch(a));
   return f;
  }
