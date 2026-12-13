@@ -393,11 +393,11 @@
 
           <h1 class="font-c text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight text-main mb-5">
             Your money, <br />
-            <span class="font-serif-accent italic font-medium" style="color: var(--accent);">kept strictly</span> on your phone.
+            <span class="font-serif-accent italic font-medium" style="color: var(--accent);">kept</span> on your phone.
           </h1>
 
           <p class="text-base sm:text-lg text-soft leading-relaxed max-w-xl mb-8">
-            Hisab is a calm, local-first expense tracker built for everyday India. Log a spend from the Quick Bar, the keypad or your voice, in English, Malayalam or Manglish, capture UPI and bank SMS alerts without a connection, and keep every paisa encrypted on the phone. There is no account to create and no Hisab server.
+            Hisab is a calm, local-first expense tracker built for everyday India. Log a spend from the Quick Bar, the keypad or your voice, in English, Malayalam or Manglish, capture UPI and bank SMS alerts without a connection, and keep every paisa encrypted on the phone. There is no account to create and no Hisab server, and anything that leaves the phone is a switch you turn on.
           </p>
 
           <div class="flex flex-wrap items-center gap-3 mb-9">
@@ -553,7 +553,7 @@
             UPI alerts, bank SMS, and bill scans. All offline.
           </h2>
           <p class="text-soft text-base leading-relaxed">
-            Every capture tool is opt-in and runs strictly on your phone. OTPs and personal chats are ignored, and nothing is ever sent to a parsing server.
+            Every capture tool is opt-in and runs on your phone. OTPs and personal chats are ignored, and nothing is ever sent to a parsing server. Bill scanning uses Google's ML Kit text recognition, which comes through Google Play services and may download once, the first time you scan.
           </p>
         </div>
 
@@ -841,7 +841,7 @@
             Auditable privacy, down to the storage layer.
           </h2>
           <p class="text-soft text-base leading-relaxed">
-            Built in Java with zero tracking SDKs and published under GPL-3.0. Your data goes where you point it, and nowhere else: a backup to your own Google Drive, an optional AI model download, or a statement or payment you send from People. There is no Hisab server to send anything to.
+            Built in Java with zero tracking SDKs and published under GPL-3.0. Your data goes where you point it, and nowhere else: a backup to your own Google Drive, an optional AI model download, a statement or payment you send from People, or the audio your phone's speech service handles when you use voice typing. There is no Hisab server to send anything to.
           </p>
         </div>
 
@@ -853,7 +853,7 @@
             </div>
             <div class="hisab-card p-5">
               <div class="font-c font-bold text-sm text-main mb-1.5">AES-256-GCM Files</div>
-              <p class="text-xs text-soft leading-relaxed">Every attached bill photo, receipt PDF, and local portable backup archive is authenticated and encrypted.</p>
+              <p class="text-xs text-soft leading-relaxed">Every attached bill photo, receipt PDF, and local portable backup archive is authenticated and encrypted. The Google Drive copy is encrypted only when you set a backup password.</p>
             </div>
             <div class="hisab-card p-5">
               <div class="font-c font-bold text-sm text-main mb-1.5">Custom PIN + Biometrics</div>
@@ -871,7 +871,7 @@
               <span class="text-[11px] font-c font-bold uppercase tracking-wider" style="color: var(--accent);">What leaves the phone</span>
               <h3 class="font-c font-bold text-xl text-main mt-1.5 mb-2">Only what you start</h3>
               <p class="text-xs text-soft leading-relaxed mb-5">
-                Four things reach the network, and each one is something you switch on. No analytics, no crash reporting, no ads, and nothing reported to us.
+                Five things reach the network, and each one is something you switch on. No analytics, no crash reporting, no ads, and nothing reported to us.
               </p>
             </div>
 
@@ -880,6 +880,7 @@
               <li class="flex gap-2"><span style="color: var(--accent);">&#8599;</span><span>Your own Google Drive, once you turn backup on. After that the copy is kept in step after your changes, in Drive's hidden app-data folder</span></li>
               <li class="flex gap-2"><span style="color: var(--accent);">&#8599;</span><span>A statement or a nudge you send from People</span></li>
               <li class="flex gap-2"><span style="color: var(--accent);">&#8599;</span><span>A UPI app you open with the amount filled in</span></li>
+              <li class="flex gap-2"><span style="color: var(--accent);">&#8599;</span><span>Voice typing, when you tap the mic. The audio goes to your phone's speech service, which is usually Google's</span></li>
             </ul>
           </div>
         </div>
