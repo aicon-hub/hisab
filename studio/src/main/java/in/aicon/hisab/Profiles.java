@@ -84,20 +84,23 @@ final class Profiles {
  static boolean addSecond(Context c) { if (hasSecond(c)) return false; add(c, null); return true; }
 
  static void open(MainActivity a) {
-  Kit.page(a, "Profiles", null, null, c -> {
-   TextView hint = Ui.text(a, "Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Tap the round picture on Home to open this list, or swipe up and down on it to move between profiles.", 13.5f, Ui.muted, false); hint.setPadding(0, 0, 0, Ui.dp(12)); c.addView(hint);
+  Kit.page(a, L.t("Profiles"), null, null, c -> {
+   LinearLayout hintCard = Ui.card(a); hintCard.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+   hintCard.addView(Ui.text(a, L.t("Each profile is a separate ledger on this phone. Entries, accounts and settings are not shared between them. Backups and exports cover the active profile only. Tap the round picture on Home to open this list, or swipe up and down on it to move between profiles."), 13.5f, Ui.muted, false));
+   c.addView(hintCard, Ui.lpm(-1, -2, 0, 0, 0, 12));
    LinearLayout card = Ui.card(a); int act = active(a); int n = count(a);
    for (int i = 0; i < n; i++) { final int idx = i; if (i > 0) card.addView(Ui.divider(a));
     LinearLayout row = Ui.col(a); row.setPadding(0, Ui.dp(12), 0, Ui.dp(12));
-    row.addView(Ui.text(a, name(a, idx), 15.5f, Ui.ink, true)); row.addView(Ui.text(a, idx == act ? "Active. Tap to rename." : "Tap to switch to this profile. The round picture on Home does the same.", 12.5f, Ui.muted, false));
-    Ui.tap(row, () -> { if (idx == act) Sheets.form(a, "Rename profile", new String[]{"Name"}, new String[]{name(a, idx)}, new int[]{Sheets.TEXT}, "Save", v -> { if (rename(a, idx, v[0])) { a.closeAll(); a.refresh(); open(a); } }, null); else { a.switchProfile(idx); } });
+    row.addView(Ui.text(a, name(a, idx), 15.5f, Ui.ink, true)); row.addView(Ui.text(a, idx == act ? L.t("Active. Tap to rename.") : L.t("Tap to switch to this profile. The round picture on Home does the same."), 12.5f, Ui.muted, false));
+    Ui.tap(row, () -> { if (idx == act) Sheets.form(a, L.t("Rename profile"), new String[]{L.t("Name")}, new String[]{name(a, idx)}, new int[]{Sheets.TEXT}, "Save", v -> { if (rename(a, idx, v[0])) { a.closeAll(); a.refresh(); open(a); } }, null); else { a.switchProfile(idx); } });
     card.addView(row);
    }
    c.addView(card);
-   TextView set = Ui.button(a, L.t("Settings"), false); c.addView(set, Ui.lpm(-1, -2, 0, 16, 0, 0));
-   Ui.tap(set, () -> { a.closeAll(); a.settingsSection = ""; Settings.open(a); });
-   TextView add = Ui.button(a, "Add a profile", true); c.addView(add, Ui.lpm(-1, -2, 0, 10, 0, 0));
-   Ui.tap(add, () -> Sheets.form(a, "Add a profile", new String[]{"Name (Work, Organisation, Shop...)"}, new String[]{defaultName(count(a))}, new int[]{Sheets.TEXT}, "Add",
+   LinearLayout setCard = Ui.card(a); setCard.setPadding(Ui.dp(18), Ui.dp(2), Ui.dp(18), Ui.dp(2));
+   setCard.addView(Settings.item(a, "settings", L.t("Settings"), null, () -> { a.closeAll(); a.settingsSection = ""; Settings.open(a); }));
+   c.addView(setCard, Ui.lpm(-1, -2, 0, 16, 0, 0));
+   TextView add = Ui.button(a, L.t("Add a profile"), true); c.addView(add, Ui.lpm(-1, -2, 0, 10, 0, 0));
+   Ui.tap(add, () -> Sheets.form(a, L.t("Add a profile"), new String[]{L.t("Name (Work, Organisation, Shop...)")}, new String[]{defaultName(count(a))}, new int[]{Sheets.TEXT}, "Add",
     v -> { add(a, v[0]); a.getIntent().putExtra("profileFade", true); a.closeAll(); a.recreate(); }, null));
   });
  }

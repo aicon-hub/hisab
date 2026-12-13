@@ -42,7 +42,7 @@ final class HomePage {
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a), nxt = Profiles.step(a, 1);
-   TextView chip = Ui.text(a, profileChipText(a, act, nxt), 12.5f, Ui.muted, true);
+   TextView chip = Ui.text(a, profileChipText(a, act, nxt), 12.5f, Ui.dark ? Ui.muted : Ui.ink, true);
    chip.setContentDescription(L.t("Switch profile")); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
    Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
@@ -176,9 +176,10 @@ final class HomePage {
   }
   LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(18));
   LinearLayout t = Ui.col(a);
-  t.addView(Ui.text(a, today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, L.locale()) + ", " + Fmt.shortDate(today.toString()), 13, Ui.muted, true));
+  int labelTone = Ui.dark ? Ui.muted : Ui.ink; // over a photo background the muted grey does not read in the light theme
+  t.addView(Ui.text(a, today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, L.locale()) + ", " + Fmt.shortDate(today.toString()), 13, labelTone, true));
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
-  t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, Ui.muted, false));
+  t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, labelTone, false));
   r.addView(t, Ui.weight(1));
   r.addView(profileAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
   return r;
