@@ -37,7 +37,7 @@ final class Brand {
  static void openUpiApp(MainActivity a) {
   Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(upiLink()));
   try { a.startActivity(Intent.createChooser(i, L.t("Open in a UPI app"))); }
-  catch (android.content.ActivityNotFoundException | SecurityException e) { a.toast("No UPI app found on this phone", null); }
+  catch (android.content.ActivityNotFoundException | SecurityException e) { a.toast(L.t("No UPI app found on this phone"), null); }
  }
 
  static void copyUpiId(MainActivity a) {
