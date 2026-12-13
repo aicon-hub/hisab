@@ -5,7 +5,9 @@ import in.aicon.hisab.platform.CloudBackupProvider;
 
 /** Google Drive backup, as shipped in the github build. Everything here is the existing DriveBackup code, unchanged. */
 final class GithubBackup implements CloudBackupProvider {
- public boolean available(Context c) { return DriveBackup.playReady(c); }
+ /** Test seam: Robolectric has no Google Play Services, so a test that renders the Drive rows sets this. Always false in a real build. */
+ static boolean testAvailable = false;
+ public boolean available(Context c) { return testAvailable || DriveBackup.playReady(c); }
  public boolean enabled(Store db) { return DriveBackup.enabled(db); }
  public String toggleValue(Store db) { return DriveBackup.toggleValue(DriveBackup.enabled(db), DriveBackup.account(db)); }
  public void toggle(MainActivity a) { DriveBackup.toggle(a); }

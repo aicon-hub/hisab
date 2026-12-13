@@ -33,7 +33,7 @@ public class Drive1031Test {
   assertFalse(DriveBackup.zipRead(DriveBackup.buildZip(a.db,false)).containsKey("att/"+f.getName()));
  }
  @Test public void settingsShowsTheTwoSwitchesWhenBackupIsOn()throws Exception{
-  a.db.setPref("driveBackup","1");a.closeAll();a.settingsSection="data";Settings.open(a);
-  String t=Release1030Test.texts(a.root);assertTrue(t.contains("Include photos and PDFs"));assertTrue(t.contains("Encrypt my backup with a password"));
+  GithubBackup.testAvailable=true;try{a.db.setPref("driveBackup","1");a.closeAll();a.settingsSection="data";Settings.open(a);
+  String t=Release1030Test.texts(a.root);assertTrue(t.contains("Include photos and PDFs"));assertTrue(t.contains("Encrypt my backup with a password"));}finally{GithubBackup.testAvailable=false;}
  }
 }
