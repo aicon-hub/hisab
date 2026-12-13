@@ -88,9 +88,9 @@ final class BgPicker {
  /** Glass on or off, and how much of it. Off is the 1.0.63 flat look, which is also what older phones get. */
  static void glass(MainActivity a) {
   Kit.page(a, "Glass", null, null, c -> {
-   boolean on = a.db.flag("glassUi", true);
+   boolean on = a.db.flag("glassUi", false);
    LinearLayout k = Ui.card(a);
-   Privacy.toggle(a, k, "Glass surfaces", "glassUi", true, () -> { Glass.ui = a.db.flag("glassUi", true); a.restyle(); a.refresh(); });
+   Privacy.toggle(a, k, "Glass surfaces", "glassUi", false, () -> { Glass.ui = a.db.flag("glassUi", false); a.restyle(); a.refresh(); });
    c.addView(k);
    c.addView(Ui.text(a, "The dock and sheets are real glass: they bend the background behind them and catch a light line along the edge. Off gives the flat surfaces of 1.0.63.", 13, Ui.muted, false), Ui.lpm(-1, -2, 2, 10, 0, 14));
    LinearLayout d = Ui.card(a);

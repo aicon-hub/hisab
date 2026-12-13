@@ -216,10 +216,12 @@ public class LiquidGlassTest {
   Glass.backdrop().draw(new android.graphics.Canvas(bm));
  }
 
- @Test public void glassLookIsOnByDefaultAndHasASwitchInLook() throws Exception {
+ @Test public void glassLookIsOffByDefaultAndIsOptIn() throws Exception {
   MainActivity a = ShotTest.start(false);
-  assertTrue(a.db.pref("glassUi", "1").equals("1"));
-  assertTrue(Glass.ui);
+  assertTrue("glass must start off", a.db.pref("glassUi", "0").equals("0"));
+  assertFalse(Glass.ui);
+  a.db.setPref("glassUi", "1"); Glass.ui = a.db.flag("glassUi", false);
+  assertTrue("the switch in Look turns it on", Glass.ui);
  }
 
 }

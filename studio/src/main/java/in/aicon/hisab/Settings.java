@@ -192,7 +192,7 @@ final class Settings {
    look.addView(Ui.divider(a));
    look.addView(item(a, "camera", "Background", bgValue(a), () -> BgPicker.open(a)));
    look.addView(Ui.divider(a));
-   look.addView(item(a, "glasses", "Glass", db.flag("glassUi", true) ? "On" : "Off", () -> BgPicker.glass(a)));
+   look.addView(item(a, "glasses", "Glass", db.flag("glassUi", false) ? "On" : "Off", () -> BgPicker.glass(a)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "home", "Customise Home screen", null, () -> HomeCustom.open(a))); c.addView(look);
    }
