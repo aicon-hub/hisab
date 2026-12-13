@@ -30,6 +30,8 @@ public class RealPathTest {
  }
  void homeShown() { assertNull("Home should be showing", a.layers.isEmpty() ? null : a.layers.get(0)); }
 
+ /** The Drive rows sit behind cb.available(); Robolectric has no Play Services, so force it for this class. */
+ @Before public void seam() { GithubBackup.testAvailable = true; }
  @Test public void settingsSectionKeepsYouInPlaceAndBackGoesToTheHub() throws Exception {
   openSettings(a);
   assertEquals(1, a.layers.size()); assertNotNull(byText(a.root, "Language and privacy"));
