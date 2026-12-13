@@ -14,6 +14,10 @@ final class L3 {
  private static final String AMT = "(₹[0-9][0-9,.]*k?)";
  /** Pattern, Malayalam format. $1, $2 are the captured parts; capture text that is itself a phrase is translated first. */
  private static final String[][] RULES = {
+  {"Not downloaded · (.+) · 9\\.4 MB finder plus 20\\.2 MB reader", "ഡൗൺലോഡ് ചെയ്തിട്ടില്ല · $1 · 9.4 MB ഫൈൻഡർ + 20.2 MB റീഡർ"},
+  {"Downloaded · (.+) · reads on this phone", "ഡൗൺലോഡ് ചെയ്തു · $1 · ഈ ഫോണിൽ വായിക്കുന്നു"},
+  {"Not downloaded · (.+)", "ഡൗൺലോഡ് ചെയ്തിട്ടില്ല · $1"},
+  {"Downloaded · (.+)", "ഡൗൺലോഡ് ചെയ്തു · $1"},
   {"Moved (\\d+) entries out of Others", "$1 എൻട്രികൾ 'മറ്റുള്ളവ'യിൽ നിന്ന് മാറ്റി"},
   {"Deleting (\\d+) entries", "$1 എൻട്രികൾ ഇല്ലാതാക്കുന്നു"},
   {"Deleted (\\d+)\\. Undo here, or restore from the Trash\\.", "$1 എണ്ണം ഇല്ലാതാക്കി. ഇവിടെ Undo ചെയ്യാം, അല്ലെങ്കിൽ ട്രാഷിൽ നിന്ന് തിരികെ എടുക്കാം."},
@@ -317,5 +321,10 @@ final class L3 {
   L.add("Digital covers bank, card and wallet. Read from the account each entry uses - UPI itself is not tracked.", "ഡിജിറ്റൽ എന്നതിൽ ബാങ്ക്, കാർഡ്, വാലറ്റ് എന്നിവ ഉൾപ്പെടുന്നു. ഓരോ എൻട്രിയും ഏത് അക്കൗണ്ടിൽ നിന്നാണോ എടുത്തത് അതിൽ നിന്നാണ് കണക്കാക്കുന്നത് - UPI നേരിട്ട് ട്രാക്ക് ചെയ്യുന്നില്ല.");
   L.add("Darker days are where you spent more. Tap a day.", "കടും നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതൽ. ഒരു ദിവസം തൊടുക.");
   L.add("Brighter days are where you spent more. Tap a day.", "തെളിഞ്ഞ നിറമുള്ള ദിവസങ്ങളിൽ ചെലവ് കൂടുതൽ. ഒരു ദിവസം തൊടുക.");
- }
+
+  L.add("On-device reader", "ഈ ഫോണിൽ വായിക്കുന്നത്");
+  L.add("Check for updates", "അപ്ഡേറ്റുകൾ പരിശോധിക്കുക");
+  L.add("From Hisab's GitHub releases", "ഹിസാബിന്റെ GitHub റിലീസുകളിൽ നിന്ന്");
+  L.add("You spend the most on Wednesdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ബുധനാഴ്ചകളിലാണ്.");
+  L.add("This build does not download the AI engine, because it runs native code Hisab would fetch from the internet. Hisab's built-in quick answers still work, and the full model chat is in the github build.", "ഈ ബിൽഡ് AI എൻജിൻ ഡൗൺലോഡ് ചെയ്യുന്നില്ല, കാരണം അത് ഹിസാബ് ഇന്റർനെറ്റിൽ നിന്ന് എടുക്കുന്ന നേറ്റീവ് കോഡ് പ്രവർത്തിപ്പിക്കുന്നു. ഹിസാബിന്റെ വേഗത്തിലുള്ള ഉത്തരങ്ങൾ ഇപ്പോഴും പ്രവർത്തിക്കും, പൂർണ്ണ മോഡൽ ചാറ്റ് github ബിൽഡിൽ ഉണ്ട്."); }
 }
