@@ -43,7 +43,17 @@ public final class Store extends Sql {
   *  date that was asked for, src_day the date the rate really belongs to. */
  static final String FX_TABLE = "CREATE TABLE IF NOT EXISTS fxrate(code TEXT NOT NULL, day TEXT NOT NULL, rate TEXT NOT NULL, src_day TEXT NOT NULL DEFAULT '', src TEXT NOT NULL DEFAULT '', PRIMARY KEY(code, day))";
  /** Indexes for the screens that filter by account, category, person or the trash flag, and for photo lookup. Safe to run again. */
+ /** ALTER TABLE ADD COLUMN is not idempotent. A half-applied upgrade, a second run or an old backup
+  *  restored into a newer file must not throw and must not cost the ledger, so check first. */
+ static void addCol(Db d, String col) {
+  try (Cursor c = d.rawQuery("PRAGMA table_info(tx)", null)) {
+   int i = c.getColumnIndex("name");
+   while (c.moveToNext()) if (col.equals(c.getString(i))) return;
+  }
+  d.execSQL("ALTER TABLE tx ADD COLUMN " + col + " TEXT NOT NULL DEFAULT ''");
+ }
  static void addIndexes(Db d) {
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_day ON tx(day)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_account ON tx(account)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_cat ON tx(cat)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_person ON tx(person)");
@@ -55,7 +65,7 @@ public final class Store extends Sql {
  @Override void onUpgrade(Db d, int a, int b) {
   if (a < 2) d.execSQL("CREATE TABLE IF NOT EXISTS attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
   if (a < 3) { d.execSQL("ALTER TABLE tx ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0"); d.execSQL("ALTER TABLE tx ADD COLUMN tags TEXT NOT NULL DEFAULT ''"); }
-  if (a < 6) { d.execSQL("ALTER TABLE tx ADD COLUMN fx_code TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_rate TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_day TEXT NOT NULL DEFAULT ''"); d.execSQL("ALTER TABLE tx ADD COLUMN fx_src TEXT NOT NULL DEFAULT ''"); d.execSQL(FX_TABLE); }
+  if (a < 6) { addCol(d, "fx_code"); addCol(d, "fx_rate"); addCol(d, "fx_day"); addCol(d, "fx_src"); d.execSQL(FX_TABLE); }
   addIndexes(d);
  }
 

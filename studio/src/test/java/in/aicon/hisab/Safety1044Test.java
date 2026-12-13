@@ -102,18 +102,30 @@ public class Safety1044Test {
  }
  private static long version(Store db) { try (android.database.Cursor c = db.getReadableDatabase().rawQuery("PRAGMA user_version", null)) { c.moveToFirst(); return c.getLong(0); } }
 
- @Test public void aVersionFourDatabaseUpgradesToFiveWithItsRowsAndNewIndexes() {
+ @Test public void aVersionFiveDatabaseUpgradesToSixWithItsRowsAndNewIndexes() {
   Store old = fresh(); tx(old, "expense", 4200, "2027-03-03", "keep me"); tx(old, "income", 9900, "2027-03-04", "and me");
   Db d = old.getWritableDatabase();
-  for (String i : new String[]{"tx_account", "tx_cat", "tx_person", "tx_dest", "tx_live_day", "attach_tx"}) d.execSQL("DROP INDEX IF EXISTS " + i);
-  d.execSQL("PRAGMA user_version = 4"); old.close();
+  // Build the tx table exactly as 1.0.66 had it: no fx columns at all. A rollback of user_version on
+  // today's schema cannot prove the upgrade path, because the columns are already there.
+  d.execSQL("CREATE TABLE tx_v5(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, account INTEGER NOT NULL, dest INTEGER NOT NULL DEFAULT 0, cat INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', person INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '')");
+  d.execSQL("INSERT INTO tx_v5(id,kind,amount,day,account,dest,cat,note,person,deleted,tags) SELECT id,kind,amount,day,account,dest,cat,note,person,deleted,tags FROM tx");
+  d.execSQL("DROP TABLE tx"); d.execSQL("ALTER TABLE tx_v5 RENAME TO tx");
+  d.execSQL("DROP TABLE IF EXISTS fxrate");
+  for (String i : new String[]{"tx_account", "tx_cat", "tx_person", "tx_dest", "tx_live_day", "attach_tx", "tx_day"}) d.execSQL("DROP INDEX IF EXISTS " + i);
+  assertFalse(hasCol(d, "fx_code"));
+  d.execSQL("PRAGMA user_version = 5"); old.close();
   Store up = new Store(RuntimeEnvironment.getApplication());
   StoreStart.warm(up);
-  assertEquals(5, version(up));
+  assertEquals(6, version(up));
+  assertTrue(hasCol(up.getReadableDatabase(), "fx_code")); assertTrue(hasCol(up.getReadableDatabase(), "fx_src"));
   assertTrue(indexes(up).containsAll(java.util.Arrays.asList("tx_day", "tx_account", "tx_cat", "tx_person", "tx_dest", "tx_live_day", "attach_tx")));
   assertEquals(2, up.txs("2027-03-01", "2027-03-31").size());
   assertEquals(4200, up.expenseSum("2027-03-01", "2027-03-31"));
+  // A second open over an already-migrated file must be harmless, not a duplicate-column crash.
+  up.close(); Store again = new Store(RuntimeEnvironment.getApplication()); StoreStart.warm(again);
+  assertEquals(6, version(again)); assertEquals(2, again.txs("2027-03-01", "2027-03-31").size());
  }
+ static boolean hasCol(Db d, String col) { try (android.database.Cursor c = d.rawQuery("PRAGMA table_info(tx)", null)) { int i = c.getColumnIndex("name"); while (c.moveToNext()) if (col.equals(c.getString(i))) return true; } return false; }
  @Test public void warmOpensTheLedgerAndSeedsBasics() {
   Store db = new Store(RuntimeEnvironment.getApplication()); db.wipe(); StoreStart.warm(db);
   assertFalse(db.accounts().isEmpty()); assertFalse(db.categories("expense").isEmpty());
