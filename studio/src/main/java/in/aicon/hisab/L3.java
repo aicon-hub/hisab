@@ -325,6 +325,8 @@ final class L3 {
   L.add("On-device reader", "ഈ ഫോണിൽ വായിക്കുന്നത്");
   L.add("Show details", "വിവരങ്ങൾ കാണിക്കുക");
   L.add("My money", "എന്റെ പണം");
+  L.add("Scan a bill photo", "ബിൽ ഫോട്ടോ സ്കാൻ ചെയ്യുക");
+  L.add("Items and GST", "ഇനങ്ങളും GST-യും");
   L.add("General chat", "പൊതു സംഭാഷണം");
   L.add("Talk about anything else. Your entries stay out of it.", "മറ്റെന്തിനെക്കുറിച്ചും സംസാരിക്കാം. നിങ്ങളുടെ എൻട്രികൾ ഇതിൽ വരുന്നില്ല.");
   L.add("Ask about your money, add an entry, scan a bill.", "നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കുക, എൻട്രി ചേർക്കുക, ബിൽ സ്കാൻ ചെയ്യുക.");
@@ -339,6 +341,21 @@ final class L3 {
   L.add("Reasoning", "ചിന്തനം");
   L.add("The model thought out loud but did not answer. Ask again.", "മോഡൽ ചിന്തിച്ചെങ്കിലും ഉത്തരം നൽകിയില്ല. വീണ്ടും ചോദിക്കുക.");
   L.add("The answer was cut off.", "ഉത്തരം പൂർത്തിയായില്ല.");
+  L.add("Bill scan did not finish", "ബിൽ സ്കാൻ പൂർത്തിയായില്ല");
+  L.add("the reader found no text on this photo", "ഈ ഫോട്ടോയിൽ എഴുത്ത് കണ്ടെത്തിയില്ല");
+  L.add("the reader found no bill items", "ബിൽ ഇനങ്ങൾ കണ്ടെത്തിയില്ല");
+  L.add("that photo could not be opened", "ആ ഫോട്ടോ തുറക്കാനായില്ല");
+  L.add("the reader could not start on this phone", "ഈ ഫോണിൽ റീഡർ ആരംഭിച്ചില്ല");
+  L.add("the reader failed on this photo", "ഈ ഫോട്ടോയിൽ റീഡർ പരാജയപ്പെട്ടു");
+  L.add("the reader is not downloaded", "റീഡർ ഡൗൺലോഡ് ചെയ്തിട്ടില്ല");
+  L.add("Lines the reader found", "റീഡർ കണ്ടെത്തിയ വരികൾ");
+  L.add("Which reader runs", "ഏത് റീഡർ ഓടുന്നു");
+  L.add("ML Kit first, PP-OCRv6 as the fallback", "ആദ്യം ML Kit, അല്ലെങ്കിൽ PP-OCRv6");
+  L.add("PP-OCRv6 only in this build", "ഈ ബിൽഡിൽ PP-OCRv6 മാത്രം");
+  L.add("See the last scan report", "അവസാന സ്കാനിന്റെ റിപ്പോർട്ട് കാണുക");
+  L.add("What the reader did", "റീഡർ ചെയ്തത്");
+  L.add("Last scan: no scan yet", "അവസാന സ്കാൻ: ഇതുവരെ സ്കാൻ ഇല്ല");
+
   L.add("Check for updates", "അപ്ഡേറ്റുകൾ പരിശോധിക്കുക");
   L.add("From Hisab's GitHub releases", "ഹിസാബിന്റെ GitHub റിലീസുകളിൽ നിന്ന്");
   L.add("You spend the most on Wednesdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ബുധനാഴ്ചകളിലാണ്.");

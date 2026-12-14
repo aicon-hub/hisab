@@ -38,6 +38,17 @@ final class OcrSettings {
     poll(a, card, build);
    }
    c.addView(card, Ui.lpm(-1, -2, 0, 0, 0, 10));
+   LinearLayout which = Ui.card(a);
+   which.addView(Ui.text(a, "Which reader runs", 15, Ui.ink, true));
+   which.addView(Ui.text(a, OcrEngine.alt != null ? "ML Kit first, PP-OCRv6 as the fallback" : "PP-OCRv6 only in this build", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+   OcrDiag.Run lastRun = OcrDiag.last();
+   which.addView(Ui.text(a, lastRun == null ? "Last scan: no scan yet" : "Last scan: " + OcrDiag.summary(), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 8, 0, 0));
+   if (lastRun != null) {
+    TextView see = Ui.button(a, "See the last scan report", false);
+    Ui.tap(see, () -> OcrDiag.report(a, "What the reader did", "", lastRun));
+    which.addView(see, Ui.lpm(-1, -2, 0, 10, 0, 0));
+   }
+   c.addView(which, Ui.lpm(-1, -2, 0, 0, 0, 10));
    if (ready) {
     TextView del = Ui.button(a, "Remove the downloaded reader", false); c.addView(del, Ui.lpm(-1, -2, 0, 4, 0, 0));
     Ui.tap(del, () -> Sheets.confirm(a, "Remove the on-device reader?", "Bill scan and screenshot import stop working until it is downloaded again. Your entries are not touched.", "Remove", () -> {

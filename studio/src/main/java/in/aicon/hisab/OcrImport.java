@@ -118,9 +118,18 @@ final class OcrImport {
   return false;
  }
 
- /** Reads the text on one picture with the on-device PP-OCRv6 reader. */
+ /** Reads the text on one picture. ML Kit first when this build has it, PP-OCRv6 when it does not or returns nothing. */
  static List<OcrParse.El> ocr(MainActivity a, Bitmap bmp) throws Exception {
-  return LocalOcr.els(a, bmp);
+  OcrEngine.Alt alt = OcrEngine.alt;
+  if (alt != null) {
+   try {
+    List<OcrParse.El> els = alt.read(bmp);
+    if (els != null && !els.isEmpty()) { OcrEngine.lastUsed = alt.name(); return els; }
+   } catch (Throwable ignored) { }
+  }
+  List<OcrParse.El> els = LocalOcr.els(a, bmp);
+  OcrEngine.lastUsed = "PP-OCRv6";
+  return els;
  }
 
  interface PageSink { void onPage(List<OcrParse.El> els, int width) throws Exception; }
@@ -161,17 +170,24 @@ final class OcrImport {
   }
  }
 
+ static volatile String lastDecodeError = "";
+
  static Bitmap decode(MainActivity a, Uri u) {
+  lastDecodeError = "";
   try {
    byte[] bytes = Backup.read(a.getContentResolver().openInputStream(u));
+   if (bytes == null || bytes.length == 0) { lastDecodeError = "the file is empty"; return null; }
    BitmapFactory.Options opt = new BitmapFactory.Options(); opt.inJustDecodeBounds = true;
    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
-   if (opt.outWidth <= 0 || opt.outHeight <= 0) return null;
+   if (opt.outWidth <= 0 || opt.outHeight <= 0) { lastDecodeError = "not an image Android can read (" + bytes.length + " bytes)"; return null; }
    opt.inSampleSize = 1;
    while (Math.max(opt.outWidth, opt.outHeight) / opt.inSampleSize > 2400) opt.inSampleSize *= 2;
    opt.inJustDecodeBounds = false;
-   return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
-  } catch (Exception | OutOfMemoryError e) { return null; }
+   Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
+   if (bmp == null) lastDecodeError = "Android decoded nothing from " + bytes.length + " bytes";
+   return bmp;
+  } catch (Exception e) { lastDecodeError = e.getClass().getSimpleName() + ": " + e.getMessage(); return null; }
+  catch (OutOfMemoryError e) { lastDecodeError = "out of memory decoding the photo"; return null; }
  }
 
  /** Guesses a category name from the entry title, matching the app's own suggestion rules. */

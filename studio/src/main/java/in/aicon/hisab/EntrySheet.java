@@ -48,6 +48,14 @@ final class EntrySheet {
   for (String[] k : ks) { TextView p = kindPill(a, k[1], s.kind.equals(k[0])); p.setTag(k[0]); pills.addView(p, Ui.lpm(-2, -2, 0, 0, 6, 0)); Ui.tap(p, () -> { if (s.id > 0 && (s.kind.startsWith("repay"))) return; s.kind = k[0]; if (s.cat != 0 && db.categoryMap().get(s.cat) != null && !db.categoryMap().get(s.cat).kind.equals(k[0])) s.cat = 0; for (int i = 0; i < pills.getChildCount(); i++) { TextView q = (TextView) pills.getChildAt(i); boolean on = q.getTag().equals(s.kind); q.setTextColor(on ? Ui.onAccent : Ui.ink); q.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); } renderAll[0].run(); }); }
   if (s.kind.startsWith("repay")) { TextView p = Ui.pill(a, Kit.kindName(s.kind), true); pills.addView(p); }
   hs.addView(pills); c.addView(hs, Ui.lpm(-1, -2, 0, 14, 0, 6));
+  /* A bill photo belongs in Add money, not three taps away in Settings. */
+  LinearLayout scanRow = Ui.row(a); scanRow.setTag("entryScanBill");
+  scanRow.setBackground(Ui.outline(0, Ui.line, 16, 1)); scanRow.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
+  scanRow.addView(Ui.icon(a, "camera", 18, Ui.ink), Ui.lpm(Ui.dp(18), Ui.dp(18), 0, 0, 10, 0));
+  scanRow.addView(Ui.text(a, "Scan a bill photo", 13, Ui.ink, true), Ui.weight(1));
+  scanRow.addView(Ui.text(a, "Items and GST", 11.5f, Ui.muted, false));
+  Ui.tap(scanRow, () -> BillScan.open(a));
+  c.addView(scanRow, Ui.lpm(-1, -2, 0, 2, 0, 0));
   // amount
   LinearLayout ar = Ui.row(a); ar.setPadding(Ui.dp(4), Ui.dp(10), Ui.dp(4), Ui.dp(2));
   TextView sym = Ui.big(a, Fmt.symbol.trim(), 26, Ui.muted); ar.addView(sym, Ui.lpm(-2, -2, 0, 0, 10, 0));

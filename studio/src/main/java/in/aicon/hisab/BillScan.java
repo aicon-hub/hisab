@@ -14,11 +14,13 @@ final class BillScan {
  private BillScan() {}
 
  private static final Pattern SKIP_WORD = Pattern.compile("\\b(cgst|sgst|igst|utgst|gst|tax|total|change|cash|card|upi|balance|discount|savings|tender|round ?(off)?|bill|invoice|order|token|date|time|cashier|counter|tel|phone|gstin|fssai|cin|thank|visit|welcome|address|mob|page)\\b", Pattern.CASE_INSENSITIVE);
+ /** Only summary and header lines: a GST line, a total, a payment line. The word "tax" inside an item name is not one. */
+ private static final Pattern SKIP_ROW = Pattern.compile("\\b(cgst|sgst|igst|utgst|gst|total|subtotal|sub total|round ?(off|ed)?|change|cash|card|upi|balance|discount|savings|tender|invoice|order no|token|date|time|cashier|counter|tel|phone|gstin|fssai|cin|thank|welcome|address|mob|page|payable|to pay|qty|price|amt|amount|particulars|description|hsn|sn)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern TOTAL_WORD = Pattern.compile("\\b(grand total|total|net amount|amount payable|bill amount|to pay|payable|subtotal|sub total)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern AMOUNT_CELL = Pattern.compile("^[₹$€£\\s]*(?:rs\\.?)?\\s*-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
 
  static final class Bill {
-  LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = "";
+  LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = ""; int rows;
  }
 
  static void open(MainActivity a) {
@@ -44,28 +46,50 @@ final class BillScan {
  static void scan(MainActivity a, Uri u, File temp) {
   a.toast("Reading the bill…", null);
   new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>()).execute(() -> {
+   OcrDiag.Run d = OcrDiag.begin();
+   d.modelsOk = LocalOcr.ready(a);
+   d.detBytes = AiModels.file(a, AiModels.OCR[0]).length();
+   d.recBytes = AiModels.file(a, AiModels.OCR[1]).length();
    OcrParse.Result done = new OcrParse.Result();
    int failed = 0; boolean modelPending = false;
+   String stage = "", error = "";
    try {
     Bitmap bmp = OcrImport.decode(a, u);
-    if (bmp == null) failed++;
+    if (bmp == null) { failed++; stage = "that photo could not be opened"; error = OcrImport.lastDecodeError; }
     else {
+     d.decodeW = bmp.getWidth(); d.decodeH = bmp.getHeight();
      List<OcrParse.El> els = OcrImport.ocr(a, bmp);
+     d.reader = OcrEngine.lastUsed;
      Bill b = parse(els, bmp.getWidth(), LocalDate.now());
-     if (b.items.isEmpty()) failed++;
-     else {
-      OcrParse.Day d = new OcrParse.Day(); d.day = b.date.toString(); d.label = Fmt.dayLabel(d.day) + (b.merchant.isEmpty() ? "" : " · " + b.merchant);
-      for (OcrParse.Entry e : b.items) { e.day = d.day; d.entries.add(e); }
-      done.days.add(d); done.gst = b.gst;
+     d.rows = b.rows; d.items = b.items.size();
+     if (b.items.isEmpty()) {
+      failed++;
+      stage = els.isEmpty() ? "the reader found no text on this photo" : "the reader read " + els.size() + " lines but found no bill items";
+     } else {
+      OcrParse.Day day = new OcrParse.Day(); day.day = b.date.toString(); day.label = Fmt.dayLabel(day.day) + (b.merchant.isEmpty() ? "" : " · " + b.merchant);
+      for (OcrParse.Entry e : b.items) { e.day = day.day; day.entries.add(e); }
+      done.days.add(day); done.gst = b.gst;
      }
     }
-   } catch (Exception e) { failed++; if (OcrImport.modelBusy(e)) modelPending = true; }
+   } catch (Exception e) {
+    failed++;
+    if (OcrImport.modelBusy(e)) { modelPending = true; stage = "the reader is not downloaded"; }
+    else stage = e instanceof LocalOcr.SessionFailed ? "the reader could not start on this phone" : "the reader failed on this photo";
+    error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+   }
+   d.stage = stage; d.error = error; d.log();
    if (temp != null) temp.delete();
-   OcrParse.Result r = done; int f = failed; boolean mp = modelPending;
+   OcrParse.Result r = done; int f = failed; boolean mp = modelPending; OcrDiag.Run run = d;
+   final String stageF = stage, errorF = error;
    a.runOnUiThread(() -> {
     /* The reader is a one-time download. Nothing was downloading before, so offer it here and scan again after. */
     if (mp && r.count() == 0) { OcrSettings.ensure(a, () -> scan(a, u, null)); return; }
-    if (r.count() == 0) { a.toast("Could not find bill items. Try a sharper, flatter photo", null); return; }
+    if (r.count() == 0) {
+     String msg = L.t(stageF.isEmpty() ? "the reader found no bill items" : stageF);
+     if (!errorF.isEmpty()) msg = msg + "\n\n" + errorF;
+     OcrDiag.report(a, "Bill scan did not finish", msg, run);
+     return;
+    }
     OcrImport.review(a, r, 1, f);
    });
   });
@@ -75,22 +99,31 @@ final class BillScan {
  static Bill parse(List<OcrParse.El> els, int width, LocalDate today) {
   Bill b = new Bill(); b.date = today; boolean foundDate = false;
   List<List<OcrParse.El>> rows = OcrParse.rows(els, width);
+  b.rows = rows.size();
   int end = rows.size();
   for (int i = 0; i < rows.size(); i++) {
    if (TOTAL_WORD.matcher(join(rows.get(i))).find() && trailingAmount(rows.get(i)) > 0) { end = i; break; }
   }
+  OcrParse.Entry last = null; int lastBottom = -(1 << 20);
+  int gapMax = Math.max(10, width / 25);
   for (int i = 0; i < end; i++) {
    List<OcrParse.El> row = rows.get(i);
    String line = join(row);
    if (!foundDate) { LocalDate d = dateOn(row, today); if (d != null) { b.date = d; foundDate = true; } }
    if (i < 4 && b.merchant.isEmpty() && line.matches(".*\\p{L}{3}.*") && trailingAmount(row) <= 0 && !SKIP_WORD.matcher(line).find()) b.merchant = line.length() > 40 ? line.substring(0, 40) : line;
-   if (SKIP_WORD.matcher(line).find()) continue;
    long amt = trailingAmount(row);
-   if (amt <= 0) continue;
+   if (amt <= 0) {
+    /* A long item name wraps onto the next line ("Walnuts 5% Tax" then "Item"): it belongs to the item above it. */
+    if (last != null && !SKIP_ROW.matcher(line).find() && line.matches(".*\\p{L}.*") && rowTop(row) - lastBottom <= gapMax && last.title.length() < 70) last.title = (last.title + " " + line).trim();
+    continue;
+   }
+   if (SKIP_ROW.matcher(line).find()) continue;
    String title = titleOf(row);
    if (title.isEmpty() || !title.matches(".*\\p{L}.*")) continue;
    if (title.length() > 60) title = title.substring(0, 60);
-   b.items.add(new OcrParse.Entry(title, amt, ""));
+   last = new OcrParse.Entry(title, amt, "");
+   lastBottom = rowBottom(row);
+   b.items.add(last);
    if (b.items.size() >= 80) break;
   }
   long split = 0, summary = 0, breakup = 0;
@@ -119,11 +152,26 @@ final class BillScan {
   return OcrParse.amountMinor(m.group(1));
  }
 
+ /** The item name: every segment except the amount, minus the serial number, quantity and unit price columns. */
  static String titleOf(List<OcrParse.El> row) {
   StringBuilder s = new StringBuilder();
-  for (int i = 0; i + 1 < row.size(); i++) { String t = row.get(i).text.trim(); if (!t.isEmpty()) { if (s.length() > 0) s.append(' '); s.append(t); } }
+  for (int i = 0; i + 1 < row.size(); i++) {
+   String t = row.get(i).text.trim();
+   if (t.isEmpty() || numberCell(t)) continue;
+   if (s.length() > 0) s.append(' ');
+   s.append(t);
+  }
   return s.toString().trim();
  }
+
+ /** A column that is a serial number, a quantity or a unit price, so it is not part of the item name. */
+ static boolean numberCell(String t) {
+  return AMOUNT_CELL.matcher(t).matches() || t.matches("\\d{1,3}") || t.matches("[xX*]\\s*\\d{1,3}");
+ }
+
+ static int rowTop(List<OcrParse.El> row) { int v = Integer.MAX_VALUE; for (OcrParse.El e : row) v = Math.min(v, e.top); return v; }
+
+ static int rowBottom(List<OcrParse.El> row) { int v = 0; for (OcrParse.El e : row) v = Math.max(v, e.bottom); return v; }
 
  static LocalDate dateOn(List<OcrParse.El> row, LocalDate today) {
   for (OcrParse.El e : row) {

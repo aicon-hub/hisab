@@ -26,6 +26,17 @@ public final class LocalOcr {
   public Missing() { super("The on-device reader is not downloaded yet"); }
  }
 
+ /** Thrown when onnxruntime cannot open the model files, with the real reason kept. */
+ public static final class SessionFailed extends Exception {
+  public final String reason;
+  SessionFailed(Throwable c) { super("The reader could not start: " + describe(c)); reason = describe(c); }
+  static String describe(Throwable c) {
+   if (c == null) return "unknown error";
+   String m = c.getMessage();
+   return c.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : ": " + m);
+  }
+ }
+
  /** Model thresholds, taken from the model's own inference.yml, not from older PP-OCR versions. */
  static final float THRESH = 0.2f, BOX_THRESH = 0.45f, UNCLIP = 1.4f;
  static final int MAX_SIDE = 1280, REC_HEIGHT = 48, REC_WIDTH = 320;
@@ -43,8 +54,13 @@ public final class LocalOcr {
   if (env == null) env = OrtEnvironment.getEnvironment();
   OrtSession.SessionOptions o = new OrtSession.SessionOptions();
   try { o.setIntraOpNumThreads(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1))); } catch (Throwable ignored) { }
-  det = env.createSession(AiModels.file(c, AiModels.OCR[0]).getAbsolutePath(), o);
-  rec = env.createSession(AiModels.file(c, AiModels.OCR[1]).getAbsolutePath(), o);
+  try {
+   det = env.createSession(AiModels.file(c, AiModels.OCR[0]).getAbsolutePath(), o);
+   rec = env.createSession(AiModels.file(c, AiModels.OCR[1]).getAbsolutePath(), o);
+  } catch (Throwable t) {
+   close();
+   throw new SessionFailed(t);
+  }
  }
 
  /** Closes the sessions; the next call reopens them. */
@@ -64,6 +80,9 @@ public final class LocalOcr {
   int nw = Math.max(32, (int) Math.round(ow * scale / 32.0) * 32);
   int nh = Math.max(32, (int) Math.round(oh * scale / 32.0) * 32);
   Bitmap small = (nw == ow && nh == oh) ? bmp : Bitmap.createScaledBitmap(bmp, nw, nh, true);
+  OcrDiag.Run d = OcrDiag.last();
+  if (d != null) { d.detW = nw; d.detH = nh; }
+  long t0 = System.nanoTime();
 
   float[] prob;
   int pw, ph;
@@ -78,7 +97,9 @@ public final class LocalOcr {
    }
   } finally { if (small != bmp) small.recycle(); }
 
+  if (d != null) { d.detMs = (System.nanoTime() - t0) / 1000000L; float mx = 0f; for (float v : prob) if (v > mx) mx = v; d.probMax = mx; }
   List<DbPost.Box> boxes = DbPost.boxes(prob, pw, ph, THRESH, BOX_THRESH, UNCLIP);
+  if (d != null) d.boxes = boxes.size();
   double sx = ow / (double) pw, sy = oh / (double) ph;
   List<OcrParse.El> els = new ArrayList<>();
   for (DbPost.Box b : boxes) {
@@ -91,6 +112,11 @@ public final class LocalOcr {
    els.add(new OcrParse.El(text, x0, y0, x1, y1));
   }
   sort(els);
+  if (d != null) {
+   d.lines = els.size();
+   d.raw.clear();
+   for (int i = 0; i < els.size() && i < 80; i++) d.raw.add(els.get(i).text);
+  }
   return els;
  }
 
