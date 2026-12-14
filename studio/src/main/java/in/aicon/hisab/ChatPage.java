@@ -133,6 +133,57 @@ final class ChatPage {
  }
 
  /** Reads the text off a photo he attached, so a text-only model can still work with it. */
+ /** The attach badge: a photo, or a file. Both end up as text the model can read. */
+ static void attach(MainActivity a) {
+  java.util.List<String> labels = new java.util.ArrayList<>(); labels.add(L.t("Photo")); labels.add(L.t("File"));
+  java.util.List<String> icons = new java.util.ArrayList<>(); icons.add("camera"); icons.add("notebook");
+  Sheets.pick(a, L.t("Read something"), labels, icons, -1, i -> { if (i == 0) pickPhoto(a); else pickFile(a); });
+ }
+
+ static void pickPhoto(MainActivity a) {
+  Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+  a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); });
+ }
+
+ static void pickFile(MainActivity a) {
+  Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+   .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf", "text/*"});
+  a.request(pick, d -> { if (d == null || d.getData() == null) return; readFile(a, d.getData()); });
+ }
+
+ /** A picked file: a PDF is rendered and read page by page, an image goes to the photo reader, anything else is taken as text. */
+ static void readFile(MainActivity a, android.net.Uri u) {
+  a.toast(L.t("Reading the file..."), null);
+  new Thread(() -> {
+   try {
+    String type = a.getContentResolver().getType(u);
+    String name = OcrImport.displayName(a, u);
+    String text;
+    if (OcrImport.looksLikePdf(type, name)) {
+     StringBuilder b = new StringBuilder();
+     OcrImport.readPdf(a, u, (els, w) -> { for (OcrParse.El e : els) b.append(e.text).append('\n'); });
+     text = b.toString().trim();
+    } else if (type != null && type.startsWith("image/")) {
+     a.runOnUiThread(() -> readPhoto(a, u)); return;
+    } else {
+     byte[] bytes = Backup.read(a.getContentResolver().openInputStream(u));
+     text = bytes == null ? "" : new String(bytes, "UTF-8").trim();
+     if (text.length() > 6000) text = text.substring(0, 6000);
+    }
+    final String out = text;
+    a.runOnUiThread(() -> {
+     if (out.isEmpty()) { a.toast(L.t("No text found in that file."), null); return; }
+     pendingPhoto = out; a.toast(L.t("File text added. Type your question, or just send."), null); refresh(a);
+    });
+   } catch (Throwable e) {
+    a.runOnUiThread(() -> {
+     if (OcrImport.modelBusy(e)) { OcrSettings.ensure(a, () -> readFile(a, u)); return; }
+     a.toast(String.valueOf(e.getMessage()), null);
+    });
+   }
+  }, "hisab-file").start();
+ }
+
  static void readPhoto(MainActivity a, android.net.Uri u) {
   a.toast(L.t("Reading the photo..."), null);
   new Thread(() -> {
@@ -169,13 +220,10 @@ final class ChatPage {
   in.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
   LinearLayout row = Ui.row(a); row.setGravity(Gravity.CENTER_VERTICAL);
   android.widget.FrameLayout clip = Ui.badge(a, "camera", 34, Ui.surface2, Ui.ink); clip.setContentDescription(L.t("Attach a photo")); clip.setTag("chatAttach");
-  Ui.tap(clip, () -> {
-   Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-   a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); });
-  });
+  Ui.tap(clip, () -> attach(a));
   row.addView(clip, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 6, 0));
   row.addView(in, new LinearLayout.LayoutParams(0, -2, 1)); row.addView(vp, new LinearLayout.LayoutParams(0, Ui.dp(46), 1)); row.addView(mic, Ui.lpm(Ui.dp(46), Ui.dp(46), 4, 0, 0, 0)); row.addView(send, Ui.lpm(Ui.dp(42), Ui.dp(42), 8, 0, 0, 0));
-  if (pendingPhoto != null) f.addView(Ui.text(a, L.t("Photo ready: its text goes with your next message."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 6));
+  if (pendingPhoto != null) f.addView(Ui.text(a, L.t("Ready: its text goes with your next message."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 6));
   f.addView(row); return f;
  }
 

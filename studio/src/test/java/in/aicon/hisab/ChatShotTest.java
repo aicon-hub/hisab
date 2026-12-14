@@ -125,6 +125,15 @@ public class ChatShotTest {
   snap(d, name);
  }
 
+ @Test public void chatAttachSheet() throws Exception {
+  new File(OUT).mkdirs(); ChatPage.LOG.clear();
+  MainActivity a = ShotTest.start(false);
+  ChatPage.open(a); idle();
+  View d = a.getWindow().getDecorView(); snap(d, "chat-attach-360-pre");
+  ChatPage.attach(a); idle();
+  snap(d, "chat-attach-360");
+ }
+
  @Test public void chatGeneralMode() throws Exception {
   new File(OUT).mkdirs(); seed();
   MainActivity a = ShotTest.start(false);

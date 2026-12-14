@@ -341,6 +341,13 @@ final class L3 {
   L.add("Reasoning", "ചിന്തനം");
   L.add("The model thought out loud but did not answer. Ask again.", "മോഡൽ ചിന്തിച്ചെങ്കിലും ഉത്തരം നൽകിയില്ല. വീണ്ടും ചോദിക്കുക.");
   L.add("The answer was cut off.", "ഉത്തരം പൂർത്തിയായില്ല.");
+  L.add("Read something", "എന്തെങ്കിലും വായിക്കുക");
+  L.add("Photo", "ഫോട്ടോ");
+  L.add("File", "ഫയൽ");
+  L.add("Reading the file...", "ഫയൽ വായിക്കുന്നു...");
+  L.add("No text found in that file.", "ആ ഫയലിൽ എഴുത്ത് കണ്ടെത്തിയില്ല.");
+  L.add("File text added. Type your question, or just send.", "ഫയലിലെ എഴുത്ത് ചേർത്തു. ചോദ്യം ടൈപ്പ് ചെയ്യൂ, അല്ലെങ്കിൽ അയച്ചേക്കൂ.");
+  L.add("Ready: its text goes with your next message.", "തയ്യാർ: അതിലെ എഴുത്ത് അടുത്ത സന്ദേശത്തോടൊപ്പം പോകും.");
   L.add("Bill scan did not finish", "ബിൽ സ്കാൻ പൂർത്തിയായില്ല");
   L.add("the reader found no text on this photo", "ഈ ഫോട്ടോയിൽ എഴുത്ത് കണ്ടെത്തിയില്ല");
   L.add("the reader found no bill items", "ബിൽ ഇനങ്ങൾ കണ്ടെത്തിയില്ല");
