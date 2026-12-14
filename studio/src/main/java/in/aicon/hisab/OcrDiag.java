@@ -62,7 +62,7 @@ final class OcrDiag {
   if (r.detW > 0) b.append("detector input: ").append(r.detW).append(" x ").append(r.detH).append(" in ").append(r.detMs)
    .append(" ms, peak ").append(String.format(Locale.US, "%.2f", r.probMax)).append('\n');
   b.append("boxes ").append(r.boxes).append("   lines read ").append(r.lines).append("   rows ").append(r.rows).append("   items ").append(r.items).append('\n');
-  if (!r.stage.isEmpty()) b.append("stopped at: ").append(r.stage).append('\n');
+  if (!r.stage.isEmpty() && message.isEmpty()) b.append("stopped at: ").append(r.stage).append('\n');
   if (!r.error.isEmpty()) b.append("error: ").append(r.error);
   TextView facts = Ui.styled(a, b.toString().trim(), 12.5f, Ui.ink, false);
   facts.setTextIsSelectable(true); c.addView(facts);

@@ -60,6 +60,19 @@ public class ChatShotTest {
   EntrySheet.open(a, "expense", null); idle();
   snap(a.getWindow().getDecorView(), "entry-360");
  }
+ @Test public void readerReport() throws Exception {
+  new File(OUT).mkdirs();
+  MainActivity a = ShotTest.start(false);
+  OcrDiag.Run r = new OcrDiag.Run();
+  r.reader = "ML Kit (Google)"; r.modelsOk = true; r.detBytes = 9880512; r.recBytes = 21159378;
+  r.decodeW = 466; r.decodeH = 659; r.detW = 480; r.detH = 672; r.detMs = 451; r.probMax = 1.0f;
+  r.boxes = 58; r.lines = 58; r.rows = 25; r.items = 0;
+  r.stage = "the reader read 58 lines but found no bill items";
+  for (int i = 0; i < 8; i++) r.raw.add("sample item line " + (i + 1) + "  100.00");
+  OcrDiag.report(a, "Bill scan did not finish", L.t(r.stage), r); idle();
+  snap(a.getWindow().getDecorView(), "ocr-report-360");
+ }
+
  @Test public void chatGeneralMode() throws Exception {
   new File(OUT).mkdirs(); seed();
   MainActivity a = ShotTest.start(false);
