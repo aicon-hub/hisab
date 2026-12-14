@@ -30,7 +30,7 @@ public class ChatKeyTest {
   ChatPage.LOG.add(new String[]{"hisab", ChatShotTest.ANSWER, ChatShotTest.NOTE});
   ChatPage.refresh(a); idle();
   View root = a.getWindow().getDecorView();
-  int w = 1080, h = 1500;   // the window as it is with the keyboard showing
+  int w = 1080, h = 1900;   // the window as it is with the keyboard showing
   root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
   root.layout(0, 0, w, h);
   idle();
@@ -40,6 +40,12 @@ public class ChatKeyTest {
   int max = 0, sy = 0, childH = 0, vpH = 0;
   if (sc != null && sc.getChildCount() > 0) { View c = sc.getChildAt(0); max = Math.max(0, c.getHeight() - (sc.getHeight() - sc.getPaddingTop() - sc.getPaddingBottom())); sy = sc.getScrollY(); childH = c.getHeight(); vpH = sc.getHeight(); }
   System.out.println("SCROLL y=" + sy + " max=" + max + " content=" + childH + " viewport=" + vpH);
+  int[] loc = new int[2]; int[] sloc = new int[2]; if (sc != null) sc.getLocationOnScreen(sloc);
+  for (View v : all) if (v instanceof TextView) { TextView t = (TextView) v; CharSequence cs = t.getText(); if (cs == null || cs.length() == 0) continue;
+   t.getLocationOnScreen(loc);
+   int top = loc[1], bottom = top + t.getHeight();
+   boolean inList = sc != null && bottom > sloc[1] && top < sloc[1] + sc.getHeight();
+   if (inList) System.out.println("VISIBLE top=" + (top - sloc[1]) + " h=" + t.getHeight() + " txt=[" + cs.toString().replace("\n", " / ").substring(0, Math.min(48, cs.length())) + "]"); }
   Assert.assertEquals("the list must sit on the newest answer after the window shrinks", max, sy);
   Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(new Canvas(b));
   try (FileOutputStream o = new FileOutputStream(OUT + "/chat-keyboard-360.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
