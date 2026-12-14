@@ -63,7 +63,8 @@ final class BillScan {
    if (temp != null) temp.delete();
    OcrParse.Result r = done; int f = failed; boolean mp = modelPending;
    a.runOnUiThread(() -> {
-    if (mp && r.count() == 0) { a.toast("The on-device reader is still downloading. Try again in a minute", null); return; }
+    /* The reader is a one-time download. Nothing was downloading before, so offer it here and scan again after. */
+    if (mp && r.count() == 0) { OcrSettings.ensure(a, () -> scan(a, u, null)); return; }
     if (r.count() == 0) { a.toast("Could not find bill items. Try a sharper, flatter photo", null); return; }
     OcrImport.review(a, r, 1, f);
    });

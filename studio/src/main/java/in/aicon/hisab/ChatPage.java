@@ -105,7 +105,7 @@ final class ChatPage {
     });
    } catch (Throwable e) {
     a.runOnUiThread(() -> {
-     if (e instanceof LocalOcr.Missing) { a.toast(L.t("The on-device reader is not downloaded yet."), null); OcrSettings.open(a); }
+     if (e instanceof LocalOcr.Missing) { OcrSettings.ensure(a, () -> readPhoto(a, u)); }
      else a.toast(String.valueOf(e.getMessage()), null);
     });
    }

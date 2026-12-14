@@ -57,6 +57,15 @@ final class OcrSettings {
   ref[0] = Sheets.show(a, c);
  }
 
+ /** Offers the one-time download when the reader is missing, then runs then. Bill scan and the chat photo both use this. */
+ static void ensure(MainActivity a, Runnable then) {
+  if (LocalOcr.ready(a)) { then.run(); return; }
+  if (AiModels.busy()) { a.toast("The on-device reader is downloading. Try again in a minute.", null); return; }
+  Sheets.confirm(a, "Download the on-device reader?",
+   AiModels.mb(total()) + " from huggingface.co, once. It runs on this phone only. Bill scan and the chat photo need it.",
+   "Download", () -> next(a, 0, new Runnable[]{then}));
+ }
+
  static void next(MainActivity a, int i, Runnable[] build) {
   if (i >= AiModels.OCR.length) { a.runOnUiThread(build[0]); return; }
   AiModels.start(a, AiModels.OCR[i], () -> { }, err -> a.runOnUiThread(() -> {
