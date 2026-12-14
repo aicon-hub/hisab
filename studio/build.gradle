@@ -46,8 +46,9 @@ dependencies {
  implementation 'androidx.core:core:1.15.0'
  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0'
  githubImplementation 'com.google.android.gms:play-services-auth:20.7.0'
- // github build only: Google's bundled text recogniser, about 4 MB, no Play services download at first use.
- githubImplementation 'com.google.mlkit:text-recognition:16.0.1'
+ // github build only: Google's text recogniser, about 260 KB in the APK. The model comes down through Play services on
+ // first use; if that is not available the PP-OCRv6 reader behind it does the work instead.
+ githubImplementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.2'
  implementation 'net.zetetic:sqlcipher-android:4.6.1@aar'
  implementation 'androidx.sqlite:sqlite:2.2.0'
  testImplementation 'junit:junit:4.13.2'
