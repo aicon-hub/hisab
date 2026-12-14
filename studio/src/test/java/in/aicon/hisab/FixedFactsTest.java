@@ -26,7 +26,9 @@ public class FixedFactsTest {
  }
  @Test public void chatBulkDeleteIsNotACannedAnswer(){
   ChatPage.LOG.clear(); ChatPage.run(a,"Delete all my food related data");
-  String[] last=ChatPage.LOG.get(ChatPage.LOG.size()-1); assertNotEquals(FixedFacts.NOTE,last[2]); assertNull(ChatPage.pending);
+  String[] last=ChatPage.LOG.get(ChatPage.LOG.size()-1); assertNotEquals(FixedFacts.NOTE,last[2]);
+  /* Write is on by default since 1.0.69, so a bulk delete asks for the confirmation card instead of refusing. */
+  assertNotNull("bulk delete asks for a confirmation card", ChatPage.pending); ChatPage.pending = null;
  }
  @Test public void normalMoneyQuestionsAreNotIntercepted(){
   for(String q:new String[]{"how much did I spend on food","add tea 40","what is the capital of France","balance in cash"})assertNull(q,FixedFacts.answer(a,q));

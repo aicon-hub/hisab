@@ -43,7 +43,10 @@ public class RealPathTest {
  }
  @Test public void hisabAiSwitchesStayInTheSection() throws Exception {
   openSettings(a); tapText(a, "Hisab AI"); settle(); assertEquals(2, a.layers.size());
-  Switch sw = (Switch) a.layers.get(1).content.findViewWithTag("chatRead"); assertNotNull(sw); sw.setChecked(true); settle();
+  Switch sw = (Switch) a.layers.get(1).content.findViewWithTag("chatRead"); assertNotNull(sw);
+  /* Read is on by default since 1.0.69, so drive the switch both ways to prove it writes the preference. */
+  sw.setChecked(false); settle(); assertFalse(a.db.flag("chatRead", true));
+  sw.setChecked(true); settle();
   assertEquals(2, a.layers.size()); assertTrue(a.db.flag("chatRead", false)); assertNotNull(byText(a.layers.get(1).content, "Ask Hisab AI"));
   a.onBackPressed(); settle(); assertEquals(1, a.layers.size());
  }
