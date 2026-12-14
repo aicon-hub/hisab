@@ -54,6 +54,16 @@ public class ChatShotTest {
  static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }
 
  @Test public void chatLight() throws Exception { chat(false, "chat-light-360", false); }
+ @Test public void chatGeneralMode() throws Exception {
+  new File(OUT).mkdirs(); seed();
+  MainActivity a = ShotTest.start(false);
+  a.db.setPref("chatMode", "general");
+  ChatPage.open(a); idle();
+  java.util.List<View> allv = new java.util.ArrayList<>(); collect(a.getWindow().getDecorView(), allv);
+  for (View v : allv) if (v instanceof ScrollView) ((ScrollView) v).scrollTo(0, 0);
+  snap(a.getWindow().getDecorView(), "chat-general-360");
+  a.db.setPref("chatMode", "hisab");
+ }
  @Test public void chatDark() throws Exception { chat(true, "chat-dark-360", false); }
  @Test public void chatLightDetails() throws Exception { chat(false, "chat-light-details-360", true); }
 }

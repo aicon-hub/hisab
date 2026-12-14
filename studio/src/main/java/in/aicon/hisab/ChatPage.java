@@ -1,5 +1,6 @@
 package in.aicon.hisab;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.view.Gravity;
@@ -33,12 +34,17 @@ final class ChatPage {
  private static int contentHeight(ScrollView s) { return s.getChildCount() == 0 ? 0 : s.getChildAt(0).getHeight(); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
- static boolean read(MainActivity a) { return a.db.flag("chatRead", false); }
- static boolean write(MainActivity a) { return a.db.flag("chatWrite", false); }
+ /* Built in and on by default: the switch in Chat settings is the way to turn each one off. */
+ static boolean read(MainActivity a) { return a.db.flag("chatRead", true); }
+ static boolean write(MainActivity a) { return a.db.flag("chatWrite", true); }
+ static boolean memory(MainActivity a) { return a.db.flag("chatSave", true); }
+ /** "hisab" (money, entries, bills) or "general" (talk about anything else). Chosen before any action runs. */
+ static String mode(MainActivity a) { String m = a.db.pref("chatMode", "hisab"); return m.equals("general") ? "general" : "hisab"; }
+ static String pendingPhoto;
 
  static void open(MainActivity a) {
   pending = null; try { AiEngine.threadsPref = Integer.parseInt(a.db.pref("aiThreads", "0")); } catch (Exception ignored) { }
-  if (LOG.isEmpty() && a.db.flag("chatSave", false)) load(a);
+  if (LOG.isEmpty() && memory(a)) load(a);
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
    pageOpen = true;
@@ -63,6 +69,49 @@ final class ChatPage {
   }, false);
  }
 
+ /** The first choice in the chat: money and entries, or general conversation. Nothing runs before it is picked. */
+ static View modeRow(MainActivity a) {
+  LinearLayout box = Ui.col(a);
+  LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("chatMode");
+  String cur = mode(a);
+  String[][] opts = {{"hisab", "My money"}, {"general", "General chat"}};
+  for (String[] o : opts) {
+   boolean on = o[0].equals(cur);
+   TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true);
+   t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9));
+   if (on) t.setBackground(Ui.solid(18, Ui.accent));
+   t.setContentDescription(L.t(o[1]));
+   Ui.tap(t, () -> { if (AiEngine.running) return; a.db.setPref("chatMode", o[0]); refresh(a); });
+   seg.addView(t, Ui.weight(1));
+  }
+  box.addView(seg);
+  box.addView(Ui.text(a, cur.equals("general") ? "Talk about anything else. Your entries stay out of it." : "Ask about your money, add an entry, scan a bill.", 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  return box;
+ }
+
+ /** Reads the text off a photo he attached, so a text-only model can still work with it. */
+ static void readPhoto(MainActivity a, android.net.Uri u) {
+  a.toast(L.t("Reading the photo..."), null);
+  new Thread(() -> {
+   try {
+    android.graphics.Bitmap bmp = OcrImport.decode(a, u);
+    if (bmp == null) throw new java.io.IOException("That photo could not be opened.");
+    java.util.List<OcrParse.El> els = OcrImport.ocr(a, bmp);
+    StringBuilder t = new StringBuilder(); for (OcrParse.El e : els) t.append(e.text).append('\n');
+    final String text = t.toString().trim();
+    a.runOnUiThread(() -> {
+     if (text.isEmpty()) { a.toast(L.t("No text found in that photo."), null); return; }
+     pendingPhoto = text; a.toast(L.t("Photo text added. Type your question, or just send."), null); refresh(a);
+    });
+   } catch (Throwable e) {
+    a.runOnUiThread(() -> {
+     if (e instanceof LocalOcr.Missing) { a.toast(L.t("The on-device reader is not downloaded yet."), null); OcrSettings.open(a); }
+     else a.toast(String.valueOf(e.getMessage()), null);
+    });
+   }
+  }, "hisab-photo").start();
+ }
+
  static View footer(MainActivity a) {
   LinearLayout f = Ui.col(a); f.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(16));
   EditText in = Sheets.field(a, "Ask anything, or type an entry (tea 20)", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -76,7 +125,14 @@ final class ChatPage {
   in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
   in.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
   LinearLayout row = Ui.row(a); row.setGravity(Gravity.CENTER_VERTICAL);
+  android.widget.FrameLayout clip = Ui.badge(a, "camera", 34, Ui.surface2, Ui.ink); clip.setContentDescription(L.t("Attach a photo")); clip.setTag("chatAttach");
+  Ui.tap(clip, () -> {
+   Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+   a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); });
+  });
+  row.addView(clip, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 6, 0));
   row.addView(in, new LinearLayout.LayoutParams(0, -2, 1)); row.addView(vp, new LinearLayout.LayoutParams(0, Ui.dp(46), 1)); row.addView(mic, Ui.lpm(Ui.dp(46), Ui.dp(46), 4, 0, 0, 0)); row.addView(send, Ui.lpm(Ui.dp(42), Ui.dp(42), 8, 0, 0, 0));
+  if (pendingPhoto != null) f.addView(Ui.text(a, L.t("Photo ready: its text goes with your next message."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 6));
   f.addView(row); return f;
  }
 
@@ -92,7 +148,8 @@ final class ChatPage {
   Ui.tap(st, () -> settings(a)); Ui.tap(nw, () -> { if (AiEngine.running) return; LOG.clear(); pending = null; save(a); refresh(a); }); Ui.tap(md, () -> ModelsPage.open(a));
   tools.addView(st, Ui.lpm(-2, -2, 0, 0, 8, 0)); tools.addView(nw, Ui.lpm(-2, -2, 0, 0, 8, 0)); tools.addView(md);
   top.addView(tools, Ui.lpm(-1, -2, 0, 0, 0, 4));
-  top.addView(Ui.text(a, (read(a) ? "Hisab data: Read on" : "Hisab data: Read off") + (write(a) ? ", Write on (always with Confirm)" : ", Write off"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 4));
+  top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 6, 0, 2));
+  if (mode(a).equals("hisab")) top.addView(Ui.text(a, (read(a) ? "Hisab data: Read on" : "Hisab data: Read off") + (write(a) ? ", Write on (always with Confirm)" : ", Write off"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 4));
   if (LOG.isEmpty() && !AiEngine.running) {
    msgs.addView(Ui.text(a, "Ask me anything. I run on this phone, no internet.", 14.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 12, 0, 8));
    String[] chips = read(a) ? new String[]{"How much did I spend this month?", "Who owes me?", "Top categories"} : new String[]{"Explain a budget in simple words", "Ideas to save money"};
@@ -151,30 +208,17 @@ final class ChatPage {
   scrollDown();
  }
 
- /** Entry point for typed or spoken text. The first message asks whether to keep chat history. */
- static void submit(MainActivity a, String s) {
-  if (!a.db.flag("chatAsked", false)) { askHistory(a, () -> run(a, s)); return; }
-  run(a, s);
- }
+ /** Entry point for typed or spoken text. History is kept by default, so there is no first-run question. */
+ static void submit(MainActivity a, String s) { run(a, s); }
 
- static void askHistory(MainActivity a, Runnable then) {
-  LinearLayout c = Sheets.sheetBody(a, "Keep this chat?");
-  c.addView(Ui.text(a, "Should Hisab store your chat history on this phone? If you say no, nothing is saved and the chat is gone when you close it. You can change this later in Chat settings.", 14, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 14));
-  final MainActivity.Layer[] l = new MainActivity.Layer[1];
-  TextView yes = Ui.button(a, "Yes, store it", true), no = Ui.button(a, "No, do not store", false);
-  Ui.tap(yes, () -> { a.db.setPref("chatAsked", "1"); a.db.setPref("chatSave", "1"); a.close(l[0]); then.run(); });
-  Ui.tap(no, () -> { a.db.setPref("chatAsked", "1"); a.db.setPref("chatSave", "0"); a.close(l[0]); then.run(); });
-  c.addView(yes, Ui.lpm(-1, -2, 0, 0, 0, 8)); c.addView(no);
-  l[0] = Sheets.show(a, c);
- }
 
  static void settings(MainActivity a) {
   LinearLayout c = Sheets.sheetBody(a, "Chat settings");
-  Privacy.toggle(a, c, "Read my Hisab data", "chatRead", false, () -> refresh(a));
+  Privacy.toggle(a, c, "Read my Hisab data", "chatRead", true, () -> refresh(a));
   c.addView(Ui.text(a, "The model sees your numbers. Hisab code works them out exactly and gives them to the model, which only words the answer. Off: the model never sees your data.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 12));
-  Privacy.toggle(a, c, "Write to my Hisab data", "chatWrite", false, () -> refresh(a));
+  Privacy.toggle(a, c, "Write to my Hisab data", "chatWrite", true, () -> refresh(a));
   c.addView(Ui.text(a, "Typing an entry like \"tea 20\" in the chat can add, edit or delete. Every change shows a Confirm card first. Nothing changes without Confirm.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 12));
-  Privacy.toggle(a, c, "Store chat history on this phone", "chatSave", false, () -> { a.db.setPref("chatAsked", "1"); if (!a.db.flag("chatSave", false)) a.db.setPref("chatLog", ""); else save(a); });
+  Privacy.toggle(a, c, "Keep chat memory on this phone", "chatSave", true, () -> { if (!memory(a)) a.db.setPref("chatLog", ""); else save(a); refresh(a); });
   TextView clr = Ui.button(a, "Clear saved history", false); Ui.tap(clr, () -> { LOG.clear(); a.db.setPref("chatLog", ""); a.toast("History cleared", null); refresh(a); });
   c.addView(clr, Ui.lpm(-1, -2, 0, 8, 0, 0));
   c.addView(Ui.text(a, "Speed", 14, Ui.ink, true), Ui.lpm(-1, -2, 0, 18, 0, 4));
@@ -189,7 +233,11 @@ final class ChatPage {
  }
 
  static void run(MainActivity a, String s) {
+  String photo = pendingPhoto; pendingPhoto = null;
+  if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
+  /* General mode is picked before anything else, so no entry, bill or setting action can run in it. */
+  if (mode(a).equals("general")) { ModelChat.send(a, s, null, null, LOG, () -> { save(a); refresh(a); }); return; }
   String fixed = FixedFacts.answer(a, s);
   if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return; }
   ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
@@ -207,7 +255,7 @@ final class ChatPage {
  }
 
  static void save(MainActivity a) {
-  if (!a.db.flag("chatSave", false)) return;
+  if (!memory(a)) return;
   try {
    org.json.JSONArray arr = new org.json.JSONArray();
    for (String[] m : LOG) { org.json.JSONArray e = new org.json.JSONArray(); e.put(m[0]); e.put(m[1]); e.put(m.length > 2 ? m[2] : ""); arr.put(e); }

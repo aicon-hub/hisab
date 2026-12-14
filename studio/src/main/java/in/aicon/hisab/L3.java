@@ -324,6 +324,17 @@ final class L3 {
 
   L.add("On-device reader", "ഈ ഫോണിൽ വായിക്കുന്നത്");
   L.add("Show details", "വിവരങ്ങൾ കാണിക്കുക");
+  L.add("My money", "എന്റെ പണം");
+  L.add("General chat", "പൊതു സംഭാഷണം");
+  L.add("Talk about anything else. Your entries stay out of it.", "മറ്റെന്തിനെക്കുറിച്ചും സംസാരിക്കാം. നിങ്ങളുടെ എൻട്രികൾ ഇതിൽ വരുന്നില്ല.");
+  L.add("Ask about your money, add an entry, scan a bill.", "നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കുക, എൻട്രി ചേർക്കുക, ബിൽ സ്കാൻ ചെയ്യുക.");
+  L.add("Attach a photo", "ഫോട്ടോ ചേർക്കുക");
+  L.add("Reading the photo...", "ഫോട്ടോ വായിക്കുന്നു...");
+  L.add("No text found in that photo.", "ആ ഫോട്ടോയിൽ എഴുത്ത് കണ്ടെത്തിയില്ല.");
+  L.add("Photo text added. Type your question, or just send.", "ഫോട്ടോയിലെ എഴുത്ത് ചേർത്തു. ചോദ്യം ടൈപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ അയച്ചാൽ മതി.");
+  L.add("The on-device reader is not downloaded yet.", "ഈ ഫോണിലെ വായനക്കാരൻ ഇപ്പോൾ ഡൗൺലോഡ് ചെയ്തിട്ടില്ല.");
+  L.add("Photo ready: its text goes with your next message.", "ഫോട്ടോ തയ്യാർ: അതിലെ എഴുത്ത് അടുത്ത സന്ദേശത്തോടൊപ്പം പോകും.");
+  L.add("Keep chat memory on this phone", "ചാറ്റ് മെമ്മറി ഈ ഫോണിൽ സൂക്ഷിക്കുക");
   L.add("Hide details", "വിവരങ്ങൾ മറയ്ക്കുക");
   L.add("Reasoning", "ചിന്തനം");
   L.add("The model thought out loud but did not answer. Ask again.", "മോഡൽ ചിന്തിച്ചെങ്കിലും ഉത്തരം നൽകിയില്ല. വീണ്ടും ചോദിക്കുക.");

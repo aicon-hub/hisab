@@ -201,12 +201,12 @@ final class Settings {
    LinearLayout ai = Ui.card(a); ai.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
    ai.addView(item(a,"spark","Ask Hisab AI","Chat with a model on this phone",()->ChatPage.open(a))); ai.addView(Ui.divider(a));
    ai.addView(item(a,"download","AI models","Download, delete, phone check",()->ModelsPage.open(a))); ai.addView(Ui.divider(a));
-   Privacy.toggle(a,ai,"Read my Hisab data","chatRead",false,()->{});
+   Privacy.toggle(a,ai,"Read my Hisab data","chatRead",true,()->{});
    ai.addView(Ui.text(a,"The model sees your numbers. Hisab works them out exactly; the model only words them. Off: the model never sees your data.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
-   Privacy.toggle(a,ai,"Write to my Hisab data","chatWrite",false,()->{});
+   Privacy.toggle(a,ai,"Write to my Hisab data","chatWrite",true,()->{});
    ai.addView(Ui.text(a,"Chat can add, edit or delete entries, always with a Confirm card first.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
    Privacy.toggle(a,ai,"Hisab brain (offline helper for chat)","brainOn",true,null);
-   Privacy.toggle(a,ai,"Store chat history on this phone","chatSave",false,()->{ a.db.setPref("chatAsked","1"); if(!a.db.flag("chatSave",false)) a.db.setPref("chatLog",""); });
+   Privacy.toggle(a,ai,"Keep chat memory on this phone","chatSave",true,()->{ a.db.setPref("chatAsked","1"); if(!a.db.flag("chatSave",false)) a.db.setPref("chatLog",""); });
    ai.addView(Ui.divider(a)); ai.addView(item(a,"settings","Speed and threads","Engine details, threads, speed test",()->ChatPage.settings(a)));
    c.addView(ai);
    }

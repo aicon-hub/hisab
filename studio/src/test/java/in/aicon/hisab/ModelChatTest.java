@@ -72,11 +72,25 @@ public class ModelChatTest {
  }
  @Test public void readOffMeansNoDataReachesModel() throws Exception {
   Fake f = new Fake(); f.out.add("ok".getBytes()); MainActivity a = setup(f); ChatPage.open(a);
-  assertFalse(ChatPage.read(a)); assertFalse(ChatPage.write(a));
+  /* Built in and on by default since 1.0.69; the switch turns it off. */
+  assertTrue(ChatPage.read(a)); assertTrue(ChatPage.write(a)); assertTrue(ChatPage.memory(a));
+  a.db.setPref("chatRead", "0"); assertFalse(ChatPage.read(a));
   ChatPage.LOG.add(new String[]{"me", "how much did I spend", ""});
   ModelChat.send(a, "how much did I spend", null, ChatPage.LOG, () -> { });
   for (int k = 0; k < 100 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
   assertEquals(ModelChat.SYSTEM, f.lastTexts[0]);
+ }
+ /** General mode is picked before anything runs: no ledger, no actions, plain chat prompt. */
+ @Test public void generalModeNeverTouchesTheLedgerOrTheActions() throws Exception {
+  Fake f = new Fake(); f.out.add("ok".getBytes()); MainActivity a = setup(f); ChatPage.open(a);
+  a.db.setPref("chatMode", "general");
+  int n = a.db.recent(100000).size();
+  ChatPage.submit(a, "tea 20");
+  assertNull("general mode must not offer an entry action", ChatPage.pending);
+  assertEquals(n, a.db.recent(100000).size());
+  for (int k = 0; k < 100 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
+  assertEquals(ModelChat.SYSTEM, f.lastTexts[0]);
+  a.db.setPref("chatMode", "hisab");
  }
  @Test public void readOnGivesExactFacts() throws Exception {
   Fake f = new Fake(); f.out.add("ok".getBytes()); MainActivity a = setup(f); ChatPage.open(a);
@@ -90,7 +104,7 @@ public class ModelChatTest {
  }
  @Test public void writeOffNeverChangesEntriesAndWriteOnNeedsConfirm() throws Exception {
   Fake f = new Fake(); MainActivity a = setup(f); ChatPage.open(a); int n = a.db.recent(100000).size();
-  a.db.setPref("chatAsked", "1"); ChatPage.submit(a, "tea 20");
+  a.db.setPref("chatWrite", "0"); ChatPage.submit(a, "tea 20");
   assertNull(ChatPage.pending); assertEquals(n, a.db.recent(100000).size());
   a.db.setPref("chatWrite", "1"); ChatPage.submit(a, "tea 20");
   assertNotNull(ChatPage.pending); assertEquals(n, a.db.recent(100000).size());
