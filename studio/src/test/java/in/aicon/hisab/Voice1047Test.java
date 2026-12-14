@@ -38,15 +38,15 @@ public class Voice1047Test {
  @Test public void pieColoursSaveLoadResetAndIgnoreBadValues() throws Exception {
   MainActivity a = ShotTest.start(false); Store db = a.db;
   assertArrayEquals(PieColors.DEFAULTS, PieColors.load(db));
-  int[] mine = PieColors.DEFAULTS.clone(); mine[0] = PieColors.CHOICES[9]; mine[3] = PieColors.CHOICES[10];
+  int[] mine = PieColors.DEFAULTS.clone(); mine[0] = PieColors.CHOICES[6]; mine[3] = PieColors.CHOICES[7];
   PieColors.save(db, mine); assertArrayEquals(mine, PieColors.load(db));
   db.setPref(PieColors.PREF, "zz,123456,4F8EF7"); int[] bad = PieColors.load(db);
-  assertEquals(PieColors.DEFAULTS[0], bad[0]); assertEquals(PieColors.DEFAULTS[1], bad[1]); assertEquals(PieColors.CHOICES[0], bad[2]);
+  assertEquals(PieColors.DEFAULTS[0], bad[0]); assertEquals(PieColors.DEFAULTS[1], bad[1]); assertEquals(PieColors.DEFAULTS[2], bad[2]); /* a colour from the old palette is no longer a choice, so it falls back to the default */
   PieColors.reset(db); assertArrayEquals(PieColors.DEFAULTS, PieColors.load(db));
  }
  @Test public void pieSheetOpensAndPicksAColour() throws Exception {
   MainActivity a = ShotTest.start(false); PieColors.open(a); a.db.setPref(PieColors.PREF, "");
-  int[] c = PieColors.load(a.db); c[2] = PieColors.CHOICES[8]; PieColors.save(a.db, c); assertEquals(PieColors.CHOICES[8], PieColors.load(a.db)[2]);
+  int[] c = PieColors.load(a.db); c[2] = PieColors.CHOICES[5]; PieColors.save(a.db, c); assertEquals(PieColors.CHOICES[5], PieColors.load(a.db)[2]);
  }
  @Test public void smallWidgetFiguresSeparateTodayFromTheMonth() throws Exception {
   MainActivity a = ShotTest.start(false); Store db = a.db; db.wipe(); db.seedBasics();
