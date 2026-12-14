@@ -73,6 +73,24 @@ public class ChatShotTest {
   snap(a.getWindow().getDecorView(), "ocr-report-360");
  }
 
+ @Test public void donutLight() throws Exception { donut(false, "donut-light-360"); }
+ @Test public void donutDark() throws Exception { donut(true, "donut-dark-360"); }
+ static void donut(boolean dark, String name) throws Exception {
+  new File(OUT).mkdirs();
+  MainActivity a = ShotTest.start(dark);
+  FrameLayout f = new FrameLayout(a); f.setBackgroundColor(Ui.bg);
+  f.addView(InsightsPage.build(a), new FrameLayout.LayoutParams(-1, -1));
+  snap(f, name);
+ }
+ @Test public void pieSheetLight() throws Exception { pieSheet(false, "pie-sheet-light-360"); }
+ @Test public void pieSheetDark() throws Exception { pieSheet(true, "pie-sheet-dark-360"); }
+ static void pieSheet(boolean dark, String name) throws Exception {
+  new File(OUT).mkdirs();
+  MainActivity a = ShotTest.start(dark);
+  PieColors.open(a); idle();
+  snap(a.getWindow().getDecorView(), name);
+ }
+
  @Test public void chatGeneralMode() throws Exception {
   new File(OUT).mkdirs(); seed();
   MainActivity a = ShotTest.start(false);

@@ -3,16 +3,21 @@ package in.aicon.hisab;
 import android.view.*;
 import android.widget.*;
 
-/** The colours of the By category pie slices. The user picks each one from a palette of medium tones; Reset goes back to the default set. Stored on the phone only. */
+/**
+ * The colours of the By category pie slices, from the Linear Tech eight-colour palette. The user picks each slice
+ * from the eight swatches; Reset goes back to the default set. Stored on the phone only.
+ */
 final class PieColors {
  private PieColors() { }
 
  static final int SLICES = 7;
  static final String PREF = "pieColors";
- /** Default slice colours, medium tone. */
- static final int[] DEFAULTS = {0xFF4F8EF7, 0xFFEE6F6A, 0xFF3DB88A, 0xFFF0A23C, 0xFF9A7BE8, 0xFF2FB3C6, 0xFFE46AA5};
- /** What a user can pick from. */
- static final int[] CHOICES = {0xFF4F8EF7, 0xFFEE6F6A, 0xFF3DB88A, 0xFFF0A23C, 0xFF9A7BE8, 0xFF2FB3C6, 0xFFE46AA5, 0xFF8FBF2A, 0xFFEA7B3C, 0xFF7A8BA3, 0xFF6C74E0, 0xFFB5835A};
+ /** The brand palette in order. Slices 1 to 7 start on the first seven. */
+ static final int[] DEFAULTS = {0xFF6366F1, 0xFFEC4899, 0xFF14B8A6, 0xFFF97316, 0xFF84CC16, 0xFF38BDF8, 0xFFA855F7};
+ /** The eight swatches a user can pick from, in order: Electric Indigo, Hot Magenta, Teal Mint, Vibrant Tangerine, Acid Chartreuse, Sky Laser, Neon Orchid, Cool Steel. */
+ static final int[] CHOICES = {0xFF6366F1, 0xFFEC4899, 0xFF14B8A6, 0xFFF97316, 0xFF84CC16, 0xFF38BDF8, 0xFFA855F7, 0xFF64748B};
+ /** The two inks an icon or checkmark can use on a swatch. */
+ static final int INK_DARK = 0xFF0B0D0C, INK_LIGHT = 0xFFFFFFFF;
 
  /** The seven slice colours in use. Falls back to the defaults for anything missing or unreadable. */
  static int[] load(Store db) {
@@ -33,6 +38,22 @@ final class PieColors {
 
  static void reset(Store db) { db.setPref(PREF, ""); }
 
+ /** Whichever ink reads better on this colour: dark ink on the bright swatches, white on the dark ones. */
+ static int inkOn(int bg) { return contrast(bg, INK_DARK) >= contrast(bg, INK_LIGHT) ? INK_DARK : INK_LIGHT; }
+
+ /** WCAG contrast ratio, 1 to 21. */
+ static double contrast(int a, int b) {
+  double la = lum(a), lb = lum(b), hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+ }
+
+ /** WCAG relative luminance of a colour. */
+ static double lum(int c) {
+  return 0.2126 * lin(((c >> 16) & 0xFF) / 255.0) + 0.7152 * lin(((c >> 8) & 0xFF) / 255.0) + 0.0722 * lin((c & 0xFF) / 255.0);
+ }
+
+ private static double lin(double v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+
  static void open(MainActivity a) {
   LinearLayout body = Sheets.sheetBody(a, L.t("Pie colours")); int[] cur = load(a.db);
   body.addView(Ui.text(a, "Pick the colour of each slice in By category. Slice 1 is your biggest category.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 10));
@@ -45,20 +66,30 @@ final class PieColors {
 
  private static View sheetAgain(MainActivity a) { LinearLayout b = Sheets.sheetBody(a, L.t("Pie colours")); int[] cur = load(a.db); for (int s = 0; s < SLICES; s++) b.addView(row(a, cur, s)); return b; }
 
+ /** One slice: its name and the eight swatches. The swatch size comes from the sheet width, so all eight fit inside the margins on any phone. */
  private static View row(MainActivity a, int[] cur, int slice) {
   LinearLayout r = Ui.col(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
   r.addView(Ui.text(a, L.t("Slice") + " " + (slice + 1), 13, Ui.muted, true));
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout line = Ui.row(a); hs.addView(line);
+  LinearLayout line = Ui.row(a);
+  float availDp = a.getResources().getDisplayMetrics().widthPixels / Ui.density - 44;
+  float gapDp = 8, sizeDp = Math.min(36, Math.max(22, (availDp - gapDp * CHOICES.length - 2) / CHOICES.length));
+  int size = Ui.dp(sizeDp);
   for (int c : CHOICES) {
-   TextView sw = Ui.text(a, c == cur[slice] ? "\u2713" : "", 15, 0xFFFFFFFF, true); sw.setGravity(Gravity.CENTER); sw.setBackground(Ui.shape(c, 18));
+   TextView sw = Ui.text(a, c == cur[slice] ? "\u2713" : "", 15, inkOn(c), true);
+   sw.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * 0.46f);
+   sw.setGravity(Gravity.CENTER); sw.setBackground(Ui.shape(c, sizeDp / 2f));
    sw.setContentDescription(L.t("Slice") + " " + (slice + 1) + " " + Integer.toHexString(c & 0xFFFFFF));
    Ui.tap(sw, () -> { cur[slice] = c; save(a.db, cur); mark(line, c); });
-   line.addView(sw, Ui.lpm(Ui.dp(36), Ui.dp(36), 0, 6, 10, 0));
+   line.addView(sw, Ui.lpm(size, size, 0, 6, gapDp, 0));
   }
-  r.addView(hs); return r;
+  r.addView(line); return r;
  }
 
  private static void mark(LinearLayout line, int chosen) {
-  for (int i = 0; i < line.getChildCount(); i++) ((TextView) line.getChildAt(i)).setText(CHOICES[i] == chosen ? "\u2713" : "");
+  for (int i = 0; i < line.getChildCount(); i++) {
+   TextView t = (TextView) line.getChildAt(i);
+   t.setText(CHOICES[i] == chosen ? "\u2713" : "");
+   t.setTextColor(inkOn(CHOICES[i]));
+  }
  }
 }

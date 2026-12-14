@@ -48,10 +48,10 @@ final class InsightsPage {
   if (es.isEmpty()) cc.addView(Kit.empty(a, "chart", "No spending", "Nothing noted in this month.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null)));
   else {
    int n = Math.min(es.size(), 6); long[] vals = new long[n + (es.size() > n ? 1 : 0)]; int[] cols = new int[vals.length]; long rest = 0;
-   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = pal[i % pal.length]; } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF94A3B8; }
+   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = pal[i % pal.length]; } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF64748B; }
    final List<Map.Entry<Long, Long>> esF = es; final int nF = n; Charts.Donut d = new Charts.Donut(a, vals, cols, Fmt.compact(pieOut), pieAll ? "all time" : pieYear ? String.valueOf(ym.getYear()) : Fmt.monthShort(ym) + " " + ym.getYear()); d.pick = idx -> categoryEntries(a, esF, nF, idx, pFrom, pTo); cc.addView(d, Ui.lpm(Ui.dp(190), Ui.dp(190), 0, 4, 0, 14)); ((LinearLayout.LayoutParams) d.getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
    for (int i = 0; i < Math.min(es.size(), 7); i++) { Store.Cat ct = cats.get(es.get(i).getKey()); long v = es.get(i).getValue(); int pct = pieOut > 0 ? (int) Math.round(100.0 * v / pieOut) : 0;
-    LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(8), 0, Ui.dp(8)); row.addView(Ui.badge(a, ct == null ? "other" : ct.icon, 34, pal[i % pal.length], 0xFFFFFFFF), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
+    LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(8), 0, Ui.dp(8)); row.addView(Ui.badge(a, ct == null ? "other" : ct.icon, 34, pal[i % pal.length], PieColors.inkOn(pal[i % pal.length])), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
     LinearLayout m = Ui.col(a); LinearLayout h = Ui.row(a); h.addView(Ui.text(a, ct == null ? "Other" : ct.name, 14.5f, Ui.ink, true), Ui.weight(1)); h.addView(Ui.text(a, Fmt.money(v) + "  " + pct + "%", 13, Ui.muted, true)); m.addView(h);
     Charts.Pace bar = new Charts.Pace(a, v / (float) es.get(0).getValue(), -1, pal[i % pal.length], Ui.surface2); m.addView(bar, Ui.lp(-1, Ui.dp(16))); row.addView(m, Ui.weight(1)); final int ri = i; Ui.tap(row, () -> categoryEntries(a, esF, nF, ri, pFrom, pTo)); cc.addView(row); }
   }
