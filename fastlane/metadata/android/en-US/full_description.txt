@@ -24,7 +24,7 @@ Safe to spend today, monthly budgets that carry what you did not spend into the 
 
 INSIGHTS
 
-Monthly and yearly reports, category and month comparisons, busiest days, cash against digital spending, and a rules based Ask Hisab AI that answers from your own entries. On phones with enough memory you can also download a small language model and run it on the device. That is optional and off by default.
+Monthly and yearly reports, category and month comparisons, busiest days, cash against digital spending, and Ask Hisab AI, which answers from your own entries. On phones with enough memory you can also download a small language model and run it on the device, so answers can be written in its own words; that is optional and off by default. Questions about the app itself, like what it can do or who made it, are answered from built-in text and never see your entries.
 
 OPTIONAL CAPTURE
 
@@ -32,7 +32,7 @@ UPI payment alerts: with your permission, Hisab reads payment alerts from the ap
 
 Bank SMS: alerts from 20 Indian banks are read on the phone. One time passwords and unclear formats are ignored.
 
-Bill photos: OCR reads the items and the GST from a photo of a bill. It uses Google's ML Kit, which needs Play services, and it is not in the F-Droid build yet.
+Bill photos: the on-device reader finds the lines on a photo of a bill, reads the items and the GST and works out the amounts. It runs PP-OCRv6 small on this phone through onnxruntime, both Apache-2.0, with no Google services and nothing sent anywhere. The reader's two model files, about 31 MB together, are downloaded once from Hisab's GitHub release and checked against their published SHA-256, so the first scan needs a connection.
 
 CSV and PDF import brings entries in from a spreadsheet, a statement or another expense app, with a review step before anything is saved.
 
