@@ -10,6 +10,10 @@ final class ModelChat {
  private ModelChat() {}
  static final String SYSTEM = "You are a helpful assistant inside the Hisab money app. Answer like a normal AI chat, clearly and briefly. You cannot see the user's Hisab entries now, so never invent their numbers. If asked about their own data, tell them to switch on Read in the chat settings.";
  static final String SYSTEM_DATA = "You are the assistant inside the Hisab money app. The user allowed you to read their Hisab data. Use ONLY the facts below for anything about their money. The numbers in the facts are exact: copy them, never change, add up or invent numbers. If the facts do not answer the question, say what is missing. Answer briefly.\nFACTS FROM HISAB:\n";
+ /** Sent instead of the normal system text when the model reasoned without answering and the question is asked again. */
+ static final String PLAIN = "Answer the user's message directly. Do not think out loud. Do not write a reasoning, a plan or an analysis. Do not write the words Thinking Process. Start your reply with the answer itself.";
+ /** Added when the user asked for Malayalam or wrote in it. */
+ static final String MALAYALAM = "The user wants Malayalam: write your reply in Malayalam using Malayalam script (മലയാളം). Do not reply in English and do not talk about the language, just answer in Malayalam.";
  static final String SYSTEM_GROUND = "You are inside the Hisab money app. Below is the exact answer Hisab already worked out from the user's own entries. Say it to the user in one or two friendly sentences. Copy every number exactly as written. Never add, remove, change or calculate a number.";
  private static java.lang.ref.WeakReference<TextView> liveViewW, liveStatW;
  static void live(TextView view, TextView stat) { liveViewW = new java.lang.ref.WeakReference<>(view); liveStatW = new java.lang.ref.WeakReference<>(stat); }
@@ -115,14 +119,28 @@ final class ModelChat {
  /** True when every number in the answer also appears in the source text. */
  static boolean numbersOk(String answer, String source) { java.util.Set<String> src = nums(source); for (String n : nums(answer)) if (!src.contains(n)) return false; return true; }
 
- static void send(MainActivity a, String text, String facts, List<String[]> log, Runnable rebuild) { send(a, text, facts, null, log, rebuild); }
+ static void send(MainActivity a, String text, String facts, List<String[]> log, Runnable rebuild) { send(a, text, facts, null, log, rebuild, false, false); }
+
+ /** True when the message asks for Malayalam or is written in Malayalam script. */
+ static boolean wantsMalayalam(String text) {
+  if (text == null) return false;
+  if (text.toLowerCase(java.util.Locale.ROOT).contains("malayalam") || text.contains("മലയാള")) return true;
+  for (int i = 0; i < text.length(); i++) { char c = text.charAt(i); if (c >= 0x0D00 && c <= 0x0D7F) return true; }
+  return false;
+ }
 
  /** Sends the typed text to the model. facts is null when Read is off. ground is Hisab's own exact answer that the model may only put in words. */
- static void send(MainActivity a, String text, String facts, String ground, List<String[]> log, Runnable rebuild) {
+ static void send(MainActivity a, String text, String facts, String ground, List<String[]> log, Runnable rebuild) { send(a, text, facts, ground, log, rebuild, false, false); }
+
+ /** plain asks for the answer with no reasoning at all; retried is true on the one second attempt. */
+ static void send(MainActivity a, String text, String facts, String ground, List<String[]> log, Runnable rebuild, boolean plain, boolean retried) {
   AiModels.M m = current(a);
   if (m == null || !AiEngine.installed(a)) { Toast.makeText(a, "Download the engine and a model first.", Toast.LENGTH_SHORT).show(); return; }
   List<String> roles = new ArrayList<>(), texts = new ArrayList<>(); roles.add("system");
-  texts.add(ground != null ? SYSTEM_GROUND : facts == null ? SYSTEM : SYSTEM_DATA + facts);
+  String sys = ground != null ? SYSTEM_GROUND : facts == null ? SYSTEM : SYSTEM_DATA + facts;
+  if (plain) sys = PLAIN + (facts == null ? "" : "\nFACTS FROM HISAB:\n" + facts);
+  if (wantsMalayalam(text)) sys = sys + " " + MALAYALAM;
+  texts.add(sys);
   if (ground == null) {
    int budget = 2000; List<String[]> hist = new ArrayList<>();
    for (int i = log.size() - 2; i >= 0 && hist.size() < 4; i--) {
@@ -133,14 +151,21 @@ final class ModelChat {
    roles.add("user"); texts.add(text.length() > 3000 ? text.substring(0, 3000) : text);
   } else { roles.add("user"); texts.add("Question: " + text + "\nHisab's exact answer: " + ground); }
   final String used = facts == null ? "" : " Hisab data used (exact): " + (facts.length() > 500 ? facts.substring(0, 500) + "..." : facts).replace("\n", " ");
-  AiEngine.cap = ground != null ? 420 : facts != null ? 700 : 1000;
-  AiEngine.ask(a, m, roles.toArray(new String[0]), texts.toArray(new String[0]), ground != null ? 0.3f : facts == null ? 0.7f : 0.4f,
+  AiEngine.cap = ground != null ? 420 : plain ? 320 : facts != null ? 700 : 1000;
+  AiEngine.ask(a, m, roles.toArray(new String[0]), texts.toArray(new String[0]), ground != null ? 0.3f : plain ? 0.6f : facts == null ? 0.7f : 0.4f,
    () -> a.runOnUiThread(ModelChat::paint),
    err -> a.runOnUiThread(() -> {
     String[] parts = ChatText.split(AiEngine.live.toString());
     String ans = parts[0].trim(), why = parts[1].trim(); String note = "";
     if (AiEngine.repeated) note += " Stopped early: the model began repeating itself.";
     if (AiEngine.capped) note += " The answer was cut off.";
+    if (AiEngine.thinkCut) note += " The reasoning was cut short so the answer could be asked for plainly.";
+    /* Only reasoning came back, or the reply is still the model's plan: ask once more, plainly, instead of telling the user to ask again. */
+    boolean planOnly = ChatText.looksLikePlan(ans);
+    if (ground == null && err == null && !retried && (ans.isEmpty() || planOnly)) {
+     AiEngine.stage = "Asking again for the answer"; a.runOnUiThread(ModelChat::paint);
+     send(a, text, facts, null, log, rebuild, true, true); return;
+    }
     if (ground != null) {
      if (ans.isEmpty() || !numbersOk(ans, ground)) { log.add(new String[]{"hisab", ground, "Hisab's own exact answer (the model's wording had a number that is not in your data, so it was not shown)." + note + used}); release(); rebuild.run(); return; }
      log.add(new String[]{"hisab", ans, "AI model wording of Hisab's exact answer, numbers checked. " + AiEngine.lastNote + note + used + (why.isEmpty() ? "" : "\n" + why)});

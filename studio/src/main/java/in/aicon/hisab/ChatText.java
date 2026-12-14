@@ -37,6 +37,22 @@ final class ChatText {
   return new String[]{s, think.toString().trim()};
  }
 
+ /**
+  * True when text that survived the split is still reasoning, not an answer: the model numbered its plan and stopped,
+  * or wrote a bold heading like "**Analyze the Request:**" with no reply after it. Short and planning-shaped only, so a
+  * real answer that happens to start with a numbered list is left alone.
+  */
+ static boolean looksLikePlan(String s) {
+  if (s == null) return false;
+  String t = s.trim(); if (t.isEmpty()) return false;
+  if (t.length() > 240) return false;
+  String low = t.toLowerCase(java.util.Locale.ROOT);
+  if (low.contains("analyze the request") || low.startsWith("thinking process") || low.startsWith("thinking:")) return true;
+  if (t.matches("(?s)^\\d+\\.\\s*(\\*\\*|Analyze|Check|Plan|Identify|Determine|Understand|Consider).*")) return true;
+  if (t.matches("(?s)^\\*\\*[^*]{1,60}:\\*\\*.*")) return true;
+  return false;
+ }
+
  /** Bold, italic, inline code, bullets, numbered items and headings as spans, with no raw markers left behind. */
  static CharSequence md(String src, int codeBg) {
   SpannableStringBuilder out = new SpannableStringBuilder();

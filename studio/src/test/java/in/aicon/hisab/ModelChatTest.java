@@ -16,7 +16,8 @@ public class ModelChatTest {
   List<byte[]> out = new ArrayList<>(); int i; int loadResult; String[] lastRoles, lastTexts; int loads;
   public int load(String p, int n, int t) { loads++; return loadResult; }
   public String chatPrompt(String[] r, String[] t) { lastRoles = r; lastTexts = t; return "<bos>p"; }
-  public int begin(String p, float t) { i = 0; return 5; }
+  List<List<byte[]>> seq = new ArrayList<>(); int run;
+  public int begin(String p, float t) { if (run < seq.size()) { out = seq.get(run); run++; } i = 0; return 5; }
   public byte[] next() { return i < out.size() ? out.get(i++) : null; }
   public void stop() { }
   public void unload() { }
@@ -54,6 +55,67 @@ public class ModelChatTest {
   for (int k = 0; k < 100 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
   assertEquals(1, f.loads); assertTrue(Arrays.asList(f.lastRoles).contains("assistant"));
  }
+ /** Waits for the answer to finish and for any automatic second attempt to finish too, then drains the main looper. */
+ static void settle() throws Exception {
+  for (int k = 0; k < 400; k++) {
+   org.robolectric.shadows.ShadowLooper.idleMainLooper();
+   if (!AiEngine.running) {
+    Thread.sleep(80); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+    if (!AiEngine.running) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); return; }
+   }
+   Thread.sleep(20);
+  }
+ }
+
+ /** The model reasoned and stopped without an answer: the app asks once more plainly and shows that answer. */
+ @Test public void reasoningWithoutAnAnswerIsAskedAgainOnce() throws Exception {
+  Fake f = new Fake();
+  List<byte[]> thinking = new ArrayList<>(); thinking.add("Thinking Process:\n\n1. **Analyze the Request:** the user says hello.\n".getBytes("UTF-8"));
+  List<byte[]> answer = new ArrayList<>(); answer.add("Hi! How can I help with your money today?".getBytes("UTF-8"));
+  f.seq.add(thinking); f.seq.add(answer);
+  MainActivity a = setup(f); ChatPage.open(a);
+  ChatPage.LOG.add(new String[]{"me", "hello", ""});
+  ModelChat.send(a, "hello", null, ChatPage.LOG, () -> { });
+  settle();
+  String[] last = ChatPage.LOG.get(ChatPage.LOG.size() - 1);
+  assertEquals("Hi! How can I help with your money today?", last[1]);
+  assertEquals(2, f.run);
+  assertTrue("the second attempt must ask for the answer with no reasoning", f.lastTexts[0].startsWith(ModelChat.PLAIN));
+  assertTrue(f.lastTexts[0].contains("Do not think out loud"));
+  assertFalse(AiEngine.thinkCut);
+ }
+
+ /** A real answer after the reasoning is shown as it is, with no second attempt. */
+ @Test public void reasoningThenAnswerNeedsNoSecondAttempt() throws Exception {
+  Fake f = new Fake();
+  List<byte[]> one = new ArrayList<>();
+  one.add("Thinking Process:\n\n1. **Analyze:** greet.\n\nHi there, ready when you are.".getBytes("UTF-8"));
+  f.seq.add(one);
+  MainActivity a = setup(f); ChatPage.open(a);
+  ChatPage.LOG.add(new String[]{"me", "hi", ""});
+  ModelChat.send(a, "hi", null, ChatPage.LOG, () -> { });
+  settle();
+  String[] last = ChatPage.LOG.get(ChatPage.LOG.size() - 1);
+  assertEquals("Hi there, ready when you are.", last[1]);
+  assertEquals(1, f.run);
+  assertFalse(f.lastTexts[0].startsWith(ModelChat.PLAIN));
+ }
+
+ /** Asking for Malayalam tells the model to answer in Malayalam, not about Malayalam. */
+ @Test public void malayalamRequestCarriesAMalayalamInstruction() throws Exception {
+  Fake f = new Fake();
+  List<byte[]> one = new ArrayList<>(); one.add("\u0d28\u0d2e\u0d38\u0d4d\u0d15\u0d3e\u0d30\u0d02".getBytes("UTF-8"));
+  f.seq.add(one);
+  MainActivity a = setup(f); ChatPage.open(a);
+  assertTrue(ModelChat.wantsMalayalam("Can you talk in malayalam language"));
+  assertTrue(ModelChat.wantsMalayalam("\u0d0e\u0d28\u0d4d\u0d24\u0d4a\u0d15\u0d4d\u0d15\u0d46 \u0d35\u0d3f\u0d36\u0d47\u0d37\u0d02"));
+  assertFalse(ModelChat.wantsMalayalam("what did I spend on tea"));
+  ChatPage.LOG.add(new String[]{"me", "Can you talk in malayalam language", ""});
+  ModelChat.send(a, "Can you talk in malayalam language", null, ChatPage.LOG, () -> { });
+  settle();
+  assertTrue(f.lastTexts[0].contains("\u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d02"));
+ }
+
  @Test public void loadFailureIsSaidInPlainWords() throws Exception {
   Fake f = new Fake(); f.loadResult = 2; MainActivity a = setup(f); ChatPage.open(a);
   ChatPage.LOG.add(new String[]{"me", "q", ""});
@@ -169,8 +231,8 @@ public class ModelChatTest {
   Fake f = new Fake(); for (int k = 0; k < 1400; k++) f.out.add(("w" + k + " ").getBytes());
   MainActivity a = setup(f); ChatPage.open(a); ChatPage.LOG.add(new String[]{"me", "q", ""});
   ModelChat.send(a, "q", null, ChatPage.LOG, () -> { });
-  for (int k = 0; k < 200 && AiEngine.running; k++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(50); }
-  assertEquals(1000, AiEngine.tokens); assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[2].contains("cut off"));
+  settle();
+  assertEquals(1000, AiEngine.tokens); String[] lastE = ChatPage.LOG.get(ChatPage.LOG.size() - 1); assertTrue("tokens=" + AiEngine.tokens + " capped=" + AiEngine.capped + " text=" + lastE[1] + " note=" + lastE[2], lastE[2].contains("cut off"));
  }
  @Test public void numberCheck() {
   assertTrue(ModelChat.numbersOk("You spent 10,025 this month, 3 times", "Spent 10025.00 total"));
