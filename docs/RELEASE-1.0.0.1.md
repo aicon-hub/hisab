@@ -20,6 +20,9 @@ The store build. Everything below is done from the tip of `glass-bg`, on one bra
 ## 4. Publish
 - GitHub release tagged `v1.0.0.1`, not a pre-release, target the exact commit hash.
 - Assets: both APKs and the three `libhisabllm` `.so` files.
+- Flavour split: the github APK is the GitHub release download, the foss APK is what F-Droid builds. Nothing goes to Play.
+- GitHub release notes must say: the github APK reads bills with Google's ML Kit first and falls back to PP-OCRv6 automatically; the foss build is PP-OCRv6 only, with no ML Kit in it.
+- Measured ML Kit payload in the github APK (debug build of 3654160, arm64 only): 12,348,823 bytes compressed, 11.8 MB, of which `lib/arm64-v8a/libmlkit_google_ocr_pipeline.so` is 11,064,544 bytes and the bundled model assets 1,284,049 bytes. Google's docs say about 4 MB; the shipped AAR is nearly three times that, so quote the measured figure, not the doc. Whole-APK difference github against foss: 62.18 MB against 47.42 MB.
 - Store upload is the user's: the fastlane folder carries title, short and full description, the changelog and the icon.
 
 ## 5. Upgrade check he will feel
