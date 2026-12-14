@@ -1,3 +1,6 @@
+Installing over the other build: the github and foss builds now share one version code, so you can install
+one over the other in either direction. Your entries and settings stay, and no uninstall is needed.
+
 First public release.
 
 Hisab keeps a money ledger on the phone. Spent, Income, Move, Lent and Borrowed entries, exact paise amounts, a keypad that adds inside the amount field, and quick entry in English, Malayalam or Manglish.
