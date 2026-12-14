@@ -175,16 +175,16 @@ final class ChatPage {
   LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
   GradientDrawable g = new GradientDrawable(); g.setColor(me ? Ui.accent : Ui.surface); g.setCornerRadius(Ui.dp(18)); b.setBackground(g);
   String[] parts = me ? new String[]{m[1], ""} : ChatText.split(m[1]);
-  CharSequence shown = me ? (CharSequence) m[1] : ChatText.md(parts[0], Ui.surface2);
+  CharSequence shown = me ? Links.tappable(m[1], Ui.onAccent) : Links.tappable(ChatText.md(parts[0], Ui.surface2));
   /* Explicit wrap width: a match-parent child inside a wrap-content bubble collapses the bubble to its narrowest sibling. */
-  b.addView(Ui.styled(a, shown, 14.5f, me ? Ui.onAccent : Ui.ink, false), new LinearLayout.LayoutParams(-2, -2));
+  b.addView(Links.attach(Ui.styled(a, shown, 14.5f, me ? Ui.onAccent : Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
   if (!me) {
    /* Reasoning and the run stats are for the curious, never for the answer itself. */
    String note = m.length > 2 ? m[2] : "";
    String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
    if (!extra.isEmpty()) {
     TextView more = Ui.text(a, L.t("Show details"), 11.5f, Ui.muted, true);
-    TextView detail = Ui.styled(a, ChatText.md(extra, 0), 11, Ui.muted, false); detail.setVisibility(View.GONE);
+    TextView detail = Links.attach(Ui.styled(a, Links.tappable(ChatText.md(extra, 0)), 11, Ui.muted, false)); detail.setVisibility(View.GONE);
     detail.setPadding(0, Ui.dp(6), 0, 0);
     Ui.tap(more, () -> { boolean open = detail.getVisibility() == View.VISIBLE; detail.setVisibility(open ? View.GONE : View.VISIBLE); more.setText(L.t(open ? "Show details" : "Hide details")); });
     b.addView(more, Ui.lpm(-2, -2, 0, 8, 0, 0)); b.addView(detail, Ui.lpm(-2, -2, 0, 0, 0, 0));

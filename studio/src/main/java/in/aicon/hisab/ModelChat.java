@@ -88,7 +88,7 @@ final class ModelChat {
  static void paint() {
   TextView liveView = liveViewW == null ? null : liveViewW.get(), liveStat = liveStatW == null ? null : liveStatW.get();
   if (liveView == null || liveStat == null) return;
-  String t = ChatText.split(AiEngine.live.toString())[0]; liveView.setText(t.isEmpty() ? "..." : ChatText.md(t, 0));
+  String t = ChatText.split(AiEngine.live.toString())[0]; liveView.setText(t.isEmpty() ? "..." : Links.tappable(ChatText.md(t, 0))); Links.attach(liveView);
   String s = AiEngine.running ? AiEngine.stage : "";
   if (AiEngine.tokens > 0) s = AiEngine.tokens + " pieces, " + String.format(java.util.Locale.US, "%.1f", AiEngine.tps()) + " per second";
   liveStat.setText(s + (AiEngine.running ? (s.isEmpty() ? "" : "  ") + (System.currentTimeMillis() - AiEngine.tStart) / 1000 + " s" : ""));

@@ -91,6 +91,18 @@ public class ChatShotTest {
   snap(a.getWindow().getDecorView(), name);
  }
 
+ @Test public void chatWithLinks() throws Exception {
+  new File(OUT).mkdirs();
+  ChatPage.LOG.clear();
+  ChatPage.LOG.add(new String[]{"me", "where is the docs page? https://github.com/aicon-hub/hisab/blob/main/docs/RELEASE-1.0.0.1.md and also www.example.com/help.", ""});
+  ChatPage.LOG.add(new String[]{"hisab", "The release checklist is at https://github.com/aicon-hub/hisab/blob/main/docs/RELEASE-1.0.0.1.md and the reader models come from https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/tree/main. Tap either to open it.", ""});
+  MainActivity a = ShotTest.start(false);
+  ChatPage.open(a); idle();
+  java.util.List<View> allv = new java.util.ArrayList<>(); collect(a.getWindow().getDecorView(), allv);
+  for (View v : allv) if (v instanceof ScrollView) ((ScrollView) v).scrollTo(0, 0);
+  snap(a.getWindow().getDecorView(), "chat-links-360");
+ }
+
  @Test public void chatGeneralMode() throws Exception {
   new File(OUT).mkdirs(); seed();
   MainActivity a = ShotTest.start(false);

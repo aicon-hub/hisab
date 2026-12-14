@@ -88,7 +88,7 @@ final class Sheets {
  }
 
  static void confirm(MainActivity a, String title, String body, String action, Runnable yes) {
-  LinearLayout c = sheetBody(a, title); TextView t = Ui.text(a, body, 14.5f, Ui.muted, false); t.setPadding(0, 0, 0, Ui.dp(18)); c.addView(t);
+  LinearLayout c = sheetBody(a, title); TextView t = Links.attach(Ui.styled(a, Links.tappable(L.t(body)), 14.5f, Ui.muted, false)); t.setPadding(0, 0, 0, Ui.dp(18)); c.addView(t);
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   LinearLayout r = Ui.row(a); TextView no = Ui.button(a, "Cancel", false), ok = Ui.button(a, action, true); r.addView(no, Ui.lpm(0, -2, 0, 0, 6, 0)); ((LinearLayout.LayoutParams) no.getLayoutParams()).weight = 1; r.addView(ok, Ui.lpm(0, -2, 6, 0, 0, 0)); ((LinearLayout.LayoutParams) ok.getLayoutParams()).weight = 1; c.addView(r);
   Ui.tap(no, () -> a.close(ref[0])); Ui.tap(ok, () -> { a.close(ref[0]); yes.run(); }); ref[0] = show(a, c);
