@@ -103,6 +103,28 @@ public class ChatShotTest {
   snap(a.getWindow().getDecorView(), "chat-links-360");
  }
 
+ @Test public void chatStripHiddenLight() throws Exception { strip(false, "chat-strip-hidden-light-360"); }
+ @Test public void chatStripHiddenDark() throws Exception { strip(true, "chat-strip-hidden-dark-360"); }
+ static void strip(boolean dark, String name) throws Exception {
+  new File(OUT).mkdirs();
+  ChatPage.LOG.clear();
+  for (int i = 0; i < 14; i++) {
+   ChatPage.LOG.add(new String[]{"me", "question " + (i + 1), ""});
+   ChatPage.LOG.add(new String[]{"hisab", "Answer " + (i + 1) + " with enough words to take a few lines inside the bubble, so the list really scrolls.", ""});
+  }
+  MainActivity a = ShotTest.start(dark);
+  ChatPage.open(a); idle();
+  /* The page is built on its first layout pass, so lay it out once before hiding the strip. */
+  View d = a.getWindow().getDecorView();
+  /* The page is built on its first draw, so draw it once, then hide the strip and draw again. */
+  snap(d, name + "-before");
+  java.util.List<View> sv = new java.util.ArrayList<>(); collect(d, sv);
+  for (View v : sv) if (v instanceof ScrollView) ((ScrollView) v).scrollTo(0, Ui.dp(420));
+  idle();
+  ChatPage.autoHide(a, false, false); idle();
+  snap(d, name);
+ }
+
  @Test public void chatGeneralMode() throws Exception {
   new File(OUT).mkdirs(); seed();
   MainActivity a = ShotTest.start(false);

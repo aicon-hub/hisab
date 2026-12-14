@@ -32,6 +32,44 @@ final class ChatPage {
  static void release() { topW = null; msgsW = null; scrollW = null; pending = null; pageOpen = false; }
  private static void scrollDown() { ScrollView s = scroll(); if (s != null) s.post(() -> s.fullScroll(View.FOCUS_DOWN)); }
  private static int contentHeight(ScrollView s) { return s.getChildCount() == 0 ? 0 : s.getChildAt(0).getHeight(); }
+ /** True while the strip above the messages is tucked away because the user is reading further down. */
+ private static boolean stripHidden;
+ /** The strip's own height, remembered so it can animate back to it after being collapsed. */
+ private static int stripHeight;
+
+ /** Slides the strip above the messages away while reading, and brings it back at the bottom. Animated, never a jump. */
+ static void autoHide(MainActivity a, boolean show) { autoHide(a, show, true); }
+
+ /** animate=false sets the end state at once; the render harness uses that, and so does a phone with animations off. */
+ static void autoHide(MainActivity a, boolean show, boolean animate) {
+  LinearLayout top = top();
+  if (top == null || top.getParent() == null) return;
+  if (stripHidden != show) return;
+  stripHidden = !show;
+  final LinearLayout strip = top;
+  if (!show && strip.getHeight() > 0) stripHeight = strip.getHeight();
+  boolean motion = animate && android.animation.ValueAnimator.areAnimatorsEnabled();
+  if (!motion) { setStrip(strip, !show); return; }
+  if (show) {
+   setStrip(strip, false);
+   strip.setTranslationY(-(stripHeight > 0 ? stripHeight : Ui.dp(120))); strip.setAlpha(0f);
+   strip.animate().translationY(0f).alpha(1f).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+  } else {
+   strip.animate().translationY(-(stripHeight > 0 ? stripHeight : Ui.dp(120))).alpha(0f).setDuration(170)
+    .setInterpolator(new android.view.animation.AccelerateInterpolator())
+    .withEndAction(() -> { setStrip(strip, true); strip.setTranslationY(0f); strip.setAlpha(1f); }).start();
+  }
+ }
+
+ /** Collapsed to nothing, or back to its own height. */
+ private static void setStrip(LinearLayout strip, boolean hidden) {
+  android.view.ViewGroup.LayoutParams p = strip.getLayoutParams();
+  if (p != null) { p.height = hidden ? 0 : android.view.ViewGroup.LayoutParams.WRAP_CONTENT; strip.setLayoutParams(p); }
+  strip.setVisibility(hidden ? View.GONE : View.VISIBLE);
+ }
+
+ /** After a rebuild: the strip keeps whatever state the user left it in. */
+ private static void applyStrip(LinearLayout top) { setStrip(top, stripHidden); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
  /* Built in and on by default: the switch in Chat settings is the way to turn each one off. */
@@ -57,6 +95,11 @@ final class ChatPage {
    frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
    /* The keyboard opening shrinks this list without changing its scroll position, which would leave the newest answer
       below the fold. When the height changes, keep the newest answer in view. */
+   scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+    boolean atBottom = y + scroll.getHeight() >= contentHeight(scroll) - Ui.dp(24);
+    if (atBottom || y < Ui.dp(8)) autoHide(a, true);
+    else if (y > oy + Ui.dp(6)) autoHide(a, false);
+   });
    scroll.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, orr, ob) -> {
     int was = (ob - ot), now = (bo - t);
     if (now == was) return;
@@ -166,6 +209,7 @@ final class ChatPage {
    card.addView(yes, Ui.lpm(-1, Ui.dp(56), 0, 10, 0, 0)); card.addView(no, Ui.lpm(-1, -2, 0, 8, 0, 0));
    msgs.addView(card, Ui.lpm(-1, -2, 0, 4, 0, 8));
   }
+  applyStrip(top);
   if (AiEngine.running) live(a);
   scrollDown();
  }
