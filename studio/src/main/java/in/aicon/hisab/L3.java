@@ -325,7 +325,6 @@ final class L3 {
   L.add("On-device reader", "ഈ ഫോണിൽ വായിക്കുന്നത്");
   L.add("Show details", "വിവരങ്ങൾ കാണിക്കുക");
   L.add("My money", "എന്റെ പണം");
-  L.add("Scan a bill photo", "ബിൽ ഫോട്ടോ സ്കാൻ ചെയ്യുക");
   L.add("Items and GST", "ഇനങ്ങളും GST-യും");
   L.add("General chat", "പൊതു സംഭാഷണം");
   L.add("Talk about anything else. Your entries stay out of it.", "മറ്റെന്തിനെക്കുറിച്ചും സംസാരിക്കാം. നിങ്ങളുടെ എൻട്രികൾ ഇതിൽ വരുന്നില്ല.");
