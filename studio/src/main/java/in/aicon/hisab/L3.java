@@ -30,6 +30,8 @@ final class L3 {
   {"avg " + AMT + " a day", "ദിവസം ശരാശരി $1"},
   {"Download (\\d[\\d.]* (?:GB|MB))", "$1 ഡൗൺലോഡ് ചെയ്യുക"},
   {"(\\d[\\d.]* (?:GB|MB)) download, needs (\\d+) GB memory\\. Q4 quantised\\.", "$1 ഡൗൺലോഡ്, $2 GB മെമ്മറി വേണം. Q4 ക്വാണ്ടൈസ്ഡ്."},
+  {"(.+) is (\\d[\\d.]* (?:GB|MB))\\. This phone is not on Wi-Fi, so this uses mobile data\\. It is downloaded once and kept on the phone\\.", "$1 $2 ആണ്. ഈ ഫോൺ Wi-Fi-ല് അല്ല, അതിനാൽ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കും. ഒരിക്കൽ മാത്രം ഡൗൺലോഡ് ചെയ്ത് ഫോണിൽ സൂക്ഷിക്കും."},
+  {"(\\d[\\d.]* (?:GB|MB)) will be downloaded from huggingface\\.co\\. Models are not used yet\\.", "$1 huggingface.co-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യും. മോഡലുകൾ ഇപ്പോൾ ഉപയോഗിക്കുന്നില്ല."},
   {"Active: (.+)", "സജീവം: $1"},
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
   {"Notes kept on (\\d+) days of (\\d+)", "$2-ൽ $1 ദിവസം കുറിപ്പുകൾ എഴുതി"},
@@ -187,6 +189,11 @@ final class L3 {
   L.add("With this on, Hisab looks at the text of every alert on this phone, in memory only, to find UPI payments. Alerts that are not UPI payments are dropped at once. Messaging and email apps are skipped. Turn it off to read only the apps in the list.", "ഇത് ഓണായിരിക്കുമ്പോൾ, UPI പേയ്മെന്റുകൾ കണ്ടെത്താൻ ഈ ഫോണിലെ എല്ലാ അലേർട്ടുകളുടെയും ടെക്സ്റ്റ് ഹിസാബ് മെമ്മറിയിൽ മാത്രം നോക്കും. UPI പേയ്മെന്റല്ലാത്ത അലേർട്ടുകൾ ഉടൻ ഒഴിവാക്കും. മെസേജിംഗ്, ഇമെയിൽ ആപ്പുകൾ ഒഴിവാക്കും. ലിസ്റ്റിലുള്ള ആപ്പുകൾ മാത്രം വായിക്കാൻ ഇത് ഓഫ് ചെയ്യുക.");
   L.add("Words to ignore", "അവഗണിക്കേണ്ട വാക്കുകൾ");
   L.add("You spend the most on Mondays.", "ഏറ്റവും കൂടുതൽ ചെലവ് തിങ്കളാഴ്ചകളിലാണ്.");
+  L.add("You spend the most on Sundays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ഞായറാഴ്ചകളിലാണ്.");
+  L.add("You spend the most on Tuesdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ചൊവ്വാഴ്ചകളിലാണ്.");
+  L.add("You spend the most on Thursdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് വ്യാഴാഴ്ചകളിലാണ്.");
+  L.add("You spend the most on Fridays.", "ഏറ്റവും കൂടുതൽ ചെലവ് വെള്ളിയാഴ്ചകളിലാണ്.");
+  L.add("You spend the most on Saturdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ശനിയാഴ്ചകളിലാണ്.");
   L.add("Your entries stay on this phone. If you want, Hisab can also keep a private backup in the hidden app folder of your own Google Drive, so a new phone can restore everything.", "നിങ്ങളുടെ എൻട്രികൾ ഈ ഫോണിൽ തന്നെ നിൽക്കും. വേണമെങ്കിൽ, നിങ്ങളുടെ സ്വന്തം Google Drive-ന്റെ മറഞ്ഞ ആപ്പ് ഫോൾഡറിൽ ഹിസാബ് ഒരു സ്വകാര്യ ബാക്കപ്പ് സൂക്ഷിക്കാം, പുതിയ ഫോണിൽ എല്ലാം പുനഃസ്ഥാപിക്കാം.");
   L.add("Your own formats", "നിങ്ങളുടെ സ്വന്തം ഫോർമാറ്റുകൾ");
   L.add("owes you", "നിങ്ങൾക്ക് കടപ്പെട്ടിരിക്കുന്നു");
@@ -340,6 +347,7 @@ final class L3 {
   L.add("Reasoning", "ചിന്തനം");
   L.add("The model thought out loud but did not answer. Ask again.", "മോഡൽ ചിന്തിച്ചെങ്കിലും ഉത്തരം നൽകിയില്ല. വീണ്ടും ചോദിക്കുക.");
   L.add("The answer was cut off.", "ഉത്തരം പൂർത്തിയായില്ല.");
+  L.add("Download over mobile data?", "മൊബൈൽ ഡാറ്റയിൽ ഡൗൺലോഡ് ചെയ്യണോ?");
   L.add("Read something", "എന്തെങ്കിലും വായിക്കുക");
   L.add("Photo", "ഫോട്ടോ");
   L.add("File", "ഫയൽ");

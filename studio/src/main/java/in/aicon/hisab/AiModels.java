@@ -139,6 +139,25 @@ final class AiModels {
  static long speed() { long dt = System.currentTimeMillis() - t0; return dt < 800 ? 0 : (done - d0) * 1000 / dt; }
 
  /** Starts or resumes a download. end runs on the worker thread with null on success, "paused" if paused, else the message. */
+ /** True when the phone is on a connection that can cost the user money, such as mobile data. */
+ static boolean metered(Context c) {
+  try {
+   android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+   android.net.Network n = cm == null ? null : cm.getActiveNetwork();
+   if (n == null) return false;
+   android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+   return cap != null && !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+  } catch (Throwable t) { return false; }
+ }
+
+ /** Starts the download, asking first when the phone is on mobile data: these files are large enough to cost real money. */
+ static void startGuarded(MainActivity a, M m, Runnable progress, java.util.function.Consumer<String> end) {
+  if (!metered(a)) { start(a, m, progress, end); return; }
+  Sheets.confirm(a, "Download over mobile data?",
+   m.name + " is " + mb(m.size) + ". This phone is not on Wi-Fi, so this uses mobile data. It is downloaded once and kept on the phone.",
+   "Download", () -> start(a, m, progress, end));
+ }
+
  static void start(Context c, M m, Runnable progress, java.util.function.Consumer<String> end) {
   if (active != null) return; active = m; pause = false; error = null; phase = "Downloading";
   POOL.execute(() -> {

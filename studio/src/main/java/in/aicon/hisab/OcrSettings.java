@@ -79,7 +79,7 @@ final class OcrSettings {
 
  static void next(MainActivity a, int i, Runnable[] build) {
   if (i >= AiModels.OCR.length) { a.runOnUiThread(build[0]); return; }
-  AiModels.start(a, AiModels.OCR[i], () -> { }, err -> a.runOnUiThread(() -> {
+  AiModels.startGuarded(a, AiModels.OCR[i], () -> { }, err -> a.runOnUiThread(() -> {
    if (err != null && !"paused".equals(err)) { a.toast(err, null); build[0].run(); return; }
    next(a, i + 1, build);
   }));

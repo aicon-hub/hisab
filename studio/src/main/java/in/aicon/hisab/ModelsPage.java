@@ -93,7 +93,8 @@ final class ModelsPage {
    TextView go = Ui.button(a, have > 0 ? "Resume download" : "Download " + AiModels.mb(m.size), true);
    Ui.tap(go, () -> {
     if (AiModels.busy()) { Toast.makeText(a, "One download at a time.", Toast.LENGTH_SHORT).show(); return; }
-    Sheets.confirm(a, "Download " + m.name + "?", AiModels.mb(m.size - have) + " will be downloaded from huggingface.co. This uses your data plan if you are not on Wi-Fi. Models are not used yet.", "Download", () -> {
+    boolean metered = AiModels.metered(a);
+    Sheets.confirm(a, metered ? "Download over mobile data?" : "Download " + m.name + "?", metered ? m.name + " is " + AiModels.mb(m.size - have) + ". This phone is not on Wi-Fi, so this uses mobile data. It is downloaded once and kept on the phone." : AiModels.mb(m.size - have) + " will be downloaded from huggingface.co. Models are not used yet.", "Download", () -> {
      AiModels.start(a, m, () -> { }, err -> a.runOnUiThread(() -> { if (err != null && !"paused".equals(err)) Toast.makeText(a, err, Toast.LENGTH_LONG).show(); LinearLayout cc = col(); if (cc != null) build(a, cc); }));
      build(a, c);
     });
