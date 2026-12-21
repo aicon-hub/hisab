@@ -14,16 +14,18 @@ import java.nio.charset.StandardCharsets;
 /** Versioned, authenticated encrypted local backup. Password never persisted. */
 final class Backup {
  static final byte[] MAGIC = {'H','I','S','A','B','2',0,1};
- static final int LIMIT=160*1024*1024, ITERATIONS=210000;
+ static final int LIMIT=160*1024*1024, LEGACY_LIMIT=64*1024*1024, ITERATIONS=210000;
  static final String[] TABLES={"prefs","account","category","person","tx","budget","goal","recur"};
  static byte[] crypt(byte[] input,char[] password,boolean encrypt) throws Exception {
-  byte[] salt=new byte[16],nonce=new byte[12],payload=input;
+  byte[] salt=new byte[16],nonce=new byte[12]; int off=0,len=input.length;
   if(encrypt){new SecureRandom().nextBytes(salt);new SecureRandom().nextBytes(nonce);}
-  else { if(input.length<52 || input.length>LIMIT || !Arrays.equals(MAGIC,Arrays.copyOf(input,8)))throw new IOException("Not a Hisab encrypted backup");salt=Arrays.copyOfRange(input,8,24);nonce=Arrays.copyOfRange(input,24,36);payload=Arrays.copyOfRange(input,36,input.length); }
+  else { if(input.length<52 || input.length>LIMIT || !Arrays.equals(MAGIC,Arrays.copyOf(input,8)))throw new IOException("Not a Hisab encrypted backup");salt=Arrays.copyOfRange(input,8,24);nonce=Arrays.copyOfRange(input,24,36);off=36;len=input.length-36; }
   PBEKeySpec spec=new PBEKeySpec(password,salt,ITERATIONS,256);
   byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();spec.clearPassword();
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(encrypt?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,nonce));cipher.updateAAD(MAGIC);
-  try {byte[] result=cipher.doFinal(payload);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}finally{Arrays.fill(key,(byte)0);}
+  try {byte[] result=cipher.doFinal(input,off,len);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}
+  catch(javax.crypto.AEADBadTagException e){throw new IOException("Wrong password or damaged backup");}
+  finally{Arrays.fill(key,(byte)0);}
  }
  static final byte[] MAGIC3 = {'H','I','S','A','B','3',0,1};
 
@@ -69,9 +71,10 @@ final class Backup {
    return Chunks.decrypting(in, Chunks.key(password, Arrays.copyOfRange(header, 8, 24)), header);
   }
   if (!Arrays.equals(MAGIC, magic)) throw new IOException("Not a Hisab encrypted backup");
+  // The old layout has one tag over the whole file, and the platform's GCM holds plaintext until that tag checks out, so this one is read whole. It is capped lower and says so rather than running out of memory.
   ByteArrayOutputStream all = new ByteArrayOutputStream(); all.write(magic);
   byte[] buf = new byte[8192]; int n;
-  while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > LIMIT) throw new IOException("Backup too large"); }
+  while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > LEGACY_LIMIT) throw new IOException("This backup was made by an older version of Hisab and is too large to open on this phone"); }
   return new ByteArrayInputStream(crypt(all.toByteArray(), password, false));
  }
 

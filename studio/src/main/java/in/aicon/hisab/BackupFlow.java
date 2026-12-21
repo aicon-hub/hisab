@@ -12,12 +12,18 @@ final class BackupFlow {
   a.toast(exporting ? "Encrypting backup..." : "Checking backup...", null);
   new Thread(() -> {
    try { if (exporting) export(a, uri, secret); else verify(a, uri, secret); }
-   catch (Exception e) { CrashLog.note(a, exporting ? "Backup.export" : "Backup.verify", e); a.runOnUiThread(() -> a.alert(exporting ? "Backup could not be saved" : "Wrong password or damaged backup. Nothing changed")); wipe(secret); }
+   catch (Exception e) { CrashLog.note(a, exporting ? "Backup.export" : "Backup.verify", e); a.runOnUiThread(() -> a.alert(exporting ? "Backup could not be saved" : why(e, "Wrong password or damaged backup. Nothing changed"))); wipe(secret); }
    finally { if (exporting) wipe(secret); }
   }, "hisab-backup").start();
  }
 
  private static void wipe(char[] s) { Arrays.fill(s, '\0'); }
+
+ /** The backup's own explanation when it has one for the user, otherwise the screen's general text. */
+ private static String why(Exception e, String fallback) {
+  String m = e.getMessage();
+  return m != null && m.startsWith("This backup was made by an older version") ? m : fallback;
+ }
 
  private static void export(MainActivity a, Uri uri, char[] secret) throws Exception {
   try (OutputStream out = a.getContentResolver().openOutputStream(uri, "wt")) {
@@ -52,7 +58,7 @@ final class BackupFlow {
    try (InputStream in = a.getContentResolver().openInputStream(uri)) {
     Backup.restore(a.db, Backup.openEncrypted(in, secret), true);
     a.runOnUiThread(() -> { a.closeAll(); a.applyTheme(); a.build(); Reminders.schedule(a, a.db); Undo.offer(a, "Backup restored"); });
-   } catch (Exception e) { CrashLog.note(a, "Backup.restore", e); a.runOnUiThread(() -> a.alert("Invalid backup. Your data was not changed")); }
+   } catch (Exception e) { CrashLog.note(a, "Backup.restore", e); a.runOnUiThread(() -> a.alert(why(e, "Invalid backup. Your data was not changed"))); }
    finally { wipe(secret); }
   }, "hisab-restore").start();
  }
