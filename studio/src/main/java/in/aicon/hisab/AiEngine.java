@@ -54,6 +54,16 @@ final class AiEngine {
  private static final ExecutorService POOL = Executors.newSingleThreadExecutor();
  static File file(android.content.Context c) { File d = new File(c.getFilesDir(), "ai-engine"); d.mkdirs(); return new File(d, "libhisabllm-" + VARIANTS[variant()] + ".so"); }
  static boolean installed(android.content.Context c) { return backend != JNI || (file(c).isFile() && new File(file(c).getPath() + ".ok").isFile()); }
+ /** Writes the "ready" marker for an engine file that has already passed its checksum. A marker failure must never throw it away. */
+ static void mark(android.content.Context c) { try { new File(file(c).getPath() + ".ok").createNewFile(); } catch (Throwable ignored) { } }
+ /** A finished engine file whose marker is missing, for example because the app was closed between saving and marking it. */
+ static boolean stranded(android.content.Context c) { return file(c).isFile() && !new File(file(c).getPath() + ".ok").isFile(); }
+ /** Adopts a finished engine file after one checksum check, instead of downloading it again. True when it was adopted. */
+ static boolean adopt(android.content.Context c) {
+  if (!stranded(c)) return false;
+  if (AiModels.hasher.apply(file(c)).equals(SHAS[variant()])) { mark(c); return true; }
+  file(c).delete(); return false;
+ }
 
  // ---- engine download ----
  static volatile boolean dl; static volatile long done; static volatile String dlError;
@@ -70,7 +80,9 @@ final class AiEngine {
      while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); done += n; if (done - last > 200000) { last = done; progress.run(); } }
     }
     if (part.length() != size() || !AiModels.sha256(part).equals(SHAS[variant()])) { part.delete(); throw new IOException("The engine file did not match its checksum and was discarded."); }
-    part.setReadOnly(); if (!part.renameTo(out)) throw new IOException("Could not save the engine."); out.setReadOnly(); new File(out.getPath() + ".ok").createNewFile();
+    part.setReadOnly(); if (!part.renameTo(out)) throw new IOException("Could not save the engine.");
+    try { out.setReadOnly(); } catch (Throwable ignored) { }
+    mark(c);
     File[] old = out.getParentFile().listFiles(); if (old != null) for (File o2 : old) if (!o2.getName().startsWith(out.getName())) o2.delete();
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    dl = false; dlError = err; end.accept(err);

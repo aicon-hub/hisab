@@ -123,6 +123,30 @@ final class AiModels {
  static File dir(Context c, M m) { return dir(c, m.sub); }
  static File file(Context c, M m) { return new File(dir(c, m), m.local); }
  static boolean installed(Context c, M m) { return file(c, m).isFile() && new File(dir(c, m), m.local + ".ok").isFile(); }
+ /** Writes the "ready" marker for a file that has already passed its checksum. A marker failure must never throw the file away. */
+ static void mark(Context c, M m) { try { new File(dir(c, m), m.local + ".ok").createNewFile(); } catch (Throwable ignored) { } }
+ /** A finished file whose marker is missing, for example because the app was closed between saving and marking it. */
+ static boolean stranded(Context c, M m) { return file(c, m).isFile() && !new File(dir(c, m), m.local + ".ok").isFile(); }
+ /** Swapped in tests so a check does not have to hash a gigabyte. Production always uses the real SHA-256. */
+ static java.util.function.Function<File, String> hasher = AiModels::sha256Quiet;
+ static String sha256Quiet(File f) { try { return sha256(f); } catch (Exception e) { return ""; } }
+ /** A file already on the phone that matches its checksum gets its marker back; anything else is removed. True when it was adopted. */
+ static boolean adopt(Context c, M m) {
+  if (!stranded(c, m)) return false;
+  if (hasher.apply(file(c, m)).equals(m.sha)) { mark(c, m); return true; }
+  file(c, m).delete(); return false;
+ }
+ private static boolean repairStarted;
+ /** Once per run, off the main thread: adopt finished downloads whose marker was lost instead of fetching them again. */
+ static void repair(Context c, Runnable done) {
+  if (repairStarted) return; repairStarted = true;
+  POOL.execute(() -> {
+   boolean changed = false;
+   for (M m : ALL) changed = adopt(c, m) || changed;
+   changed = AiEngine.adopt(c) || changed;
+   if (changed) done.run();
+  });
+ }
  static long partial(Context c, M m) { File f = new File(dir(c, m), m.local + ".part"); return f.isFile() ? f.length() : 0; }
  static void delete(Context c, M m) { file(c, m).delete(); new File(dir(c, m), m.local + ".ok").delete(); new File(dir(c, m), m.local + ".part").delete(); }
  static String sha256(File f) throws Exception {
@@ -184,7 +208,7 @@ final class AiModels {
     phase = "Checking"; progress.run();
     if (part.length() != m.size || !sha256(part).equals(m.sha)) { part.delete(); throw new IOException("The file did not match its checksum and was discarded. Try again."); }
     if (!part.renameTo(out)) throw new IOException("Could not save the file.");
-    new File(dir(c, m), m.local + ".ok").createNewFile();
+    mark(c, m);
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    active = null; phase = ""; error = "paused".equals(err) ? null : err; String fe = err; end.accept(fe);
   });

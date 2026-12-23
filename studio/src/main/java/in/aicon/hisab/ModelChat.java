@@ -24,6 +24,7 @@ final class ModelChat {
 
  /** Engine and model set-up cards. Returns true when a model is ready to answer. */
  static boolean setup(MainActivity a, LinearLayout box, Runnable rebuild) {
+  AiModels.repair(a, () -> a.runOnUiThread(rebuild));
   if (!in.aicon.hisab.platform.Platform.llm().downloadAllowed()) {
    LinearLayout card = Ui.card(a);
    card.addView(Ui.text(a, "AI models", 15, Ui.ink, true));

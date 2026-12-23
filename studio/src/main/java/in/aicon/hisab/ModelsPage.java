@@ -15,6 +15,7 @@ final class ModelsPage {
  static void open(MainActivity a) { Kit.page(a, "Hisab AI models", null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
 
  static void build(MainActivity a, LinearLayout c) {
+  AiModels.repair(a, () -> a.runOnUiThread(() -> build(a, c)));
   c.removeAllViews();
   LinearLayout intro = Ui.card(a);
   intro.addView(Ui.text(a, "Optional. Nothing is downloaded unless you tap Download.", 15, Ui.ink, true));
