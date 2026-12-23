@@ -208,11 +208,19 @@ final class ChatPage {
 
  static View footer(MainActivity a) {
   LinearLayout f = Ui.col(a); f.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(16));
-  EditText in = Sheets.field(a, "Ask anything, or type an entry (tea 20)", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+  /* With no engine or no model, entries and Hisab's own answers still work; only free-form questions need the model. The composer says so instead of letting a question die. */
+  boolean ready = ModelChat.ready(a);
+  EditText in = Sheets.field(a, ready ? "Ask anything, or type an entry (tea 20)" : "Type an entry like tea 20, or download a model to ask questions", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
   in.setTag("chatInput"); in.setMaxLines(4);
   MicButton mic = new MicButton(a);
-  android.widget.FrameLayout send = Ui.badge(a, "right", 42, Ui.accent, Ui.onAccent); send.setContentDescription(L.t("Send"));
-  Runnable go = () -> { String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return; in.setText(L.t("")); draft = ""; submit(a, s); };
+  android.widget.FrameLayout send = Ui.badge(a, "right", 42, ready ? Ui.accent : Ui.surface2, ready ? Ui.onAccent : Ui.muted);
+  send.setContentDescription(L.t(ready ? "Send" : "Send, needs a model")); send.setTag("chatSend");
+  Runnable go = () -> {
+   String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return;
+   draft = s;
+   /* The field is cleared only once the app has taken the message, so a question that needs a model keeps its words. */
+   if (submit(a, s)) { in.setText(L.t("")); draft = ""; }
+  };
   Ui.tap(send, go);
   VoicePill vp = new VoicePill(a);
   Ui.tap(mic, () -> { mic.setListening(true); Voice.tap(a, v -> { in.setText(v); in.setSelection(v.length()); go.run(); }, on -> a.runOnUiThread(() -> { mic.setListening(on); if (on) { in.setVisibility(View.GONE); send.setVisibility(View.GONE); vp.start(); } else { vp.stop(); in.setVisibility(View.VISIBLE); send.setVisibility(View.VISIBLE); } })); });
@@ -300,8 +308,8 @@ final class ChatPage {
   scrollDown();
  }
 
- /** Entry point for typed or spoken text. History is kept by default, so there is no first-run question. */
- static void submit(MainActivity a, String s) { run(a, s); }
+ /** Entry point for typed or spoken text. History is kept by default, so there is no first-run question. True when the message was taken. */
+ static boolean submit(MainActivity a, String s) { return run(a, s); }
 
 
  static void settings(MainActivity a) {
@@ -324,26 +332,41 @@ final class ChatPage {
   Sheets.show(a, c);
  }
 
- static void run(MainActivity a, String s) {
+ static boolean run(MainActivity a, String s) {
   String photo = pendingPhoto; pendingPhoto = null;
   if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
   /* General mode is picked before anything else, so no entry, bill or setting action can run in it. */
-  if (mode(a).equals("general")) { ModelChat.send(a, s, null, null, LOG, () -> { save(a); refresh(a); }); return; }
+  if (mode(a).equals("general")) return answer(a, s, null, null);
   String fixed = FixedFacts.answer(a, s);
-  if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return; }
+  if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return true; }
   ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
-  if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return; }
+  if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return true; }
   if (!r.act.isEmpty()) {
-   if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return; }
-   LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return;
+   if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return true; }
+   LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return true;
   }
   /* Routing before data: a greeting, a capability question or anything else with no money intent never sees the ledger,
      so the same spending block cannot come back for every question. */
   boolean money = read(a) && !r.intent.isEmpty();
   String facts = money ? ModelChat.facts(a, s, r) : null;
   String ground = money ? r.text : null;
-  ModelChat.send(a, s, facts, ground, LOG, () -> { save(a); refresh(a); });
+  return answer(a, s, facts, ground);
+ }
+
+ /** Hands the message to the model, or says in the transcript that a model is needed and offers the download, keeping the typed words. */
+ private static boolean answer(MainActivity a, String s, String facts, String ground) {
+  if (ModelChat.ready(a)) { ModelChat.send(a, s, facts, ground, LOG, () -> { save(a); refresh(a); }); return true; }
+  needsModel(a, s); return false;
+ }
+
+ /** No engine or no model yet: say so where the answer would have been, open the model sheet, and leave the question in the box. */
+ static void needsModel(MainActivity a, String s) {
+  /* The question was added to the transcript on the way in; take it back out, so it is not shown twice when it is sent again. */
+  if (!LOG.isEmpty()) { String[] last = LOG.get(LOG.size() - 1); if ("me".equals(last[0]) && s.equals(last[1])) LOG.remove(LOG.size() - 1); }
+  LOG.add(new String[]{"hisab", "This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", ""});
+  draft = s; save(a); refresh(a);
+  ModelsPage.open(a);
  }
 
  static void save(MainActivity a) {

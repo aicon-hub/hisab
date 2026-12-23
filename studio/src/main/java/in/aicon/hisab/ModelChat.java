@@ -135,7 +135,7 @@ final class ModelChat {
  /** plain asks for the answer with no reasoning at all; retried is true on the one second attempt. */
  static void send(MainActivity a, String text, String facts, String ground, List<String[]> log, Runnable rebuild, boolean plain, boolean retried) {
   AiModels.M m = current(a);
-  if (m == null || !AiEngine.installed(a)) { Toast.makeText(a, "Download the engine and a model first.", Toast.LENGTH_SHORT).show(); return; }
+  if (m == null || !AiEngine.installed(a)) { ChatPage.needsModel(a, text); return; }
   List<String> roles = new ArrayList<>(), texts = new ArrayList<>(); roles.add("system");
   String sys = ground != null ? SYSTEM_GROUND : facts == null ? SYSTEM : SYSTEM_DATA + facts;
   if (plain) sys = PLAIN + (facts == null ? "" : "\nFACTS FROM HISAB:\n" + facts);

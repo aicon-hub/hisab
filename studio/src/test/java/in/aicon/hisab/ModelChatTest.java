@@ -124,6 +124,25 @@ public class ModelChatTest {
   Thread.sleep(150); org.robolectric.shadows.ShadowLooper.idleMainLooper();
   String t = ChatPage.LOG.get(ChatPage.LOG.size() - 1)[1]; assertTrue(t, t.contains("Not enough memory"));
  }
+ /** No engine and no model: a question keeps its words, the transcript says why, and the model sheet opens instead of a toast. */
+ @Test public void questionWithoutAModelKeepsItsWords() throws Exception {
+  MainActivity a = ShotTest.start(false); AiEngine.backend = AiEngine.JNI; ChatPage.LOG.clear(); ChatPage.open(a);
+  assertFalse(ModelChat.ready(a));
+  android.widget.EditText in = a.root.findViewWithTag("chatInput"); android.view.View send = a.root.findViewWithTag("chatSend");
+  assertNotNull(in); assertNotNull(send);
+  in.setText("Hlo"); send.performClick();
+  assertEquals("Hlo", in.getText().toString());
+  assertEquals("Hlo", ChatPage.draft);
+  assertTrue(ChatPage.LOG.get(ChatPage.LOG.size() - 1)[1].contains("needs a model"));
+  for (String[] m : ChatPage.LOG) assertFalse("the question must not be left in the transcript as asked: " + m[1], "me".equals(m[0]) && "Hlo".equals(m[1]));
+ }
+ /** A typed entry still works with no model at all: Hisab's own parser handles it. */
+ @Test public void entryStillWorksWithoutAModel() throws Exception {
+  MainActivity a = ShotTest.start(false); AiEngine.backend = AiEngine.JNI; ChatPage.LOG.clear(); ChatPage.open(a);
+  assertFalse(ModelChat.ready(a));
+  assertTrue(ChatPage.submit(a, "tea 20"));
+  assertNotNull(ChatPage.pending); assertEquals("add", ChatPage.pending.act);
+ }
  @Test public void engineMissingCardAppearsWithoutBackend() throws Exception {
   MainActivity a = ShotTest.start(false); AiEngine.backend = AiEngine.JNI; ChatPage.LOG.clear(); ChatPage.open(a);
   assertFalse(AiEngine.installed(a)); assertNotNull(a.root.findViewWithTag("chatInput"));

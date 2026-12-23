@@ -54,6 +54,18 @@ public class ChatShotTest {
  static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }
 
  @Test public void chatLight() throws Exception { chat(false, "chat-light-360", false); }
+ /** No engine and no model: the composer says what it can do and the question keeps its words. */
+ @Test public void chatNeedsModel() throws Exception {
+  new File(OUT).mkdirs();
+  ChatPage.LOG.clear();
+  MainActivity a = ShotTest.start(false); AiEngine.backend = AiEngine.JNI;
+  ChatPage.open(a); idle();
+  android.widget.EditText in = a.root.findViewWithTag("chatInput"); if (in != null) in.setText("Hlo");
+  android.view.View send = a.root.findViewWithTag("chatSend"); if (send != null) send.performClick();
+  idle(); a.closeAll(); ChatPage.open(a); idle();
+  snap(a.getWindow().getDecorView(), "chat-needs-model-360");
+  if (in != null) System.out.println("typed text kept: " + in.getText());
+ }
  @Test public void entrySheetWithScanRow() throws Exception {
   new File(OUT).mkdirs();
   MainActivity a = ShotTest.start(false);
