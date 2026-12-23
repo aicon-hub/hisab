@@ -31,6 +31,7 @@ final class L3 {
   {"Download (\\d[\\d.]* (?:GB|MB))", "$1 ഡൗൺലോഡ് ചെയ്യുക"},
   {"(\\d[\\d.]* (?:GB|MB)) download, needs (\\d+) GB memory\\. Q4 quantised\\.", "$1 ഡൗൺലോഡ്, $2 GB മെമ്മറി വേണം. Q4 ക്വാണ്ടൈസ്ഡ്."},
   {"(.+) is (\\d[\\d.]* (?:GB|MB))\\. This phone is not on Wi-Fi, so this uses mobile data\\. It is downloaded once and kept on the phone\\.", "$1 $2 ആണ്. ഈ ഫോൺ Wi-Fi-ല് അല്ല, അതിനാൽ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കും. ഒരിക്കൽ മാത്രം ഡൗൺലോഡ് ചെയ്ത് ഫോണിൽ സൂക്ഷിക്കും."},
+  {"(\\d+) people who owe you have no number saved, so are not reminded\\. Add numbers in People to include them\\.", "$1 പേരുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ."},
   {"(\\d[\\d.]* (?:GB|MB)) will be downloaded from huggingface\\.co\\. Models are not used yet\\.", "$1 huggingface.co-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യും. മോഡലുകൾ ഇപ്പോൾ ഉപയോഗിക്കുന്നില്ല."},
   {"Active: (.+)", "സജീവം: $1"},
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
@@ -182,7 +183,7 @@ final class L3 {
   L.add("WHO'S IN (BESIDES YOU)", "ആരൊക്കെ ഉണ്ട് (നിങ്ങളെ കൂടാതെ)");
   L.add("Waiting for you", "നിങ്ങൾക്കായി കാത്തിരിക്കുന്നു");
   L.add("Waiting, log, added", "കാത്തിരിക്കുന്നു, ലോഗ്, ചേർത്തു");
-  L.add("WhatsApp opens the chat with the message written; Android does not allow apps to send WhatsApp messages automatically, so you press send there. SMS is sent by your phone without another tap when SMS is chosen. Standard carrier SMS charges apply to SMS. Reminders go only to people who owe you right now, never about what you owe others.", "WhatsApp സന്ദേശം എഴുതി ചാറ്റ് തുറക്കും; Android ആപ്പുകളെ സ്വയം WhatsApp സന്ദേശം അയക്കാൻ അനുവദിക്കുന്നില്ല, അതിനാൽ അവിടെ നിങ്ങൾ send അമർത്തണം. SMS തിരഞ്ഞെടുത്താൽ വേറെ ടാപ്പ് ഇല്ലാതെ നിങ്ങളുടെ ഫോൺ തന്നെ SMS അയക്കും. SMS-ന് സാധാരണ കാരിയർ നിരക്കുകൾ ബാധകം. ഓർമ്മപ്പെടുത്തലുകൾ ഇപ്പോൾ നിങ്ങൾക്ക് കടപ്പെട്ടവർക്ക് മാത്രം പോകും, നിങ്ങൾ മറ്റുള്ളവർക്ക് കൊടുക്കാനുള്ളതിനെക്കുറിച്ച് ഒരിക്കലുമില്ല.");
+  L.add("WhatsApp opens the chat with the message written; Android does not allow apps to send WhatsApp messages automatically, so you press send there. SMS opens your messaging app the same way: nothing is sent until you press send there. Standard carrier SMS charges apply to SMS. Reminders go only to people who owe you right now, never about what you owe others.", "WhatsApp സന്ദേശം എഴുതി ചാറ്റ് തുറക്കും; Android ആപ്പുകളെ സ്വയം WhatsApp സന്ദേശം അയക്കാൻ അനുവദിക്കുന്നില്ല, അതിനാൽ അവിടെ നിങ്ങൾ send അമർത്തണം. SMS ഉം അതുപോലെ നിങ്ങളുടെ സന്ദേശ ആപ്പ് തുറക്കും; അവിടെ send അമർത്തുന്നതുവരെ ഒന്നും അയക്കില്ല. SMS-ന് കാരിയർ ചാർജ് ബാധകമാണ്. നിങ്ങൾക്ക് കിട്ടാനുള്ളവർക്ക് മാത്രമാണ് ഓർമ്മപ്പെടുത്തൽ പോകുന്നത്.");
   L.add("When a payment is found", "ഒരു പേയ്മെന്റ് കണ്ടെത്തുമ്പോൾ");
   L.add("Where it went", "എവിടെ പോയി");
   L.add("Which models for how much memory", "ഏത് മെമ്മറിക്ക് ഏത് മോഡലുകൾ");
@@ -351,6 +352,8 @@ final class L3 {
   L.add("Type an entry like tea 20, or download a model to ask questions", "ചായ 20 പോലെ ഒരു കണക്ക് ടൈപ്പ് ചെയ്യൂ, അല്ലെങ്കിൽ ചോദ്യങ്ങൾക്കായി ഒരു മോഡൽ ഡൗൺലോഡ് ചെയ്യൂ");
   L.add("Send, needs a model", "അയയ്ക്കുക, മോഡൽ വേണം");
   L.add("Weak: 12 or more characters is much better", "ദുർബലം: 12 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ അക്ഷരങ്ങൾ നല്ലതാണ്");
+  L.add("1 person who owes you has no number saved, so is not reminded. Add one in People to include them.", "നിങ്ങൾക്ക് കടപ്പെട്ട ഒരാളുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ.");
+  L.add("Reminders arrive as a daily notification that opens the chat or your messaging app with the message ready. Hisab never sends anything itself: you press send each time. Standard carrier SMS charges apply if you choose SMS. You can turn this off any time.", "ഓർമ്മപ്പെടുത്തലുകൾ ദിവസേന ഒരു നോട്ടിഫിക്കേഷനായി വരും, അത് സന്ദേശം എഴുതി ചാറ്റോ സന്ദേശ ആപ്പോ തുറക്കും. ഹിസാബ് സ്വയം ഒന്നും അയക്കില്ല: ഓരോ തവണയും നിങ്ങൾ send അമർത്തണം. SMS തിരഞ്ഞെടുത്താൽ കാരിയർ ചാർജ് ബാധകമാണ്. എപ്പോൾ വേണമെങ്കിലും ഓഫാക്കാം.");
   L.add("Strong password", "ശക്തമായ പാസ്‌വേഡ്");
   L.add("Fair: add a number or a symbol", "മെച്ചപ്പെടുത്താം: ഒരു അക്കമോ ചിഹ്നമോ ചേർക്കൂ");
   L.add("This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", "ഇതിന് ഫോണിൽ ഒരു മോഡൽ വേണം. ഒരു മോഡൽ തിരഞ്ഞെടുത്ത് ഡൗൺലോഡ് ചെയ്തതിന് ശേഷം വീണ്ടും അയയ്ക്കൂ. നിങ്ങളുടെ വാക്കുകൾ ടൈപ്പ് ചെയ്തിടത്ത് തന്നെ ഉണ്ടാകും.");

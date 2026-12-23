@@ -6,7 +6,6 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
-import android.telephony.SmsManager;
 import android.widget.*;
 import java.util.*;
 
@@ -68,20 +67,10 @@ public final class AutoRemind extends BroadcastReceiver {
    if (n >= MAX_PER_RUN) break; // the rest are picked up on the next daily check
    long net = db.net(p.id);
    String text = PeoplePage.reminderText(db, p, net);
-   boolean sms = channel.equals("SMS") && c.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-   if (sms && sendSms(c, p.phone, text)) db.setPref("autoReminded:" + p.id, "" + System.currentTimeMillis());
-   else { notifyPerson(c, nm, p, net, text, channel.equals("SMS")); db.setPref("autoReminded:" + p.id, "" + System.currentTimeMillis()); }
+   /* Never sent by Hisab: the notification opens the messaging app with the words ready and he presses send. */
+   notifyPerson(c, nm, p, net, text, channel.equals("SMS")); db.setPref("autoReminded:" + p.id, "" + System.currentTimeMillis());
    n++;
   }
- }
-
- static boolean sendSms(Context c, String phone, String text) {
-  try {
-   SmsManager sm = Build.VERSION.SDK_INT >= 31 ? c.getSystemService(SmsManager.class) : SmsManager.getDefault();
-   ArrayList<String> parts = sm.divideMessage(text);
-   sm.sendMultipartTextMessage(Phone.normalise(phone), null, parts, null, null);
-   return true;
-  } catch (Exception e) { return false; }
  }
 
  static void notifyPerson(Context c, NotificationManager nm, Store.Person p, long net, String text, boolean smsChannel) {
@@ -103,10 +92,9 @@ public final class AutoRemind extends BroadcastReceiver {
    LinearLayout sw = Ui.row(a); sw.setPadding(0, Ui.dp(14), 0, Ui.dp(14)); sw.addView(Ui.text(a, "Automatic due reminders", 15, Ui.ink, true), Ui.weight(1)); Switch on = Ui.toggle(a); on.setChecked(db.flag("autoRemind", false)); sw.addView(on); c.addView(sw);
    on.setOnCheckedChangeListener((v, enabled) -> {
     if (!enabled) { db.setPref("autoRemind", "0"); schedule(a, db); return; }
-    Sheets.confirm(a, "Turn on automatic reminders?", "WhatsApp reminders arrive as a daily notification that opens the chat with the message ready - you press send there. If you choose SMS, your phone sends the message itself and your carrier's SMS charges apply. You can turn this off any time.", "Turn on", () -> {
+    Sheets.confirm(a, "Turn on automatic reminders?", "Reminders arrive as a daily notification that opens the chat or your messaging app with the message ready. Hisab never sends anything itself: you press send each time. Standard carrier SMS charges apply if you choose SMS. You can turn this off any time.", "Turn on", () -> {
      db.setPref("autoRemind", "1"); schedule(a, db);
      if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 74);
-     if (db.pref("autoRemindChannel", "WhatsApp").equals("SMS")) a.requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 73);
      a.refresh();
     }); v.setOnCheckedChangeListener(null); v.setChecked(false);
    });
@@ -120,10 +108,11 @@ public final class AutoRemind extends BroadcastReceiver {
    String channel = db.pref("autoRemindChannel", "WhatsApp");
    c.addView(Settings.item(a, "sms", "Send by", channel, () -> Sheets.pick(a, "Send by", Arrays.asList("WhatsApp", "SMS"), null, channel.equals("SMS") ? 1 : 0, i -> {
     db.setPref("autoRemindChannel", i == 1 ? "SMS" : "WhatsApp");
-    if (i == 1 && a.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 73);
     a.refresh();
    })));
-   c.addView(Ui.text(a, "WhatsApp opens the chat with the message written; Android does not allow apps to send WhatsApp messages automatically, so you press send there. SMS is sent by your phone without another tap when SMS is chosen. Standard carrier SMS charges apply to SMS. Reminders go only to people who owe you right now, never about what you owe others.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 14, 0, 12));
+   c.addView(Ui.text(a, "WhatsApp opens the chat with the message written; Android does not allow apps to send WhatsApp messages automatically, so you press send there. SMS opens your messaging app the same way: nothing is sent until you press send there. Standard carrier SMS charges apply to SMS. Reminders go only to people who owe you right now, never about what you owe others.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 14, 0, 12));
+   int noNumber = 0; for (Store.Person p : db.people()) if (db.net(p.id) > 0 && p.phone.isEmpty()) noNumber++;
+   if (noNumber > 0) c.addView(Ui.text(a, noNumber == 1 ? "1 person who owes you has no number saved, so is not reminded. Add one in People to include them." : noNumber + " people who owe you have no number saved, so are not reminded. Add numbers in People to include them.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
    List<Store.Person> waiting = due(db, System.currentTimeMillis());
    c.addView(Ui.text(a, db.flag("autoRemind", false) ? (waiting.isEmpty() ? "Nobody is due a reminder right now." : waiting.size() + (waiting.size() == 1 ? " person is" : " people are") + " due at the next daily check.") : "Automatic reminders are off.", 13, Ui.muted, true), Ui.lpm(-1, -2, 0, 4, 0, 0));
   });
