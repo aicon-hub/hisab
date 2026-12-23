@@ -123,7 +123,7 @@ final class EntrySheet {
  /** A small hint chip next to the account/date chips: explains what they do, for new users. */
  static View infoChip(MainActivity a) {
   LinearLayout l = Ui.row(a); l.setGravity(Gravity.CENTER); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(11), Ui.dp(9), Ui.dp(11), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44));
-  l.addView(Ui.icon(a, "info", 18, Ui.muted)); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, () -> chipGuide(a)); return l;
+  l.addView(Ui.icon(a, "info", 18, Ui.muted)); l.setContentDescription(L.t("What the chips do")); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, () -> chipGuide(a)); return l;
  }
  static void chipGuide(MainActivity a) {
   LinearLayout c = Sheets.sheetBody(a, "Quick choices");

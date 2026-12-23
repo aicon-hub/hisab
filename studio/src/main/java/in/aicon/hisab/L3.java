@@ -355,6 +355,7 @@ final class L3 {
   L.add("1 person who owes you has no number saved, so is not reminded. Add one in People to include them.", "നിങ്ങൾക്ക് കടപ്പെട്ട ഒരാളുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ.");
   L.add("Reminders arrive as a daily notification that opens the chat or your messaging app with the message ready. Hisab never sends anything itself: you press send each time. Standard carrier SMS charges apply if you choose SMS. You can turn this off any time.", "ഓർമ്മപ്പെടുത്തലുകൾ ദിവസേന ഒരു നോട്ടിഫിക്കേഷനായി വരും, അത് സന്ദേശം എഴുതി ചാറ്റോ സന്ദേശ ആപ്പോ തുറക്കും. ഹിസാബ് സ്വയം ഒന്നും അയക്കില്ല: ഓരോ തവണയും നിങ്ങൾ send അമർത്തണം. SMS തിരഞ്ഞെടുത്താൽ കാരിയർ ചാർജ് ബാധകമാണ്. എപ്പോൾ വേണമെങ്കിലും ഓഫാക്കാം.");
   L.add("Strong password", "ശക്തമായ പാസ്‌വേഡ്");
+  L.add("What the chips do", "ഈ ചിപ്പുകൾ എന്തിനാണ്");
   L.add("Fair: add a number or a symbol", "മെച്ചപ്പെടുത്താം: ഒരു അക്കമോ ചിഹ്നമോ ചേർക്കൂ");
   L.add("This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", "ഇതിന് ഫോണിൽ ഒരു മോഡൽ വേണം. ഒരു മോഡൽ തിരഞ്ഞെടുത്ത് ഡൗൺലോഡ് ചെയ്തതിന് ശേഷം വീണ്ടും അയയ്ക്കൂ. നിങ്ങളുടെ വാക്കുകൾ ടൈപ്പ് ചെയ്തിടത്ത് തന്നെ ഉണ്ടാകും.");
   L.add("This backup was made by an older version of Hisab and is too large to open on this phone", "ഇത് ഹിസാബിന്റെ പഴയ പതിപ്പിൽ എടുത്ത ബാക്കപ്പാണ്. ഈ ഫോണിൽ തുറക്കാൻ ഇത് വളരെ വലുതാണ്.");

@@ -430,7 +430,7 @@ public class MainActivity extends Activity {
  Layer open(Supplier<View> build, boolean sheet) {
   Layer l = new Layer(); l.build = build; l.sheet = sheet;
   l.holder = new FrameLayout(this); l.holder.setClickable(true);
-  View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+  View scrim = new View(this); scrim.setBackgroundColor(Ui.scrim); scrim.setContentDescription(L.t("Close")); l.holder.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
   l.panel = Glass.frostHost(this);
   FrameLayout.LayoutParams pp;
   if (sheet) { pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); pp.topMargin = topInset;
