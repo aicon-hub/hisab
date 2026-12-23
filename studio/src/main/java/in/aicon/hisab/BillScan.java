@@ -21,6 +21,10 @@ final class BillScan {
 
  static final class Bill {
   LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = ""; int rows;
+  /** What the paper says, so the app can compare instead of guessing: printed total, discounts, rounding. */
+  long total, discount, roundOff; boolean totalFound;
+  /** Items plus GST minus discounts and rounding, against the printed total. Zero when there is no total to compare with. */
+  long difference() { if (!totalFound) return 0; long sum = gst - discount + roundOff; for (OcrParse.Entry e : items) sum += e.amount; return sum - total; }
  }
 
  static void open(MainActivity a) {
@@ -131,9 +135,13 @@ final class BillScan {
    long amt = trailingAmount(row);
    if (amt <= 0) continue;
    String low = join(row).toLowerCase(Locale.ROOT);
+   /* A discount or a rounding line is part of what the paper adds up to, so it is kept rather than dropped as a header. */
+   if (low.matches(".*\\b(discount|disc\\.?|less|savings|offer|scheme)\\b.*")) { b.discount += amt; continue; }
+   if (low.matches(".*\\b(round ?(off|ed)|rounding)\\b.*")) { b.roundOff += amt; continue; }
    if (low.matches(".*\\b(cgst|sgst|utgst|igst)\\b.*")) split += amt;
    else if (low.matches(".*\\b(total tax|total gst|gst total|tax total|gst amount|tax amount)\\b.*")) summary = Math.max(summary, amt);
    else if (low.matches(".*gst\\s*[@(].*")) breakup += amt;
+   if (TOTAL_WORD.matcher(low).find()) { b.total = amt; b.totalFound = true; }
   }
   b.gst = summary > 0 ? summary : (split > 0 ? split : breakup);
   return b;
