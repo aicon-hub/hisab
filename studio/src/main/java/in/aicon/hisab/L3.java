@@ -350,6 +350,9 @@ final class L3 {
   L.add("Download over mobile data?", "മൊബൈൽ ഡാറ്റയിൽ ഡൗൺലോഡ് ചെയ്യണോ?");
   L.add("Type an entry like tea 20, or download a model to ask questions", "ചായ 20 പോലെ ഒരു കണക്ക് ടൈപ്പ് ചെയ്യൂ, അല്ലെങ്കിൽ ചോദ്യങ്ങൾക്കായി ഒരു മോഡൽ ഡൗൺലോഡ് ചെയ്യൂ");
   L.add("Send, needs a model", "അയയ്ക്കുക, മോഡൽ വേണം");
+  L.add("Weak: 12 or more characters is much better", "ദുർബലം: 12 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ അക്ഷരങ്ങൾ നല്ലതാണ്");
+  L.add("Strong password", "ശക്തമായ പാസ്‌വേഡ്");
+  L.add("Fair: add a number or a symbol", "മെച്ചപ്പെടുത്താം: ഒരു അക്കമോ ചിഹ്നമോ ചേർക്കൂ");
   L.add("This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", "ഇതിന് ഫോണിൽ ഒരു മോഡൽ വേണം. ഒരു മോഡൽ തിരഞ്ഞെടുത്ത് ഡൗൺലോഡ് ചെയ്തതിന് ശേഷം വീണ്ടും അയയ്ക്കൂ. നിങ്ങളുടെ വാക്കുകൾ ടൈപ്പ് ചെയ്തിടത്ത് തന്നെ ഉണ്ടാകും.");
   L.add("This backup was made by an older version of Hisab and is too large to open on this phone", "ഇത് ഹിസാബിന്റെ പഴയ പതിപ്പിൽ എടുത്ത ബാക്കപ്പാണ്. ഈ ഫോണിൽ തുറക്കാൻ ഇത് വളരെ വലുതാണ്.");
   L.add("Read something", "എന്തെങ്കിലും വായിക്കുക");

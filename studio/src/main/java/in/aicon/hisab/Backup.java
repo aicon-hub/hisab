@@ -228,9 +228,25 @@ final class Backup {
    int minute=Integer.parseInt(db.pref("remindAt","1230"));if(minute<0||minute>1439)throw new IOException("Invalid reminder");Long.parseLong(db.pref("lastAcc","0"));
  }
  static byte[] read(InputStream in) throws Exception {if(in==null)throw new IOException("File unavailable");try(InputStream src=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=src.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("File too large");out.write(buf,0,n);}return out.toByteArray();}}
+ /** Plain-words strength for the backup password. The rule is advice, not a gate: eight characters is still the minimum. */
+ static String strength(String p) {
+  if (p == null || p.isEmpty()) return "";
+  boolean digit = false, symbol = false;
+  for (int i = 0; i < p.length(); i++) { char ch = p.charAt(i); if (Character.isDigit(ch)) digit = true; else if (!Character.isLetter(ch) && !Character.isWhitespace(ch)) symbol = true; }
+  if (p.length() < 12) return "Weak: 12 or more characters is much better";
+  return digit || symbol ? "Strong password" : "Fair: add a number or a symbol";
+ }
+
  static void password(MainActivity a,boolean exporting){
   LinearLayout c=Sheets.sheetBody(a,exporting?"Encrypted backup":"Restore backup");c.addView(Ui.text(a,exporting?"Choose a password of at least 8 characters. It is not saved and cannot be recovered. Backup includes entries, people, settings and profile photo.":"Select a Hisab .hisab file and enter its password. Restore replaces all local data only after the file is verified. Keep a backup first.",14,Ui.muted,false));
-  EditText pass=Sheets.field(a,"Password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);c.addView(pass,Ui.lpm(-1,-2,0,16,0,0));EditText confirm=Sheets.field(a,"Repeat password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);if(exporting)c.addView(confirm,Ui.lpm(-1,-2,0,10,0,0));
+  EditText pass=Sheets.field(a,"Password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);c.addView(pass,Ui.lpm(-1,-2,0,16,0,0));
+  /* Feedback on the password as it is typed. The eight-character minimum and old backups are unchanged. */
+  TextView hint=Ui.text(a,"",12,Ui.muted,false);if(exporting){c.addView(hint,Ui.lpm(-1,-2,0,6,0,0));pass.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int st,int n,int a2){}
+   public void onTextChanged(CharSequence s,int st,int b,int c2){}
+   public void afterTextChanged(android.text.Editable e){hint.setText(L.t(strength(e.toString())));}
+  });}
+  EditText confirm=Sheets.field(a,"Repeat password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);if(exporting)c.addView(confirm,Ui.lpm(-1,-2,0,10,0,0));
   TextView go=Ui.button(a,exporting?"Choose where to save":"Choose backup file",true);c.addView(go,Ui.lpm(-1,-2,0,16,0,0));MainActivity.Layer[] layer=new MainActivity.Layer[1];
   Ui.tap(go,()->{String p=pass.getText().toString();if(p.length()<8||(exporting&&!p.equals(confirm.getText().toString()))){a.toast(exporting?"Use 8+ characters and matching passwords":"Enter the backup password",null);return;}char[] secret=p.toCharArray();pass.setText(L.t(""));confirm.setText(L.t(""));a.close(layer[0]);
    Intent i=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType(exporting?"application/octet-stream":"*/*").addCategory(Intent.CATEGORY_OPENABLE);if(exporting)i.putExtra(Intent.EXTRA_TITLE,"Hisab-"+java.time.LocalDate.now()+".hisab");

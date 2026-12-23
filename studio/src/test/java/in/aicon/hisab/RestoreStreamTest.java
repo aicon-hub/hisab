@@ -51,6 +51,15 @@ public class RestoreStreamTest {
   plain.close();
  }
 
+ /** Advice only: the eight-character minimum and old backups do not change. */
+ @Test public void passwordStrengthSaysWhatToAdd() {
+  assertEquals("", Backup.strength(""));
+  assertTrue(Backup.strength("short12").startsWith("Weak"));
+  assertTrue(Backup.strength("elevenchars").startsWith("Weak"));
+  assertTrue(Backup.strength("twelvecharsx").startsWith("Fair"));
+  assertEquals("Strong password", Backup.strength("twelvechars1"));
+  assertEquals("Strong password", Backup.strength("twelvechars!"));
+ }
  @Test public void newBackupOpensAsAStream() throws Exception {
   Store db = fresh(); seed(db, 400);
   ByteArrayOutputStream file = new ByteArrayOutputStream();
