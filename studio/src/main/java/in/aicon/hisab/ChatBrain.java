@@ -18,6 +18,11 @@ final class ChatBrain {
   final List<Object[]> steps = new ArrayList<>();
   /** The entries the answer was computed from. */
   List<Store.Tx> sources = new ArrayList<>();
+  /** The figures this answer states, in paise, in the order the tiny model's slots expect them. Null when the
+   *  answer is not one shape the tiny model was trained on. The model's own sentence is filled only from here. */
+  long[] figures;
+  /** The category this answer is about, or null. */
+  String label;
   String intent = "", period = ""; int read; long t0 = System.nanoTime();
  }
 
@@ -362,12 +367,15 @@ final class ChatBrain {
   if (has(low, "budget", "limit", "ബജറ്റ്")) {
    intent(r, "budgets");
    YearMonth ym = YearMonth.from(today); StringBuilder b = new StringBuilder();
+   int nBud = 0; long bSpent = 0, bLimit = 0; String bName = null;
    for (Map.Entry<Long, Long> e : db.budgets().entrySet()) {
     Store.Cat c = cm.get(e.getKey()); if (c == null) continue;
     long lim = db.effectiveLimit(e.getKey(), ym), sp2 = db.spentIn(e.getKey(), ym.atDay(1).toString(), ym.atEndOfMonth().toString());
+    nBud++; bSpent = sp2; bLimit = lim; bName = c.name;
     b.append("\n").append(c.name).append(": ").append(Fmt.money(sp2)).append(" / ").append(Fmt.money(lim)).append(sp2 > lim ? t(m, "  over", "  കവിഞ്ഞു") : "");
    }
    r.text = b.length() == 0 ? t(m, "No budgets set yet.", "ബജറ്റുകളൊന്നും സജ്ജമാക്കിയിട്ടില്ല.") : t(m, "Budgets this month:", "ഈ മാസത്തെ ബജറ്റ്:") + b;
+   if (nBud == 1) { r.figures = new long[]{bSpent, bLimit}; r.label = bName; }
    return r;
   }
   // ---- compare this vs last month
@@ -378,6 +386,7 @@ final class ChatBrain {
    long d = a1 - a0;
    r.text = t(m, "Spent " + Fmt.money(a1) + " this month and " + Fmt.money(a0) + " in " + Fmt.month(pm) + ". That is " + Fmt.money(Math.abs(d)) + (d > 0 ? " more." : d < 0 ? " less." : ", the same."),
     "ഈ മാസം " + Fmt.money(a1) + ", കഴിഞ്ഞ മാസം " + Fmt.money(a0) + ". വ്യത്യാസം " + Fmt.money(Math.abs(d)) + (d > 0 ? " കൂടുതൽ." : d < 0 ? " കുറവ്." : "."));
+   r.figures = new long[]{a1, a0};
    return r;
   }
   // ---- average
@@ -387,6 +396,7 @@ final class ChatBrain {
    for (Store.Tx x : tx) if ("expense".equals(x.kind)) r.sources.add(x);
    long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(sp.from, sp.to) + 1);
    r.text = t(m, "About " + Fmt.money(tot / days) + " a day " + (sp.explicit ? when : "this month") + " (" + Fmt.money(tot) + " over " + days + " days).", "ഒരു ദിവസം ഏകദേശം " + Fmt.money(tot / days) + " (" + days + " ദിവസത്തിൽ " + Fmt.money(tot) + ").");
+   r.figures = new long[]{tot / days};
    return r;
   }
   // ---- top categories / biggest expenses
@@ -403,6 +413,8 @@ final class ChatBrain {
      Store.Cat c = cm.get(es.get(i).getKey());
      b.append("\n").append(c == null ? t(m, "No category", "വിഭാഗമില്ല") : c.name).append(": ").append(Fmt.money(es.get(i).getValue())).append("  ").append(tot == 0 ? 0 : es.get(i).getValue() * 100 / tot).append("%");
     }
+    Store.Cat top0 = cm.get(es.get(0).getKey());
+    r.figures = new long[]{es.get(0).getValue()}; r.label = top0 == null ? null : top0.name;
     r.text = b.toString(); return r;
    }
    List<Store.Tx> ex = new ArrayList<>(); for (Store.Tx x : tx) if ("expense".equals(x.kind)) ex.add(x);
@@ -442,9 +454,11 @@ final class ChatBrain {
    }
    if (hit.size() == 1) {
     r.text = t(m, hit.get(0).name + " has " + Fmt.money(db.balance(hit.get(0))) + ".", hit.get(0).name + "ൽ " + Fmt.money(db.balance(hit.get(0))) + " ഉണ്ട്.");
+    r.figures = new long[]{db.balance(hit.get(0))};
     return r;
    }
-   r.text = t(m, "You have " + Fmt.money(total) + " across your accounts:", "എല്ലാ അക്കൗണ്ടിലുമായി " + Fmt.money(total) + " ഉണ്ട്:") + b; return r;
+   r.text = t(m, "You have " + Fmt.money(total) + " across your accounts:", "എല്ലാ അക്കൗണ്ടിലുമായി " + Fmt.money(total) + " ഉണ്ട്:") + b;
+   r.figures = new long[]{total}; return r;
   }
   // ---- net / left / savings
   if (has(low, "left", "remaining", "net", "saving", "savings", "saved", "surplus", "baki", "baaki", "migham", "ബാക്കി", "മിച്ചം", "സമ്പാദ്യം")) {
@@ -452,6 +466,7 @@ final class ChatBrain {
    long inc = sum(tx, "income", 0, null), exp = sum(tx, "expense", 0, null);
    for (Store.Tx x : tx) if ("income".equals(x.kind) || "expense".equals(x.kind)) r.sources.add(x);
    r.text = t(m, "Income " + Fmt.money(inc) + ", spent " + Fmt.money(exp) + " " + when + ". Left: " + Fmt.money(inc - exp) + ".", when + " വരവ് " + Fmt.money(inc) + ", ചെലവ് " + Fmt.money(exp) + ". ബാക്കി: " + Fmt.money(inc - exp) + ".");
+   r.figures = new long[]{inc - exp};
    return r;
   }
   // ---- income
@@ -460,6 +475,7 @@ final class ChatBrain {
    Store.Cat c = category(db, low, "income"); long v = sum(tx, "income", c == null ? 0 : c.id, null);
    for (Store.Tx x : tx) if ("income".equals(x.kind) && (c == null || x.cat == c.id)) r.sources.add(x);
    r.text = t(m, "Income " + when + (c == null ? "" : " from " + c.name) + ": " + Fmt.money(v) + ".", when + " വരവ്" + (c == null ? "" : " (" + c.name + ")") + ": " + Fmt.money(v) + ".");
+   r.figures = new long[]{v}; r.label = c == null ? null : c.name;
    return r;
   }
   // ---- spending (default), with optional category / person / note filter
@@ -479,6 +495,7 @@ final class ChatBrain {
     return r;
    }
    r.text = t(m, "Spent " + Fmt.money(v) + (what.isEmpty() ? "" : " on " + what) + " " + when + " (" + cnt + (cnt == 1 ? " entry" : " entries") + ").", when + (what.isEmpty() ? "" : " " + what) + " ചെലവ് " + Fmt.money(v) + " (" + cnt + " എൻട്രി).");
+   r.figures = new long[]{v}; r.label = c == null ? null : c.name;
    if (c == null && key == null && v > 0) {
     r.text += t(m, " Ask \"top categories\" to see where it went.", " എവിടെയാണ് പോയതെന്നറിയാൻ \"top categories\" ചോദിക്കൂ.");
    }

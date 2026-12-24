@@ -46,8 +46,9 @@ final class ModelsPage {
   }
   c.addView(Ui.label(a, "Experimental: tiny models, not for money questions"), Ui.lpm(-1, -2, 0, 6, 0, 6));
   LinearLayout exp = Ui.card(a);
-  exp.addView(Ui.text(a, "These run on the same engine but are far too small to trust with your ledger. Neither is a default and neither is offered on the Ask Hisab setup card.", 13, Ui.muted, false));
+  exp.addView(Ui.text(a, "All of these are far too small to trust with your ledger. None is a default and none is offered on the Ask Hisab setup card. Hisab Tiny runs on Hisab's own runtime and needs no engine; the other two run on the same engine as the main models.", 13, Ui.muted, false));
   c.addView(exp, Ui.lpm(-1, -2, 0, 0, 0, 8));
+  c.addView(card(a, c, AiModels.TINY), Ui.lpm(-1, -2, 0, 0, 0, 8));
   for (AiModels.M m : AiModels.EXPERIMENTAL) c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8));
 
   LinearLayout t = Ui.card(a);
@@ -64,7 +65,14 @@ final class ModelsPage {
  static LinearLayout card(MainActivity a, LinearLayout c, AiModels.M m) {
   LinearLayout card = Ui.card(a);
   card.addView(Ui.text(a, m.name, 15, Ui.ink, true));
-  card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. " + AiModels.quant(m) + " quantised. Licence " + AiModels.licenceName(m) + ".", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+
+  if (m == AiModels.TINY) {
+   card.addView(Ui.text(a, L.t("14.9 MB download, needs 4 GB memory. It is not a GGUF, so it runs on Hisab's own small runtime and needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, L.t("Measured on Hisab's own questions: it phrases the answer Hisab worked out in 97 of 108 English questions, and Malayalam is not attempted at all because it never gets a figure right there. A sentence it cannot fill safely is replaced by Hisab's own sentence."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+  } else {
+   card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. " + AiModels.quant(m) + " quantised. Licence " + AiModels.licenceName(m) + ".", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  }
+
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   if (phone != null) {
    int r = AiModels.rate(phone, m);
