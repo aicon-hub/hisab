@@ -35,6 +35,8 @@ public class OneTapModelTest {
   for (AiModels.M m : AiModels.ALL) AiModels.delete(a, m);
   ChatPage.open(a); org.robolectric.shadows.ShadowLooper.idleMainLooper();
   String label = find(a.getWindow().getDecorView(), "Download Qwen3.5 0.8B Instruct");
+  /* The foss build has no model downloads by design, so the card is correctly absent there. */
+  org.junit.Assume.assumeTrue("this flavour allows model downloads", in.aicon.hisab.platform.Platform.llm().downloadAllowed());
   assertNotNull("the card must offer the download itself", label);
   assertTrue("the size must be on the button: " + label, label.contains("533 MB"));
  }
@@ -42,6 +44,7 @@ public class OneTapModelTest {
  @Test public void theComposerTurnsUsableWhenTheModelArrives() throws Exception {
   for (AiModels.M m : AiModels.ALL) AiModels.delete(a, m);
   ChatPage.open(a); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+  org.junit.Assume.assumeTrue("this flavour allows model downloads", in.aicon.hisab.platform.Platform.llm().downloadAllowed());
   assertFalse(ModelChat.ready(a));
   View send = a.root.findViewWithTag("chatSend");
   assertEquals(L.t("Send, needs a model"), String.valueOf(send.getContentDescription()));
