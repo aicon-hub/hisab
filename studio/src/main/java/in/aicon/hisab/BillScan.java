@@ -72,7 +72,7 @@ final class BillScan {
      } else {
       OcrParse.Day day = new OcrParse.Day(); day.day = b.date.toString(); day.label = Fmt.dayLabel(day.day) + (b.merchant.isEmpty() ? "" : " · " + b.merchant);
       for (OcrParse.Entry e : b.items) { e.day = day.day; day.entries.add(e); }
-      done.days.add(day); done.gst = b.gst;
+      done.days.add(day); done.gst = b.gst; done.billTotal = b.total; done.billDifference = b.difference(); done.billTotalFound = b.totalFound;
      }
     }
    } catch (Exception e) {

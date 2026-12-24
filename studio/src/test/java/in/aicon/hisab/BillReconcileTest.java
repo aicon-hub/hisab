@@ -53,6 +53,23 @@ public class BillReconcileTest {
   assertEquals(-1800, b.difference());
  }
 
+ /** The review screen shows the difference, and does not change any row to make it go away. */
+ @Test public void theReviewScreenShowsTheDifference() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  OcrParse.Result r = new OcrParse.Result();
+  OcrParse.Day d = new OcrParse.Day(); d.day = "2026-12-20"; d.label = "20 Dec";
+  OcrParse.Entry e = new OcrParse.Entry("Rice", 10000, d.day); d.entries.add(e);
+  r.days.add(d); r.billTotal = 40000; r.billDifference = -1800; r.billTotalFound = true;
+  OcrImport.review(a, r, 1, 0); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+  assertNotNull("the sheet must say the bill disagrees", find(a.getWindow().getDecorView(), "but the bill says"));
+  assertEquals("the rows are never changed to force a match", 10000, r.days.get(0).entries.get(0).amount);
+ }
+
+ static String find(android.view.View v, String text) {
+  if (v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().contains(text)) return ((android.widget.TextView) v).getText().toString();
+  if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) { String r = find(g.getChildAt(i), text); if (r != null) return r; } }
+  return null;
+ }
  @Test public void noPrintedTotalMeansNoComparison() {
   BillScan.Bill b = BillScan.parse(lines("Corner Store", "Rice 100.00", "Oil 250.50"), W, LocalDate.of(2026, 12, 20));
   assertFalse(b.totalFound);

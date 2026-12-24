@@ -223,6 +223,12 @@ final class OcrImport {
   if (failed > 0) head += " · " + failed + " unreadable";
   if (r.gst > 0) head += " · GST " + Fmt.money(r.gst) + " on this bill";
   TextView h = Ui.text(a, head, 14, Ui.muted, false); h.setPadding(0, 0, 0, Ui.dp(8)); c.addView(h);
+  /* The bill's own total is compared with the rows read from it. A difference is shown, never corrected. */
+  if (r.billTotalFound && r.billDifference != 0) {
+   long rowsSum = r.billTotal + r.billDifference;
+   TextView warn = Ui.text(a, "The items add up to " + Fmt.money(rowsSum) + " with GST and discounts, but the bill says " + Fmt.money(r.billTotal) + ". Check the rows before saving.", 13, Ui.neg, false);
+   warn.setPadding(0, 0, 0, Ui.dp(10)); c.addView(warn);
+  }
   boolean anyMismatch = false;
   for (DayRows g : groups) if (g.day.mismatch()) anyMismatch = true;
   if (anyMismatch) {

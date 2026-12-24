@@ -32,6 +32,7 @@ final class L3 {
   {"(\\d[\\d.]* (?:GB|MB)) download, needs (\\d+) GB memory\\. Q4 quantised\\.", "$1 ഡൗൺലോഡ്, $2 GB മെമ്മറി വേണം. Q4 ക്വാണ്ടൈസ്ഡ്."},
   {"(.+) is (\\d[\\d.]* (?:GB|MB))\\. This phone is not on Wi-Fi, so this uses mobile data\\. It is downloaded once and kept on the phone\\.", "$1 $2 ആണ്. ഈ ഫോൺ Wi-Fi-ല് അല്ല, അതിനാൽ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കും. ഒരിക്കൽ മാത്രം ഡൗൺലോഡ് ചെയ്ത് ഫോണിൽ സൂക്ഷിക്കും."},
   {"(\\d+) people who owe you have no number saved, so are not reminded\\. Add numbers in People to include them\\.", "$1 പേരുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ."},
+  {"The items add up to (.+) with GST and discounts, but the bill says (.+)\\. Check the rows before saving\\.", "GST-യും കിഴിവുകളും ചേർത്ത് ഇനങ്ങളുടെ ആകെ തുക $1 ആണ്, ബിൽ പറയുന്നത് $2 എന്നാണ്. സൂക്ഷിക്കുന്നതിന് മുൻപ് വരികൾ പരിശോധിക്കുക."},
   {"Download (.+) · (.+)", "$1 · $2 ഡൗൺലോഡ് ചെയ്യുക"},
   {"Resume (.+) · (.+)", "$1 · $2 വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക"},
   {"(\\d+)%  (.+) of (.+)", "$1%  $3-ൽ $2"},
