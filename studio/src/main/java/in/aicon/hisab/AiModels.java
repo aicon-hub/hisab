@@ -24,6 +24,8 @@ final class AiModels {
   final long size; final int minRam;
   /** Folder under filesDir, the name on disk, and the pinned commit, for models that are not the chat models. */
   final String sub, local, rev;
+  /** Set when the file does not come from a Hugging Face repository, such as the release asset of Hisab's own model. */
+  String href;
   M(String id, String name, String repo, String file, long size, String sha, int minRam, String note) {
    this(id, name, repo, file, size, sha, minRam, note, "", "", 0L, "");
   }
@@ -43,7 +45,7 @@ final class AiModels {
   }
   boolean hasProjector() { return projFile != null && !projFile.isEmpty(); }
   /** Hugging Face URL, pinned to one commit when the entry names one, so the bytes behind a checksum never change. */
-  String url() { if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/" + (rev == null ? "main" : rev) + "/" + file; }
+  String url() { if (href != null) return href; if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/" + (rev == null ? "main" : rev) + "/" + file; }
   String page() { return "https://huggingface.co/" + repo; }
  }
  /** Sizes, SHA-256 and licences read from the Hugging Face file listings on 13 Dec 2026. Q4_K_M quantisation.
@@ -57,6 +59,23 @@ final class AiModels {
  static final M[] OCR = {
   new M("ppocr-det", "PP-OCRv6 small text detector", "PaddlePaddle/PP-OCRv6_small_det_onnx", "inference.onnx", 9880512L, "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e", 4, "Finds the lines of text in a photo.", "apache-2.0", "ocr/ppocrv6_small", "det.onnx", "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"),
   new M("ppocr-rec", "PP-OCRv6 small text reader", "PaddlePaddle/PP-OCRv6_small_rec_onnx", "inference.onnx", 21159378L, "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634", 4, "Reads each line it found.", "apache-2.0", "ocr/ppocrv6_small", "rec.onnx", "b8f84f0b80c529de40b4fbb3544b84fa7233a513")};
+
+ /**
+  * Experimental: Hisab's own tiny model. Not a GGUF, so the AI engine cannot load it; TinyModel in this app runs it.
+  * It never sees a figure: it writes a sentence with two placeholders and Hisab fills them. It is not in ALL, so the
+  * one-tap card and the "smallest model that can answer" pick can never choose it, and it is not offered in foss.
+  */
+ static final M TINY = tiny();
+ private static M tiny() {
+  M m = new M("tiny_slot", "Hisab Tiny (experimental)", "aicon-hub/hisab", "hisab-tiny-slot-int4.bin", 14912348L,
+   "c00557199c2fdd8f712dd9ddb0cda5a9890af8af9dfd1323b758d65bd16afe0c", 4,
+   "Phrases answers Hisab has already worked out. English only: it cannot answer a question about a figure in Malayalam.",
+   "mit", "ai-models", "hisab-tiny-slot-int4.bin", null);
+  m.href = "https://github.com/aicon-hub/hisab/releases/download/v1.0.71-pro-test/hisab-tiny-slot-int4.bin";
+  return m;
+ }
+ /** Every model the app can hold on the phone: the catalogue plus the experimental one. */
+ static M[] all() { M[] x = new M[ALL.length + 1]; System.arraycopy(ALL, 0, x, 0, ALL.length); x[ALL.length] = TINY; return x; }
 
  static String testBase;
  static final int[] TIERS = {4, 6, 8, 12, 16};
@@ -142,7 +161,7 @@ final class AiModels {
   if (repairStarted) return; repairStarted = true;
   POOL.execute(() -> {
    boolean changed = false;
-   for (M m : ALL) changed = adopt(c, m) || changed;
+   for (M m : all()) changed = adopt(c, m) || changed;
    changed = AiEngine.adopt(c) || changed;
    if (changed) done.run();
   });

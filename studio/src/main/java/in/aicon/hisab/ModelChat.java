@@ -99,7 +99,7 @@ final class ModelChat {
  }
  static void pollStatus(MainActivity a, TextView st) { H.postDelayed(() -> { if (!st.isAttachedToWindow()) return; status(a, st); if (AiEngine.loading) pollStatus(a, st); }, 500); }
 
- static List<AiModels.M> installed(MainActivity a) { List<AiModels.M> l = new ArrayList<>(); for (AiModels.M m : AiModels.ALL) if (AiModels.installed(a, m)) l.add(m); return l; }
+ static List<AiModels.M> installed(MainActivity a) { List<AiModels.M> l = new ArrayList<>(); for (AiModels.M m : AiModels.all()) if (AiModels.installed(a, m)) l.add(m); return l; }
 
  /** The smallest model in the catalogue that can hold a question about money. Anything smaller writes stories, not answers. */
  static AiModels.M floor() {
@@ -119,6 +119,23 @@ final class ModelChat {
    pollDownload(a, bar, st, rebuild);
   }, 400);
  }
+ /** The tiny model's answer, or Hisab's own sentence when its sentence cannot be used. */
+ private static void tiny(MainActivity a, AiModels.M m, String text, String ground, ChatBrain.Reply reply, List<String[]> log, Runnable rebuild) {
+  if (ground == null || reply == null || reply.figures == null) {
+   log.add(new String[]{"hisab", L.t("This model answers only questions about your money. Turn on Read in the chat settings to use it."), ""});
+   rebuild.run(); return;
+  }
+  List<String> names = new ArrayList<>();
+  try { for (Store.Cat c : a.db.categories(null)) if (c.name != null) names.add(c.name); } catch (Exception ignored) { }
+  String said = TinyAsk.answer(a, m, text, reply, names.toArray(new String[0]));
+  if (said != null) {
+   log.add(new String[]{"hisab", said, L.t("Hisab's own figures, put into words by the tiny model. No number comes from the model.")});
+  } else {
+   log.add(new String[]{"hisab", ground, L.t("Hisab's own answer: the tiny model's sentence was not one Hisab could fill safely.")});
+  }
+  rebuild.run();
+ }
+
  static AiModels.M current(MainActivity a) {
   List<AiModels.M> h = installed(a); if (h.isEmpty()) return null; String id = a.db.pref("aiModel", "");
   for (AiModels.M m : h) if (m.id.equals(id)) return m; return h.get(0);
@@ -176,8 +193,18 @@ final class ModelChat {
 
  /** plain asks for the answer with no reasoning at all; retried is true on the one second attempt. */
  static void send(MainActivity a, String text, String facts, String ground, List<String[]> log, Runnable rebuild, boolean plain, boolean retried) {
+  send(a, text, facts, ground, null, log, rebuild, plain, retried);
+ }
+
+ /** The tiny model answers from Hisab's own figures only: it writes the sentence, the figures are filled in here. */
+ static void send(MainActivity a, String text, String facts, String ground, ChatBrain.Reply reply, List<String[]> log, Runnable rebuild) {
+  send(a, text, facts, ground, reply, log, rebuild, false, false);
+ }
+
+ static void send(MainActivity a, String text, String facts, String ground, ChatBrain.Reply reply, List<String[]> log, Runnable rebuild, boolean plain, boolean retried) {
   AiModels.M m = current(a);
-  if (m == null || !AiEngine.installed(a)) { ChatPage.needsModel(a, text); return; }
+  if (m == null || !(m == AiModels.TINY || AiEngine.installed(a))) { ChatPage.needsModel(a, text); return; }
+  if (m == AiModels.TINY) { tiny(a, m, text, ground, reply, log, rebuild); return; }
   List<String> roles = new ArrayList<>(), texts = new ArrayList<>(); roles.add("system");
   String sys = ground != null ? SYSTEM_GROUND : facts == null ? SYSTEM : SYSTEM_DATA + facts;
   if (plain) sys = PLAIN + (facts == null ? "" : "\nFACTS FROM HISAB:\n" + facts);

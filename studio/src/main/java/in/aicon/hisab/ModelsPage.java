@@ -40,6 +40,10 @@ final class ModelsPage {
   }
   c.addView(me, Ui.lpm(-1, -2, 0, 0, 0, 14));
 
+  /* Experimental: Hisab's own tiny model, never offered on the one-tap card and never a default. */
+  c.addView(Ui.label(a, L.t("Experimental")), Ui.lpm(-1, -2, 0, 4, 0, 6));
+  c.addView(card(a, c, AiModels.TINY), Ui.lpm(-1, -2, 0, 0, 0, 10));
+
   for (int tier : AiModels.TIERS) {
    boolean any = false;
    for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { if (!any) { c.addView(Ui.label(a, "For phones with " + tier + " GB memory or more"), Ui.lpm(-1, -2, 0, 4, 0, 6)); any = true; } c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8)); }
@@ -47,6 +51,10 @@ final class ModelsPage {
   LinearLayout t = Ui.card(a);
   t.addView(Ui.text(a, "Which models for how much memory", 15, Ui.ink, true));
   StringBuilder sb = new StringBuilder();
+  /* Experimental: Hisab's own tiny model, never offered on the one-tap card and never a default. */
+  c.addView(Ui.label(a, L.t("Experimental")), Ui.lpm(-1, -2, 0, 4, 0, 6));
+  c.addView(card(a, c, AiModels.TINY), Ui.lpm(-1, -2, 0, 0, 0, 10));
+
   for (int tier : AiModels.TIERS) { boolean has = false; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) has = true; if (!has) continue; sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
   t.addView(Ui.text(a, sb.toString().trim(), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   String engine = "Engine: llama.cpp (MIT licence, ggml authors). A phone can also download the models of the smaller tiers. A 4 GB phone: the first tier only. Below 4 GB, nothing is advised.";
@@ -58,7 +66,12 @@ final class ModelsPage {
  static LinearLayout card(MainActivity a, LinearLayout c, AiModels.M m) {
   LinearLayout card = Ui.card(a);
   card.addView(Ui.text(a, m.name, 15, Ui.ink, true));
-  card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. Q4 quantised.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  if (m == AiModels.TINY) {
+   card.addView(Ui.text(a, L.t("14.9 MB download, needs 4 GB memory. It is not a GGUF, so it runs on Hisab's own small runtime and needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, L.t("Measured on Hisab's own questions: it phrases the answer Hisab worked out in 97 of 108 English questions, and Malayalam is not attempted at all because it never gets a figure right there. A sentence it cannot fill safely is replaced by Hisab's own sentence."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+  } else {
+   card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. Q4 quantised.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  }
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   if (phone != null) {
    int r = AiModels.rate(phone, m);

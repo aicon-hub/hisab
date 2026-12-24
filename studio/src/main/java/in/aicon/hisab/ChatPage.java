@@ -361,12 +361,14 @@ final class ChatPage {
   boolean money = read(a) && !r.intent.isEmpty();
   String facts = money ? ModelChat.facts(a, s, r) : null;
   String ground = money ? r.text : null;
-  return answer(a, s, facts, ground);
+  return answer(a, s, facts, ground, money ? r : null);
  }
 
  /** Hands the message to the model, or says in the transcript that a model is needed and offers the download, keeping the typed words. */
- private static boolean answer(MainActivity a, String s, String facts, String ground) {
-  if (ModelChat.ready(a)) { ModelChat.send(a, s, facts, ground, LOG, () -> { save(a); refresh(a); }); return true; }
+ private static boolean answer(MainActivity a, String s, String facts, String ground) { return answer(a, s, facts, ground, null); }
+
+ private static boolean answer(MainActivity a, String s, String facts, String ground, ChatBrain.Reply r) {
+  if (ModelChat.ready(a)) { ModelChat.send(a, s, facts, ground, r, LOG, () -> { save(a); refresh(a); }); return true; }
   needsModel(a, s); return false;
  }
 
