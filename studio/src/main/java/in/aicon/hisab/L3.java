@@ -32,6 +32,10 @@ final class L3 {
   {"(\\d[\\d.]* (?:GB|MB)) download, needs (\\d+) GB memory\\. Q4 quantised\\.", "$1 ഡൗൺലോഡ്, $2 GB മെമ്മറി വേണം. Q4 ക്വാണ്ടൈസ്ഡ്."},
   {"(.+) is (\\d[\\d.]* (?:GB|MB))\\. This phone is not on Wi-Fi, so this uses mobile data\\. It is downloaded once and kept on the phone\\.", "$1 $2 ആണ്. ഈ ഫോൺ Wi-Fi-ല് അല്ല, അതിനാൽ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കും. ഒരിക്കൽ മാത്രം ഡൗൺലോഡ് ചെയ്ത് ഫോണിൽ സൂക്ഷിക്കും."},
   {"(\\d+) people who owe you have no number saved, so are not reminded\\. Add numbers in People to include them\\.", "$1 പേരുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ."},
+  {"Download (.+) · (.+)", "$1 · $2 ഡൗൺലോഡ് ചെയ്യുക"},
+  {"Resume (.+) · (.+)", "$1 · $2 വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക"},
+  {"(\\d+)%  (.+) of (.+)", "$1%  $3-ൽ $2"},
+  {"Partly downloaded: (.+) of (.+)\\. Tapping again carries on from there\\.", "$2-ൽ $1 ഡൗൺലോഡ് ചെയ്തു. വീണ്ടും അമർത്തിയാൽ ബാക്കി തുടരും."},
   {"(\\d[\\d.]* (?:GB|MB)) will be downloaded from huggingface\\.co\\. Models are not used yet\\.", "$1 huggingface.co-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യും. മോഡലുകൾ ഇപ്പോൾ ഉപയോഗിക്കുന്നില്ല."},
   {"Active: (.+)", "സജീവം: $1"},
   {"You kept (\\d+)% of what came in", "വരുമാനത്തിന്റെ $1% നിങ്ങൾ മിച്ചം പിടിച്ചു"},
@@ -356,6 +360,8 @@ final class L3 {
   L.add("Reminders arrive as a daily notification that opens the chat or your messaging app with the message ready. Hisab never sends anything itself: you press send each time. Standard carrier SMS charges apply if you choose SMS. You can turn this off any time.", "ഓർമ്മപ്പെടുത്തലുകൾ ദിവസേന ഒരു നോട്ടിഫിക്കേഷനായി വരും, അത് സന്ദേശം എഴുതി ചാറ്റോ സന്ദേശ ആപ്പോ തുറക്കും. ഹിസാബ് സ്വയം ഒന്നും അയക്കില്ല: ഓരോ തവണയും നിങ്ങൾ send അമർത്തണം. SMS തിരഞ്ഞെടുത്താൽ കാരിയർ ചാർജ് ബാധകമാണ്. എപ്പോൾ വേണമെങ്കിലും ഓഫാക്കാം.");
   L.add("Strong password", "ശക്തമായ പാസ്‌വേഡ്");
   L.add("What the chips do", "ഈ ചിപ്പുകൾ എന്തിനാണ്");
+  L.add("The smallest model that can answer questions about your money. One tap, it stays on this phone, and you can cancel while it downloads.", "നിങ്ങളുടെ പണത്തെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകാൻ കഴിയുന്ന ഏറ്റവും ചെറിയ മോഡൽ. ഒരു അമർത്തൽ, ഇത് ഈ ഫോണിൽ തന്നെ നിൽക്കും, ഡൗൺലോഡ് ചെയ്യുമ്പോൾ റദ്ദാക്കാം.");
+  L.add("Other models", "മറ്റ് മോഡലുകൾ");
   L.add("Fair: add a number or a symbol", "മെച്ചപ്പെടുത്താം: ഒരു അക്കമോ ചിഹ്നമോ ചേർക്കൂ");
   L.add("This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", "ഇതിന് ഫോണിൽ ഒരു മോഡൽ വേണം. ഒരു മോഡൽ തിരഞ്ഞെടുത്ത് ഡൗൺലോഡ് ചെയ്തതിന് ശേഷം വീണ്ടും അയയ്ക്കൂ. നിങ്ങളുടെ വാക്കുകൾ ടൈപ്പ് ചെയ്തിടത്ത് തന്നെ ഉണ്ടാകും.");
   L.add("This backup was made by an older version of Hisab and is too large to open on this phone", "ഇത് ഹിസാബിന്റെ പഴയ പതിപ്പിൽ എടുത്ത ബാക്കപ്പാണ്. ഈ ഫോണിൽ തുറക്കാൻ ഇത് വളരെ വലുതാണ്.");

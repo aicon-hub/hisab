@@ -54,6 +54,15 @@ public class ChatShotTest {
  static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }
 
  @Test public void chatLight() throws Exception { chat(false, "chat-light-360", false); }
+ /** Engine present, no model: the Step 2 card offers the one-tap download with the name and size on the button. */
+ @Test public void chatOneTapModel() throws Exception {
+  new File(OUT).mkdirs();
+  ChatPage.LOG.clear();
+  MainActivity a = ShotTest.start(false); AiEngine.backend = new ModelChatTest.Fake();
+  for (AiModels.M m : AiModels.ALL) AiModels.delete(a, m);
+  ChatPage.open(a); idle();
+  snap(a.getWindow().getDecorView(), "chat-one-tap-model-360");
+ }
  /** No engine and no model: the composer says what it can do and the question keeps its words. */
  @Test public void chatNeedsModel() throws Exception {
   new File(OUT).mkdirs();

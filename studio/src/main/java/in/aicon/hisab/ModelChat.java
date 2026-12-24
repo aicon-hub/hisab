@@ -49,10 +49,32 @@ final class ModelChat {
    box.addView(card, Ui.lpm(-1, -2, 0, 0, 0, 10)); return false;
   }
   if (installed(a).isEmpty()) {
+   /* One tap, on this card: the smallest model that can actually answer a money question, named with its size before he agrees. */
+   final AiModels.M pick = floor();
    LinearLayout card = Ui.card(a);
    card.addView(Ui.text(a, "Step 2: download a model", 15, Ui.ink, true));
-   card.addView(Ui.text(a, "Pick one for your phone's memory. It stays on this phone.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
-   TextView go = Ui.button(a, "Choose and download a model", true); Ui.tap(go, () -> ModelsPage.open(a)); card.addView(go, Ui.lpm(-1, -2, 0, 10, 0, 0));
+   card.addView(Ui.text(a, "The smallest model that can answer questions about your money. One tap, it stays on this phone, and you can cancel while it downloads.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+   boolean running = AiModels.busy() && AiModels.active == pick;
+   long have = running ? AiModels.done : AiModels.partial(a, pick);
+   if (running) {
+    DlBar bar = new DlBar(a); bar.set(AiModels.done / (float) pick.size, true); card.addView(bar, Ui.lpm(-1, -2, 0, 10, 0, 0));
+    TextView st = Ui.text(a, progressText(AiModels.done, pick.size), 12.5f, Ui.ink, true); card.addView(st, Ui.lpm(-1, -2, 0, 6, 0, 0));
+    TextView stop = Ui.button(a, "Cancel", false); Ui.tap(stop, () -> { AiModels.pause(); rebuild.run(); }); card.addView(stop, Ui.lpm(-1, -2, 0, 8, 0, 0));
+    pollDownload(a, bar, st, rebuild);
+   } else {
+    TextView go = Ui.button(a, (have > 0 ? "Resume " : "Download ") + pick.name + " · " + AiModels.mb(pick.size), true);
+    Ui.tap(go, () -> {
+     AiModels.startGuarded(a, pick, () -> { }, err -> a.runOnUiThread(() -> {
+      if (err != null && !"paused".equals(err)) Toast.makeText(a, err, Toast.LENGTH_LONG).show();
+      /* The composer was built before the model existed, so it is rebuilt here and the box becomes usable at once. */
+      ChatPage.rebuildFooter(a); rebuild.run();
+     }));
+     rebuild.run();
+    });
+    card.addView(go, Ui.lpm(-1, -2, 0, 10, 0, 0));
+    if (have > 0) card.addView(Ui.text(a, "Partly downloaded: " + AiModels.mb(have) + " of " + AiModels.mb(pick.size) + ". Tapping again carries on from there.", 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+    TextView more = Ui.button(a, "Other models", false); Ui.tap(more, () -> ModelsPage.open(a)); card.addView(more, Ui.lpm(-1, -2, 0, 8, 0, 0));
+   }
    box.addView(card, Ui.lpm(-1, -2, 0, 0, 0, 10)); return false;
   }
   return true;
@@ -78,6 +100,25 @@ final class ModelChat {
  static void pollStatus(MainActivity a, TextView st) { H.postDelayed(() -> { if (!st.isAttachedToWindow()) return; status(a, st); if (AiEngine.loading) pollStatus(a, st); }, 500); }
 
  static List<AiModels.M> installed(MainActivity a) { List<AiModels.M> l = new ArrayList<>(); for (AiModels.M m : AiModels.ALL) if (AiModels.installed(a, m)) l.add(m); return l; }
+
+ /** The smallest model in the catalogue that can hold a question about money. Anything smaller writes stories, not answers. */
+ static AiModels.M floor() {
+  AiModels.M best = null;
+  for (AiModels.M m : AiModels.ALL) if (!m.hasProjector() && (best == null || m.size < best.size)) best = m;
+  return best == null ? AiModels.ALL[0] : best;
+ }
+
+ static String progressText(long done, long size) { return (int) Math.min(100, done * 100 / size) + "%  " + AiModels.mb(done) + " of " + AiModels.mb(size); }
+
+ static void pollDownload(MainActivity a, DlBar bar, TextView st, Runnable rebuild) {
+  H.postDelayed(() -> {
+   if (!st.isAttachedToWindow()) return;
+   AiModels.M m = AiModels.active;
+   if (m == null) { rebuild.run(); return; }
+   bar.set(AiModels.done / (float) m.size, true); st.setText(progressText(AiModels.done, m.size));
+   pollDownload(a, bar, st, rebuild);
+  }, 400);
+ }
  static AiModels.M current(MainActivity a) {
   List<AiModels.M> h = installed(a); if (h.isEmpty()) return null; String id = a.db.pref("aiModel", "");
   for (AiModels.M m : h) if (m.id.equals(id)) return m; return h.get(0);

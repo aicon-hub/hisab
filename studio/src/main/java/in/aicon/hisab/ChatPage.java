@@ -25,6 +25,16 @@ final class ChatPage {
  static String draft = "";
  /** Weak, so a closed chat page and its Activity can be freed. The views are held by the window while the page is open. */
  private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
+ private static java.lang.ref.WeakReference<View> footerW;
+ /** Rebuilds the composer in place, for when the model arrives and the box can answer questions. */
+ static void rebuildFooter(MainActivity a) {
+  View old = footerW == null ? null : footerW.get();
+  if (old == null || !(old.getParent() instanceof LinearLayout)) return;
+  LinearLayout parent = (LinearLayout) old.getParent(); int at = parent.indexOfChild(old);
+  if (at < 0) return;
+  View fresh = footer(a); footerW = new java.lang.ref.WeakReference<>(fresh);
+  parent.removeViewAt(at); parent.addView(fresh, at, new LinearLayout.LayoutParams(-1, -2));
+ }
  private static LinearLayout top() { return topW == null ? null : topW.get(); }
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
  private static ScrollView scroll() { return scrollW == null ? null : scrollW.get(); }
@@ -107,7 +117,7 @@ final class ChatPage {
     if (atBottom || now < was) scrollDown();
    });
    outer.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
-   outer.addView(footer(a), new LinearLayout.LayoutParams(-1, -2));
+   View foot = footer(a); footerW = new java.lang.ref.WeakReference<>(foot); outer.addView(foot, new LinearLayout.LayoutParams(-1, -2));
    refresh(a); return outer;
   }, false);
  }
