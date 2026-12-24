@@ -19,16 +19,21 @@ final class PieColors {
  /** The two inks an icon or checkmark can use on a swatch. */
  static final int INK_DARK = 0xFF0B0D0C, INK_LIGHT = 0xFFFFFFFF;
 
- /** The seven slice colours in use. Falls back to the defaults for anything missing or unreadable. */
+ /**
+  * The seven slice colours in use. A saved colour is kept even when it is not one of the eight swatches any more, so a
+  * colour chosen from an older palette survives an update instead of silently going back to the default. Only a value
+  * that is not a colour at all falls back.
+  */
  static int[] load(Store db) {
   int[] out = DEFAULTS.clone(); String[] parts = db.pref(PREF, "").split(",");
   for (int i = 0; i < Math.min(parts.length, SLICES); i++) {
-   try { int c = (int) (0xFF000000L | Long.parseLong(parts[i].trim(), 16)); if (isChoice(c)) out[i] = c; } catch (NumberFormatException e) { out[i] = DEFAULTS[i]; }
+   try { int c = (int) (0xFF000000L | Long.parseLong(parts[i].trim(), 16)); out[i] = c; } catch (NumberFormatException e) { out[i] = DEFAULTS[i]; }
   }
   return out;
  }
 
- private static boolean isChoice(int c) { for (int x : CHOICES) if (x == c) return true; return false; }
+ /** True when the colour is one of the eight swatches the picker offers today. */
+ static boolean isChoice(int c) { for (int x : CHOICES) if (x == c) return true; return false; }
 
  static void save(Store db, int[] colors) {
   StringBuilder b = new StringBuilder();

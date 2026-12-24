@@ -41,7 +41,8 @@ public class Voice1047Test {
   int[] mine = PieColors.DEFAULTS.clone(); mine[0] = PieColors.CHOICES[6]; mine[3] = PieColors.CHOICES[7];
   PieColors.save(db, mine); assertArrayEquals(mine, PieColors.load(db));
   db.setPref(PieColors.PREF, "zz,123456,4F8EF7"); int[] bad = PieColors.load(db);
-  assertEquals(PieColors.DEFAULTS[0], bad[0]); assertEquals(PieColors.DEFAULTS[1], bad[1]); assertEquals(PieColors.DEFAULTS[2], bad[2]); /* a colour from the old palette is no longer a choice, so it falls back to the default */
+  /* Only a value that is not a colour falls back. Colours from an older palette are kept, so an update does not repaint them. */
+  assertEquals(PieColors.DEFAULTS[0], bad[0]); assertEquals(0xFF123456, bad[1]); assertEquals(0xFF4F8EF7, bad[2]);
   PieColors.reset(db); assertArrayEquals(PieColors.DEFAULTS, PieColors.load(db));
  }
  @Test public void pieSheetOpensAndPicksAColour() throws Exception {
