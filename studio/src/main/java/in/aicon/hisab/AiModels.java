@@ -81,7 +81,7 @@ final class AiModels {
  static final M TINY = tiny();
  private static M tiny() {
   M m = new M("tiny_slot", "Hisab Tiny (experimental)", "aicon-hub/hisab", "hisab-tiny-slot-int4.bin", 14912348L,
-   "c00557199c2fdd8f712dd9ddb0cda5a9890af8af9dfd1323b758d65bd16afe0c", 4,
+   "e3ee4e1e4c9811b6203dd3f6defb47153d9ac5c96fcbf2b0a6fa00c6ea6bba10", 4,
    "Phrases answers Hisab has already worked out. English only: it cannot answer a question about a figure in Malayalam.",
    "mit", "ai-models", "hisab-tiny-slot-int4.bin", null);
   m.href = "https://github.com/aicon-hub/hisab/releases/download/v1.0.71-pro-test/hisab-tiny-slot-int4.bin";

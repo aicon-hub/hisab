@@ -25,8 +25,8 @@ Malayalam is refused before the model is touched: measured, it gets no figure ri
 ## Measured
 
 Held-out English phrasings (not in training), 108 questions over Hisab's nine question shapes, run through the
-Java runtime: gate passed 97 of 108 (89.8%), model wrote a digit of its own in 27 of 108 (all refused), right
-placeholder count in 105 of 108. Malayalam: 54 of 54 blocked before the model. Port check: Java logits match the
+Java runtime: gate passed 98 of 108 (90.7%), model wrote a digit of its own in 26 of 108 (all refused), right
+placeholder count in 106 of 108. Malayalam: 54 of 54 blocked before the model. Port check: Java logits match the
 Python reference to 0.000015 over all 25,353 outputs; tokenizer agrees on 141 strings with no mismatch.
 
 ## Rebuilding the weights
