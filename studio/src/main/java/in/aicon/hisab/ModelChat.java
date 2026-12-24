@@ -99,7 +99,7 @@ final class ModelChat {
  }
  static void pollStatus(MainActivity a, TextView st) { H.postDelayed(() -> { if (!st.isAttachedToWindow()) return; status(a, st); if (AiEngine.loading) pollStatus(a, st); }, 500); }
 
- static List<AiModels.M> installed(MainActivity a) { List<AiModels.M> l = new ArrayList<>(); for (AiModels.M m : AiModels.ALL) if (AiModels.installed(a, m)) l.add(m); return l; }
+ static List<AiModels.M> installed(MainActivity a) { List<AiModels.M> l = new ArrayList<>(); for (AiModels.M m : AiModels.every()) if (AiModels.installed(a, m)) l.add(m); return l; }
 
  /** The smallest model in the catalogue that can hold a question about money. Anything smaller writes stories, not answers. */
  static AiModels.M floor() {

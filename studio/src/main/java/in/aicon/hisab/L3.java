@@ -34,6 +34,7 @@ final class L3 {
   {"(\\d+) people who owe you have no number saved, so are not reminded\\. Add numbers in People to include them\\.", "$1 പേരുടെ ഫോൺ നമ്പർ സൂക്ഷിച്ചിട്ടില്ല, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ പോകുന്നില്ല. ആളുകൾ എന്നതിൽ നമ്പർ ചേർക്കൂ."},
   {"The items add up to (.+) with GST and discounts, but the bill says (.+)\\. Check the rows before saving\\.", "GST-യും കിഴിവുകളും ചേർത്ത് ഇനങ്ങളുടെ ആകെ തുക $1 ആണ്, ബിൽ പറയുന്നത് $2 എന്നാണ്. സൂക്ഷിക്കുന്നതിന് മുൻപ് വരികൾ പരിശോധിക്കുക."},
   {"Download (.+) · (.+)", "$1 · $2 ഡൗൺലോഡ് ചെയ്യുക"},
+  {"(.+) download, needs (\\d+) GB memory\\. (.+) quantised\\. Licence (.+)\\.", "$1 ഡൗൺലോഡ്, $2 GB മെമ്മറി വേണം. $3 ക്വാണ്ടൈസ്ഡ്. ലൈസൻസ് $4."},
   {"Resume (.+) · (.+)", "$1 · $2 വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക"},
   {"(\\d+)%  (.+) of (.+)", "$1%  $3-ൽ $2"},
   {"Partly downloaded: (.+) of (.+)\\. Tapping again carries on from there\\.", "$2-ൽ $1 ഡൗൺലോഡ് ചെയ്തു. വീണ്ടും അമർത്തിയാൽ ബാക്കി തുടരും."},
@@ -363,6 +364,11 @@ final class L3 {
   L.add("What the chips do", "ഈ ചിപ്പുകൾ എന്തിനാണ്");
   L.add("The smallest model that can answer questions about your money. One tap, it stays on this phone, and you can cancel while it downloads.", "നിങ്ങളുടെ പണത്തെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകാൻ കഴിയുന്ന ഏറ്റവും ചെറിയ മോഡൽ. ഒരു അമർത്തൽ, ഇത് ഈ ഫോണിൽ തന്നെ നിൽക്കും, ഡൗൺലോഡ് ചെയ്യുമ്പോൾ റദ്ദാക്കാം.");
   L.add("Other models", "മറ്റ് മോഡലുകൾ");
+  L.add("Experimental: tiny models, not for money questions", "പരീക്ഷണാടിസ്ഥാനം: ചെറിയ മോഡലുകൾ, പണത്തെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾക്ക് ഇവ വിശ്വസിക്കരുത്");
+  L.add("English only in practice. Measured on Hisab questions: 27 of 42 right in English, 1 of 14 in Malayalam, and it wrote digits where it was told to write words.", "പ്രായോഗികമായി ഇംഗ്ലീഷ് മാത്രം. ഹിസാബിന്റെ ചോദ്യങ്ങളിൽ അളന്നത്: ഇംഗ്ലീഷിൽ 42-ൽ 27 ശരി, മലയാളത്തിൽ 14-ൽ 1 മാത്രം, അക്കങ്ങൾ അക്ഷരത്തിൽ എഴുതാൻ പറഞ്ഞിടത്ത് അത് അക്കങ്ങളായി എഴുതി.");
+  L.add("English only. Its own model card warns that it gets facts wrong, and it has not been measured on Hisab's questions at all.", "ഇംഗ്ലീഷ് മാത്രം. വസ്തുതകൾ തെറ്റിക്കാം എന്ന് അതിന്റെ മോഡൽ കാർഡ് തന്നെ മുന്നറിയിപ്പ് നൽകുന്നു, ഹിസാബിന്റെ ചോദ്യങ്ങളിൽ ഇത് ഒരിക്കലും അളന്നിട്ടില്ല.");
+  L.add("These run on the same engine but are far too small to trust with your ledger. Neither is a default and neither is offered on the Ask Hisab setup card.", "ഇവ ഇതേ എൻജിനിൽ പ്രവർത്തിക്കും, പക്ഷേ നിങ്ങളുടെ കണക്കുകൾ ഏൽപ്പിക്കാൻ ഇവ വളരെ ചെറുതാണ്. ഇവയൊന്നും സ്വതവേയുള്ളതല്ല, ഹിസാബിനോട് ചോദിക്കുകയുടെ സെറ്റപ്പ് കാർഡിലും ഇവ നൽകുന്നില്ല.");
+  L.add("This model cannot reliably answer money questions. Hisab's own answers still work without it.", "ഈ മോഡലിന് പണത്തെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾ വിശ്വസനീയമായി ഉത്തരം നൽകാനാവില്ല. ഇത് ഇല്ലാതെയും ഹിസാബിന്റെ സ്വന്തം ഉത്തരങ്ങൾ പ്രവർത്തിക്കും.");
   L.add("Fair: add a number or a symbol", "മെച്ചപ്പെടുത്താം: ഒരു അക്കമോ ചിഹ്നമോ ചേർക്കൂ");
   L.add("This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", "ഇതിന് ഫോണിൽ ഒരു മോഡൽ വേണം. ഒരു മോഡൽ തിരഞ്ഞെടുത്ത് ഡൗൺലോഡ് ചെയ്തതിന് ശേഷം വീണ്ടും അയയ്ക്കൂ. നിങ്ങളുടെ വാക്കുകൾ ടൈപ്പ് ചെയ്തിടത്ത് തന്നെ ഉണ്ടാകും.");
   L.add("This backup was made by an older version of Hisab and is too large to open on this phone", "ഇത് ഹിസാബിന്റെ പഴയ പതിപ്പിൽ എടുത്ത ബാക്കപ്പാണ്. ഈ ഫോണിൽ തുറക്കാൻ ഇത് വളരെ വലുതാണ്.");

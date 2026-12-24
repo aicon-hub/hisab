@@ -23,6 +23,8 @@ final class ChatPage {
  /** True while the chat page is on screen, so the model is not unloaded from under it. */
  static boolean pageOpen = false;
  static String draft = "";
+ /** True once the experimental-model warning has been shown in this session. */
+ static boolean toyWarned;
  /** Weak, so a closed chat page and its Activity can be freed. The views are held by the window while the page is open. */
  private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
  private static java.lang.ref.WeakReference<View> footerW;
@@ -346,6 +348,9 @@ final class ChatPage {
   String photo = pendingPhoto; pendingPhoto = null;
   if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
+  /* A tiny model is allowed, but the user is told once, in plain words, what it cannot do. */
+  AiModels.M chosen = ModelChat.current(a);
+  if (chosen != null && AiModels.toy(chosen) && !toyWarned) { toyWarned = true; LOG.add(new String[]{"hisab", "This model cannot reliably answer money questions. Hisab's own answers still work without it.", ""}); }
   /* General mode is picked before anything else, so no entry, bill or setting action can run in it. */
   if (mode(a).equals("general")) return answer(a, s, null, null);
   String fixed = FixedFacts.answer(a, s);

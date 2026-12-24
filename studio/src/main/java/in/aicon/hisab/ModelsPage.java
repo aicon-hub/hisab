@@ -44,6 +44,12 @@ final class ModelsPage {
    boolean any = false;
    for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { if (!any) { c.addView(Ui.label(a, "For phones with " + tier + " GB memory or more"), Ui.lpm(-1, -2, 0, 4, 0, 6)); any = true; } c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8)); }
   }
+  c.addView(Ui.label(a, "Experimental: tiny models, not for money questions"), Ui.lpm(-1, -2, 0, 6, 0, 6));
+  LinearLayout exp = Ui.card(a);
+  exp.addView(Ui.text(a, "These run on the same engine but are far too small to trust with your ledger. Neither is a default and neither is offered on the Ask Hisab setup card.", 13, Ui.muted, false));
+  c.addView(exp, Ui.lpm(-1, -2, 0, 0, 0, 8));
+  for (AiModels.M m : AiModels.EXPERIMENTAL) c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8));
+
   LinearLayout t = Ui.card(a);
   t.addView(Ui.text(a, "Which models for how much memory", 15, Ui.ink, true));
   StringBuilder sb = new StringBuilder();
@@ -58,7 +64,7 @@ final class ModelsPage {
  static LinearLayout card(MainActivity a, LinearLayout c, AiModels.M m) {
   LinearLayout card = Ui.card(a);
   card.addView(Ui.text(a, m.name, 15, Ui.ink, true));
-  card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. Q4 quantised.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. " + AiModels.quant(m) + " quantised. Licence " + AiModels.licenceName(m) + ".", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   if (phone != null) {
    int r = AiModels.rate(phone, m);

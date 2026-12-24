@@ -53,6 +53,19 @@ final class AiModels {
   new M("qwen35_2b", "Qwen3.5 2B Instruct", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1280835840L, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 6, "More capable. Needs more memory.", "apache-2.0"),
   new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Safe English fallback. Its Malayalam is weak.", "apache-2.0"),
   new M("minicpm", "MiniCPM-V 4.7-1B", "openbmb/MiniCPM-V-4.7-1B-gguf", "MiniCPM-V-4_7-1B-Q4_K_M.gguf", 672003680L, "f18f594747e5317ab490cff9c06339c9cfb89acbe2f02ebc48a4e167bc23576d", 6, "Text only in this build. Vision needs an engine that can take an image.", "apache-2.0", "mmproj-model-f16.gguf", 1110117984L, "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900")};
+ /** Experimental tiny models. Real GGUF files the engine can run, kept out of the default set on purpose: neither is a default, neither is offered on the setup card, and the chat warns once if one is chosen. Sizes, SHA-256 and licences read from the Hugging Face file listings on 24 Dec 2026. */
+ static final M[] EXPERIMENTAL = {
+  new M("smol135", "SmolLM2 135M Instruct", "bartowski/SmolLM2-135M-Instruct-GGUF", "SmolLM2-135M-Instruct-Q4_K_M.gguf", 105454432L, "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d", 4, "English only in practice. Measured on Hisab questions: 27 of 42 right in English, 1 of 14 in Malayalam, and it wrote digits where it was told to write words.", "apache-2.0"),
+  new M("tinychat14", "TinyChat V14.1", "GuyThatLives/TinyChat-V14", "tinychat-v14.1-q8_0.gguf", 114060736L, "5b2be02607122592fcb636829a3eec9b0c1658474b6b499b12f32b029d048583", 4, "English only. Its own model card warns that it gets facts wrong, and it has not been measured on Hisab's questions at all.", "mit")};
+ /** True for the experimental tiny models, which are never a default and never offered as the one-tap download. */
+ static boolean toy(M m) { for (M x : EXPERIMENTAL) if (x == m) return true; return false; }
+ /** Everything the app can hold, defaults first. The picker lists whatever is on the phone from this. */
+ static java.util.List<M> every() { java.util.List<M> l = new java.util.ArrayList<>(); for (M m : ALL) l.add(m); for (M m : EXPERIMENTAL) l.add(m); return l; }
+ /** The quantisation named on the card, so a Q8_0 file is not described as Q4. */
+ static String quant(M m) { return m.id.equals("tinychat14") ? "Q8_0" : "Q4"; }
+ /** The licence as people write it, not as the model card spells it. */
+ static String licenceName(M m) { return m.licence.equalsIgnoreCase("mit") ? "MIT" : m.licence.equalsIgnoreCase("apache-2.0") ? "Apache-2.0" : m.licence; }
+
  /** The on-device reader. Pinned revisions and SHA-256 values read from the Hugging Face file listings on 13 Dec 2026. */
  static final M[] OCR = {
   new M("ppocr-det", "PP-OCRv6 small text detector", "PaddlePaddle/PP-OCRv6_small_det_onnx", "inference.onnx", 9880512L, "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e", 4, "Finds the lines of text in a photo.", "apache-2.0", "ocr/ppocrv6_small", "det.onnx", "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"),
