@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
  FrameLayout dock; Glass.FrostView dockFrost; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
  /** Fade over the status bar area, so scrolled section headers do not run into the clock. Sits under the dock and any open page. */
  View topScrim;
- int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0;
+ int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0, lastIme = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
  /** What to run once the microphone permission is granted (the mic tap that asked for it). */
@@ -53,13 +53,17 @@ public class MainActivity extends Activity {
   root.setOnApplyWindowInsetsListener((v, ins) -> {
    if (Build.VERSION.SDK_INT >= 30) {
     android.graphics.Insets bars = ins.getInsets(WindowInsets.Type.systemBars());
-    updateInsets(bars.top, bars.bottom, ins.getInsets(WindowInsets.Type.ime()).bottom);
+    lastIme = ins.getInsets(WindowInsets.Type.ime()).bottom;
+    updateInsets(bars.top, bars.bottom, lastIme);
    } else {
     // On older Android adjustResize shrinks the window above the keyboard.
     updateInsets(ins.getStableInsetTop(), ins.getStableInsetBottom(), 0);
    }
    return ins;
   });
+  /* Some phones also shrink the window for the keyboard. When the window height changes, work out again how much of the
+     keyboard is left to make room for, so the composer lands on the keyboard instead of floating or jumping up. */
+  root.addOnLayoutChangeListener((v, gl, gt, gr, gb, gol, got, gor, gob) -> { if ((gb - gt) != (gob - got)) updateInsets(topInset, bottomInset, lastIme); });
   if (getIntent().getBooleanExtra("profileFade", false)) {
    getIntent().removeExtra("profileFade");
    if (Ui.motion(root)) { root.setAlpha(0f); root.setScaleX(1.04f); root.setScaleY(1.04f); root.post(() -> root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360).setInterpolator(new DecelerateInterpolator(2f)).start()); }
@@ -148,7 +152,7 @@ public class MainActivity extends Activity {
 
  /** Update geometry in place. Never replace a focused field when the IME opens. */
  void updateInsets(int top, int bottom, int ime) {
-  int dt = top - topInset, dbottom = bottom - bottomInset;
+  int dt = top - topInset, dbottom = bottom - bottomInset, wasKb = keyboardInset;
   topInset = top; bottomInset = bottom; keyboardInset = Math.max(0, ime - bottom);
   if (tabHost == null || layerHost == null) return;
   if (tabHost.getChildCount() > 0) {
@@ -165,9 +169,23 @@ public class MainActivity extends Activity {
   }
   FrameLayout.LayoutParams hp = (FrameLayout.LayoutParams) layerHost.getLayoutParams();
   int kbm = Math.max(keyboardInset, Math.max(0, ownKb - bottomInset));
+  /* If the window itself was already shortened for the keyboard, only the part that is left over is applied here. */
+  if (Build.VERSION.SDK_INT >= 30 && root != null && root.getHeight() > 0) {
+   int full = 0;
+   try { full = getWindowManager().getCurrentWindowMetrics().getBounds().height(); } catch (Throwable ignored) { }
+   if (full > 0) kbm = Math.max(0, kbm - Math.max(0, full - root.getHeight()));
+  }
   hp.bottomMargin = kbm; layerHost.setLayoutParams(hp);
   FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) tabHost.getLayoutParams(); tp.bottomMargin = Math.max(0, ownKb); tabHost.setLayoutParams(tp);
   for (Layer l : layers) { l.panel.setPadding(0, l.sheet ? 0 : topInset, 0, bottomInset); if (l.sheet) { FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) l.panel.getLayoutParams(); if (sp.topMargin != topInset) { sp.topMargin = topInset; l.panel.setLayoutParams(sp); } } }
+  /* The keyboard can interrupt a page's open animation and leave the page squashed and shifted, which on the chat page
+     puts the composer at the top of the screen. When the keyboard opens, put the page in front back to its resting place. */
+  if (wasKb == 0 && keyboardInset > 0 && !layers.isEmpty()) {
+   View pn = layers.get(layers.size() - 1).panel;
+   if (pn.getScaleX() != 1f || pn.getScaleY() != 1f || pn.getTranslationX() != 0f || pn.getTranslationY() != 0f || pn.getAlpha() != 1f) {
+    pn.animate().cancel(); pn.setScaleX(1f); pn.setScaleY(1f); pn.setTranslationX(0f); pn.setTranslationY(0f); pn.setAlpha(1f); pn.setClipToOutline(false);
+   }
+  }
  }
 
  /** Full rebuild only for an explicit theme change. */

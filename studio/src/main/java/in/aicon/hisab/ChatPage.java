@@ -35,7 +35,10 @@ final class ChatPage {
   LinearLayout parent = (LinearLayout) old.getParent(); int at = parent.indexOfChild(old);
   if (at < 0) return;
   View fresh = footer(a); footerW = new java.lang.ref.WeakReference<>(fresh);
-  parent.removeViewAt(at); parent.addView(fresh, at, new LinearLayout.LayoutParams(-1, -2));
+  /* The fresh composer keeps the old one's place and its layout params, so the model arriving cannot unpin it. */
+  android.view.ViewGroup.LayoutParams lp = old.getLayoutParams();
+  parent.removeViewAt(at);
+  if (lp != null) parent.addView(fresh, at, lp); else parent.addView(fresh, at, new LinearLayout.LayoutParams(-1, -2));
  }
  private static LinearLayout top() { return topW == null ? null : topW.get(); }
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
@@ -98,9 +101,19 @@ final class ChatPage {
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
    pageOpen = true;
+   android.widget.FrameLayout shell = new android.widget.FrameLayout(a);
    LinearLayout outer = Ui.col(a);
+   /* The composer stays against the keyboard. The window already shrinks for the keyboard through MainActivity's
+      insets, so this only covers what that path misses: if the system pans the window instead of resizing it, the
+      page pads itself by exactly the missing amount, and the newest message is kept in view while it does. */
+   shell.setOnApplyWindowInsetsListener((v, ins) -> {
+    int ime = ins.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+    int missing = Math.max(0, ime - a.bottomInset - a.keyboardInset);
+    if (v.getPaddingBottom() != missing) { v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), missing); scrollDown(); }
+    return ins;
+   });
    outer.addView(Kit.bar(a, "Ask Hisab", ref, null, null));
-   LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
+   LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setTag("chatTop"); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
    ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(18)); scroll.setClipToPadding(false); scroll.addView(msgs);
    /* The mic button un-clips every ancestor of the input row. The list sits in its own clipping frame so old bubbles cannot draw over the title or the input. */
    android.widget.FrameLayout frame = new android.widget.FrameLayout(a); frame.setClipChildren(true); frame.setClipToPadding(true);
@@ -119,8 +132,19 @@ final class ChatPage {
     if (atBottom || now < was) scrollDown();
    });
    outer.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
-   View foot = footer(a); footerW = new java.lang.ref.WeakReference<>(foot); outer.addView(foot, new LinearLayout.LayoutParams(-1, -2));
-   refresh(a); return outer;
+   shell.addView(outer, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   /* The composer is pinned to the bottom edge of the page instead of being stacked under everything above it, so a
+      set-up strip that grows, or a page the keyboard shrinks, can never move it off the keyboard. */
+   View foot = footer(a); footerW = new java.lang.ref.WeakReference<>(foot);
+   shell.addView(foot, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+   /* The list ends where the composer starts, so the newest answer can always scroll clear of it. */
+   foot.addOnLayoutChangeListener((v, l2, t2, r2, b2, ol, ot, orr, ob) -> {
+    int fh = b2 - t2;
+    if (!(frame.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+    LinearLayout.LayoutParams flp = (LinearLayout.LayoutParams) frame.getLayoutParams();
+    if (flp.bottomMargin != fh) { flp.bottomMargin = fh; frame.setLayoutParams(flp); }
+   });
+   refresh(a); return shell;
   }, false);
  }
 
