@@ -167,9 +167,9 @@ final class LedgerPage {
    Sheets.pick(a, "Category", labels, icons, sel, i -> { a.ledgerCat = i == 0 ? 0 : all.get(i - 1).id; a.swap(() -> filterSheet(a)); });
   });
   TextView from = Ui.button(a, a.ledgerFrom.isEmpty() ? "From any date" : "From " + a.ledgerFrom, false); c.addView(from, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(from, () -> DateSheet.show(a, a.ledgerFrom.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerFrom), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
+  Ui.tap(from, () -> DateSheet.show(a, Fmt.dateOr(a.ledgerFrom, LocalDate.now()), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
   TextView to = Ui.button(a, a.ledgerTo.isEmpty() ? "To any date" : "To " + a.ledgerTo, false); c.addView(to, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(to, () -> DateSheet.show(a, a.ledgerTo.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerTo), d -> { a.ledgerTo = d.toString(); a.swap(() -> filterSheet(a)); }));
+  Ui.tap(to, () -> DateSheet.show(a, Fmt.dateOr(a.ledgerTo, LocalDate.now()), d -> { a.ledgerTo = d.toString(); a.swap(() -> filterSheet(a)); }));
   EditText min = Sheets.field(a, "At least (amount, optional)", a.ledgerMin > 0 ? "" + (a.ledgerMin / 100.0) : "", Sheets.NUMBER); c.addView(min, Ui.lpm(-1, -2, 0, 8, 0, 0));
   EditText max = Sheets.field(a, "At most (amount, optional)", a.ledgerMax > 0 ? "" + (a.ledgerMax / 100.0) : "", Sheets.NUMBER); c.addView(max, Ui.lpm(-1, -2, 0, 8, 0, 0));
   TextView apply = Ui.button(a, "Apply", true); c.addView(apply, Ui.lpm(-1, -2, 0, 12, 0, 0));

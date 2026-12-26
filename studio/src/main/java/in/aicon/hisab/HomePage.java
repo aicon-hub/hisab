@@ -73,7 +73,7 @@ final class HomePage {
   for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, overBg(), true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
   if (HomeCustom.on(db, "kinds")) c.addView(kinds);
 
-  List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && LocalDate.parse(r.next).isBefore(today.plusDays(8))) due.add(r);
+  List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && Fmt.dateOr(r.next, today.plusYears(20)).isBefore(today.plusDays(8))) due.add(r);
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {
    c.addView(Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a)));
    final List<Store.Rec> dueF = due; c.addView(Speech.button(a, "Read out", () -> Speech.say(a, Speech.dueLine(dueF, today))), Ui.lpm(-1, -2, 0, 0, 0, 10));
@@ -235,7 +235,7 @@ final class HomePage {
 
  static View dueRow(MainActivity a, Store.Rec r, LocalDate today) {
   LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(9), 0, Ui.dp(9)); row.addView(Ui.badge(a, "repeat", 40, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(40), Ui.dp(40), 0, 0, 12, 0));
-  long days = java.time.temporal.ChronoUnit.DAYS.between(today, LocalDate.parse(r.next)); String when = days < 0 ? "Overdue" : days == 0 ? "Today" : days == 1 ? "Tomorrow" : L.isMl()?days+" ദിവസത്തിൽ":"In " + days + " days";
+  long days = java.time.temporal.ChronoUnit.DAYS.between(today, Fmt.dateOr(r.next, today)); String when = days < 0 ? "Overdue" : days == 0 ? "Today" : days == 1 ? "Tomorrow" : L.isMl()?days+" ദിവസത്തിൽ":"In " + days + " days";
   LinearLayout m = Ui.col(a); m.addView(Ui.text(a, r.title, 15, Ui.ink, true)); TextView s = Ui.text(a, L.t(when) + " · " + Fmt.money(r.amount), 12.5f, days < 0 ? Ui.neg : Ui.muted, false); s.setPadding(0, Ui.dp(3), 0, 0); m.addView(s); row.addView(m, Ui.weight(1));
   TextView add = Ui.text(a, "Add", 13, Ui.onAccent, true); add.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8)); add.setBackground(Ui.solid(18, Ui.accent)); row.addView(add); Ui.tap(add, () -> { a.db.confirm(r); a.refresh(); a.toast(r.title + " added", null); });
   return row;

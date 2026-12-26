@@ -14,7 +14,8 @@ public final class Reminders extends BroadcastReceiver {
   AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); PendingIntent pi = pending(c);
   if (am == null) return; am.cancel(pi);
   if (!db.flag("remind", false)) return;
-  int mins = Integer.parseInt(db.pref("remindAt", "1230")); Calendar t = Calendar.getInstance(); t.set(Calendar.HOUR_OF_DAY, mins / 60); t.set(Calendar.MINUTE, mins % 60); t.set(Calendar.SECOND, 0);
+  int mins = 1230; try { mins = Integer.parseInt(db.pref("remindAt", "1230")); } catch (Exception ignored) { }
+  if (mins < 0 || mins > 1439) mins = 1230; Calendar t = Calendar.getInstance(); t.set(Calendar.HOUR_OF_DAY, mins / 60); t.set(Calendar.MINUTE, mins % 60); t.set(Calendar.SECOND, 0);
   if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000) t.add(Calendar.DAY_OF_YEAR, 1);
   am.setAndAllowWhileIdle(AlarmManager.RTC, t.getTimeInMillis(), pi);
  }

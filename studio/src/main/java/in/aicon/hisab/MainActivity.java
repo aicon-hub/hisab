@@ -95,9 +95,14 @@ public class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (ready) handleQuick(i); }
 
  FrameLayout lockLayer;
+ /** Set when he leaves the app and comes back, so the lock goes up again; our own pickers do not count. */
+ private boolean lockOnReturn;
+ /** How many activities this app has sent him to. While one is open, leaving Hisab is not him walking away from it. */
+ int awayDepth;
 
  /** Full-screen PIN gate. Nothing behind it can be reached until unlocked. */
  void showLock() {
+  if (lockLayer != null) return;
   if (lockLayer != null) return;
   lockLayer = new FrameLayout(this); lockLayer.setBackgroundColor(Ui.bg); lockLayer.setElevation(Ui.dp(96));
   LinearLayout col = Ui.col(this); col.setGravity(Gravity.CENTER_HORIZONTAL); col.setPadding(Ui.dp(32), 0, Ui.dp(32), 0);
@@ -579,12 +584,16 @@ public class MainActivity extends Activity {
  void request(Intent i, Consumer<Intent> cb, Runnable onCancel) {
   while (results.containsKey(nextRequestCode)) nextRequestCode = nextRequestCode >= 65000 ? 100 : nextRequestCode + 1;
   int code = nextRequestCode++; results.put(code, cb); cancels.put(code, onCancel);
-  try { startActivityForResult(i, code); }
+  try { awayDepth++; startActivityForResult(i, code); }
   catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); toast("Not available on this phone", null); }
  }
  @Override protected void onDestroy() { ChatPage.release(); ModelChat.release(); ModelsPage.release(); super.onDestroy(); }
- @Override protected void onStop() { super.onStop(); if (!ready) return; try { in.aicon.hisab.platform.Platform.backup().auto(this); } catch (Exception ignored) {} }
- @Override protected void onActivityResult(int code, int res, Intent data) { super.onActivityResult(code, res, data); Consumer<Intent> cb = results.remove(code); Runnable onCancel = cancels.remove(code); if (res == RESULT_OK) { if (cb != null) cb.accept(data); } else if (onCancel != null) onCancel.run(); }
+ @Override protected void onStop() {
+  super.onStop();
+  /* He walked away from the app: the PIN goes back up, unless the app itself sent him out to a picker or a prompt. */
+  if (ready && Lock.enabled(db) && Lock.unlocked && awayDepth == 0) { Lock.unlocked = false; lockOnReturn = true; }
+  if (!ready) return; try { in.aicon.hisab.platform.Platform.backup().auto(this); } catch (Exception ignored) {} }
+ @Override protected void onActivityResult(int code, int res, Intent data) { super.onActivityResult(code, res, data); awayDepth = Math.max(0, awayDepth - 1); Consumer<Intent> cb = results.remove(code); Runnable onCancel = cancels.remove(code); if (res == RESULT_OK) { if (cb != null) cb.accept(data); } else if (onCancel != null) onCancel.run(); }
  /** Contact picker. No contacts permission is needed or requested. */
  void pickContact(BiConsumer<String, String> done) {
   request(new Intent(Intent.ACTION_PICK).setDataAndType(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE), d -> {
@@ -603,5 +612,9 @@ public class MainActivity extends Activity {
   try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null))); } catch (Exception e) { }
  }
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);boolean yes=grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;if(code==71){db.setPref("smsEnabled",yes?"1":"0");closeAll();if(yes)BankSms.finishSetup(this);else BankSms.open(this);if(yes)toast("Bank SMS enabled. Link an account",null);else openSmsHelp();}else if(code==72){if(yes)BankSms.scan(this);else toast("Inbox access not granted",null);}else if(code==75){boolean sms=false;for(int i=0;i<permissions.length;i++)if(permissions[i].equals(android.Manifest.permission.RECEIVE_SMS)&&grants[i]==android.content.pm.PackageManager.PERMISSION_GRANTED)sms=true;if(sms){db.setPref("smsEnabled","1");toast("Live bank SMS is on",null);}else{db.setPref("smsLive","0");db.setPref("smsAutoLink","0");db.setPref("smsNotify","0");openSmsHelp();}closeAll();BankSms.open(this);}else if(code==73){toast(yes?"SMS reminders will be sent by your phone":"SMS permission not granted. Reminders arrive as notifications instead",null);}else if(code==6){Runnable go=afterMic;afterMic=null;if(yes&&go!=null)go.run();else toast(yes?"Mic is on. Tap the mic to speak":"Mic permission not granted",null);}}
- @Override protected void onResume() { super.onResume(); if(ready && db!=null && root!=null){Privacy.apply(this); if(tabHost!=null && !launching){refresh(); root.postDelayed(() -> { if (!launching) NotifPrompt.maybeShow(this); }, 900);}} }
+ @Override protected void onResume() {
+  super.onResume();
+  if (ready && db != null && root != null) Privacy.apply(this);
+  if (ready && db != null && root != null && lockOnReturn && Lock.enabled(db) && !Lock.unlocked) { lockOnReturn = false; showLock(); return; }
+  if(ready && db!=null && root!=null){ if(tabHost!=null && !launching){refresh(); root.postDelayed(() -> { if (!launching) NotifPrompt.maybeShow(this); }, 900);}} }
 }

@@ -74,7 +74,7 @@ final class Speech {
   if (due.isEmpty()) return L.isMl() ? "ഈ ആഴ്ച ബിൽ ഒന്നും വരാനില്ല." : "Nothing is due this week.";
   StringBuilder b = new StringBuilder(L.isMl() ? "വരാനിരിക്കുന്നത്: " : "Coming up: ");
   for (int i = 0; i < due.size() && i < 5; i++) {
-   Store.Rec r = due.get(i); long days = java.time.temporal.ChronoUnit.DAYS.between(today, LocalDate.parse(r.next));
+   Store.Rec r = due.get(i); long days = java.time.temporal.ChronoUnit.DAYS.between(today, Fmt.dateOr(r.next, today));
    String when = L.isMl() ? (days < 0 ? "വൈകി" : days == 0 ? "ഇന്ന്" : days == 1 ? "നാളെ" : days + " ദിവസത്തിൽ") : (days < 0 ? "overdue" : days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
    b.append(r.title).append(' ').append(money(r.amount)).append(' ').append(when).append(". ");
   }

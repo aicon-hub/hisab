@@ -383,14 +383,14 @@ public final class Store extends Sql {
  void deleteRec(long id) { getWritableDatabase().delete("recur", "id=?", new String[]{"" + id}); changed(); }
  /** Next due date. Monthly and yearly repeats keep the original day of the month: 31 Jan goes to 28 Feb, then back to 31 Mar. */
  static String advance(String day, String period, int anchor) {
-  LocalDate d = LocalDate.parse(day);
+  LocalDate d = Fmt.dateOr(day, LocalDate.now());
   if (period.equals("weekly")) return d.plusWeeks(1).toString();
   LocalDate n = period.equals("yearly") ? d.plusYears(1) : d.plusMonths(1);
   return n.withDayOfMonth(Math.min(Math.max(anchor, 1), n.lengthOfMonth())).toString();
  }
  /** The day of month the schedule started on. It is remembered only while the stored next date is the one we produced, so editing the date resets it. */
  String nextFor(Rec r) {
-  int anchor = LocalDate.parse(r.next).getDayOfMonth(); String[] kept = pref("recDay:" + r.id, "").split("\\|");
+  int anchor = Fmt.dateOr(r.next, LocalDate.now()).getDayOfMonth(); String[] kept = pref("recDay:" + r.id, "").split("\\|");
   if (kept.length == 2 && kept[1].equals(r.next)) try { anchor = Math.max(anchor, Integer.parseInt(kept[0])); } catch (Exception e) {}
   String n = advance(r.next, r.period, anchor); setPref("recDay:" + r.id, anchor + "|" + n); return n;
  }

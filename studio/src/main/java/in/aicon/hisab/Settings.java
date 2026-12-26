@@ -280,7 +280,8 @@ final class Settings {
    rs.setOnCheckedChangeListener((v, on) -> { db.setPref("remind", on ? "1" : "0"); if (on && Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5); Reminders.schedule(a, db); });
    rm.addView(rr);
    rm.addView(Ui.divider(a));
-   int mins = Integer.parseInt(db.pref("remindAt", "1230"));
+   int minsRaw = 1230; try { minsRaw = Integer.parseInt(db.pref("remindAt", "1230")); } catch (Exception ignored) { }
+   final int mins = minsRaw < 0 || minsRaw > 1439 ? 1230 : minsRaw;
    rm.addView(item(a, "calendar", "Time", String.format(Locale.US, "%d:%02d %s", (mins / 60 + 11) % 12 + 1, mins % 60, mins / 60 >= 12 ? "PM" : "AM"), () -> new android.app.TimePickerDialog(a, (v, h, mi) -> { db.setPref("remindAt", "" + (h * 60 + mi)); Reminders.schedule(a, db); a.refresh(); }, mins / 60, mins % 60, false).show()));
    rm.addView(Ui.divider(a));
    rm.addView(item(a, "people", "Money due reminders", db.flag("autoRemind", false) ? "On" : "Off", () -> AutoRemind.open(a)));

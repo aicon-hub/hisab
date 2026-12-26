@@ -83,6 +83,8 @@ final class AnyCsv {
   Matcher m = NUM.matcher(s);
   if (!m.find()) return 0;
   long v = OcrParse.amountMinor(m.group(1));
+  /* amountMinor answers -1 for anything it cannot read. Flipping that sign below would import a 1 paise entry. */
+  if (v <= 0) return 0;
   return neg ? -v : v;
  }
 

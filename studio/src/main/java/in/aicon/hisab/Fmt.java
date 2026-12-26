@@ -29,12 +29,17 @@ final class Fmt {
  static String compact(long minor) {
   double v = Math.abs(minor) / 100.0; String s;
   if (v >= 10000000) s = String.format(Locale.US, "%.1fCr", v / 10000000); else if (v >= 100000) s = String.format(Locale.US, "%.1fL", v / 100000); else if (v >= 1000) s = String.format(Locale.US, "%.1fk", v / 1000); else s = String.format(Locale.US, "%.0f", v);
-  return symbol + s.replace(".0", "");
+  return (minor < 0 ? "-" : "") + symbol + s.replace(".0", "");
  }
 
  static LocalDate today() { return LocalDate.now(); }
  static String month(YearMonth m) { return m.getMonth().getDisplayName(TextStyle.FULL, L.locale()) + " " + m.getYear(); }
  static String monthShort(YearMonth m) { return m.getMonth().getDisplayName(TextStyle.SHORT, L.locale()); }
+ /** A stored date, or the fallback when it does not parse. One bad row must never take a whole screen down. */
+ static LocalDate dateOr(String iso, LocalDate fallback) {
+  if (iso == null) return fallback;
+  try { return LocalDate.parse(iso); } catch (Exception e) { return fallback; }
+ }
  static String dayLabel(String iso) {
   LocalDate d = LocalDate.parse(iso), t = today();
   if (d.equals(t)) return "Today"; if (d.equals(t.minusDays(1))) return "Yesterday";

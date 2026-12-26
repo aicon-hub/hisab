@@ -19,7 +19,7 @@ final class YearReport {
    c.addView(nav, Ui.lpm(-1, -2, 0, 8, 0, 12));
 
    long[] mi = new long[12], mo = new long[12]; Map<Long, Long> byCat = new HashMap<>();
-   for (Store.Tx t : db.txs(y + "-01-01", y + "-12-31")) { int m = LocalDate.parse(t.day).getMonthValue() - 1; if (t.kind.equals("income")) mi[m] += t.amount; if (t.kind.equals("expense")) { mo[m] += t.amount; byCat.merge(t.cat, t.amount, Long::sum); } }
+   for (Store.Tx t : db.txs(y + "-01-01", y + "-12-31")) { int m = Fmt.dateOr(t.day, LocalDate.of(y, 1, 1)).getMonthValue() - 1; if (t.kind.equals("income")) mi[m] += t.amount; if (t.kind.equals("expense")) { mo[m] += t.amount; byCat.merge(t.cat, t.amount, Long::sum); } }
    long in = 0, out = 0; for (int i = 0; i < 12; i++) { in += mi[i]; out += mo[i]; }
    long pin = 0, pout = 0;
    for (Store.Tx t : db.txs((y - 1) + "-01-01", (y - 1) + "-12-31")) { if (t.kind.equals("income")) pin += t.amount; if (t.kind.equals("expense")) pout += t.amount; }
