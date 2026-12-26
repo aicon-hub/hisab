@@ -23,7 +23,7 @@ final class BillScan {
  static final class Bill {
   LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = ""; int rows;
   /** What the paper says, so the app can compare instead of guessing: printed total, discounts, rounding. */
-  long total, discount, roundOff; boolean totalFound;
+  long total, discount, roundOff, charges; boolean totalFound;
   /** How many amount cells carried a currency mark, and whether this paper shows enough signs of being a bill. */
   int currency; boolean evidence;
   /** What is missing, in his words, when it does not look like a bill. */
@@ -35,7 +35,7 @@ final class BillScan {
    return s.length() == 0 ? L.t("nothing that says this is a bill") : s.toString();
   }
   /** Items plus GST minus discounts and rounding, against the printed total. Zero when there is no total to compare with. */
-  long difference() { if (!totalFound) return 0; long sum = gst - discount + roundOff; for (OcrParse.Entry e : items) sum += e.amount; return sum - total; }
+  long difference() { if (!totalFound || items.isEmpty()) return 0; long sum = gst + charges - discount + roundOff; for (OcrParse.Entry e : items) sum += e.amount; return sum - total; }
  }
 
  static void open(MainActivity a) {
@@ -155,14 +155,18 @@ final class BillScan {
    }
    if (SKIP_ROW.matcher(line).find()) continue;
    String title = titleOf(row);
-   if (title.isEmpty() || !title.matches(".*\\p{L}.*")) continue;
+   if (title.isEmpty() || !title.matches(".*\\p{L}.*")) {
+    /* A pharmacy bill prints the net amount on its own line under the item, and that is the amount he paid. */
+    if (last != null && !title.matches(".*\\p{L}.*") && rowTop(row) - lastBottom <= gapMax) last.amount = amt;
+    continue;
+   }
    if (title.length() > 60) title = title.substring(0, 60);
    last = new OcrParse.Entry(title, amt, "");
    lastBottom = rowBottom(row);
    b.items.add(last);
    if (b.items.size() >= 80) break;
   }
-  long split = 0, summary = 0, breakup = 0;
+  long split = 0, summary = 0, breakup = 0; int bestRank = 0; long bestAmt = 0;
   for (List<OcrParse.El> row : rows) {
    long amt = trailingAmount(row);
    if (amt <= 0) continue;
@@ -170,16 +174,33 @@ final class BillScan {
    /* A discount or a rounding line is part of what the paper adds up to, so it is kept rather than dropped as a header. */
    if (low.matches(".*\\b(discount|disc\\.?|less|savings|offer|scheme)\\b.*")) { b.discount += amt; continue; }
    if (low.matches(".*\\b(round ?(off|ed)|rounding)\\b.*")) { b.roundOff += amt; continue; }
+   /* A service charge is on the bill but is not an item and is not GST, so it is kept apart and counted in the check. */
+   if (low.matches(".*(service charge|service tax|packing charge|delivery charge|container charge|parcel charge).*")) { b.charges += amt; continue; }
    if (low.matches(".*\\b(cgst|sgst|utgst|igst)\\b.*")) split += amt;
    else if (low.matches(".*\\b(total tax|total gst|gst total|tax total|gst amount|tax amount)\\b.*")) summary = Math.max(summary, amt);
    else if (low.matches(".*gst\\s*[@(].*")) breakup += amt;
-   if (TOTAL_WORD.matcher(low).find()) { b.total = amt; b.totalFound = true; }
+   /* The biggest number on the page is not always what he pays: a supermarket prints an MRP total above the
+      grand total. The strongest total line wins, and a later line of the same strength beats an earlier one. */
+   int rank = totalRank(low);
+   if (rank > bestRank) { bestRank = rank; bestAmt = amt; } else if (rank > 0 && rank == bestRank) bestAmt = amt;
   }
+  if (bestRank > 0) { b.total = bestAmt; b.totalFound = true; }
+  /* A fuel receipt is one line and one amount: there are no item rows to read, and the entry is the bill itself. */
+  if (b.items.isEmpty() && b.evidence) b.items.add(new OcrParse.Entry(b.merchant.isEmpty() ? L.t("Bill") : b.merchant, b.total, ""));
   b.gst = summary > 0 ? summary : (split > 0 ? split : breakup);
   /* A bill has a total. Anything else - a score board, a menu, a poster - can produce rows with amounts on them, and a
      wrong number that looks plausible is the worst thing this app can write into the ledger. */
   b.evidence = b.totalFound && (b.currency > 0 || foundDate || !b.merchant.isEmpty());
   return b;
+ }
+
+ /** How strongly a line claims to be the amount he pays: 3 a grand total, 2 a plain total, 1 a subtotal, 0 not one. */
+ static int totalRank(String low) {
+  if (low.matches(".*\\b(mrp total|total mrp|total savings|total saving|total tax|total qty|total quantity|total items|total discount|total amount saved|total mrp value)\\b.*")) return 0;
+  if (low.matches(".*\\b(grand total|net amount|net payable|amount payable|bill amount|total payable|to pay|payable)\\b.*")) return 3;
+  if (low.matches(".*\\bsub ?total\\b.*")) return 1;
+  if (low.matches(".*\\btotal\\b.*")) return 2;
+  return 0;
  }
 
  static String join(List<OcrParse.El> row) {

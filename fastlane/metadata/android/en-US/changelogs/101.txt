@@ -1,0 +1,2 @@
+1.0.75 test build.
+Bill scanner: the right total is picked when a page shows more than one (an MRP total is not what you pay), a service charge is counted, a pharmacy net amount replaces the MRP, and a one-line fuel bill becomes one entry.
