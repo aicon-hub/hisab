@@ -114,4 +114,44 @@ public class PhoneReaderBillsTest {
  }
 
  static long sum(BillScan.Bill b) { long s = 0; for (OcrParse.Entry e : b.items) s += e.amount; return s; }
+
+ /** Exactly what his phone returned for the hardware bill: every row is one glued line, and the bottom is cut off. */
+ @Test public void theHardwareBillAsHisPhoneReturnedIt() {
+  BillScan.Bill b = BillScan.parse(rows(new String[][]{
+   {"SREE LAKSHMI HARDWARE & STATIONERY"}, {"No 7, Old Market Road, Thrissur"},
+   {"GSTIN: 32ABCDE7890S1Z4"}, {"Date: 26/12/2026"},
+   {"NAIL 2 INCH 40"}, {"SCREW 1 INCH 35.50"}, {"HINGE 2 NO 110"}, {"HACKSAW BLADE 45"},
+   {"PVC PIPE 1 INCH 185,40"}, {"INSULATION TAPE 20"},
+  }), 1200, TODAY);
+  assertEquals("every glued row the reader returned is an item", 6, b.items.size());
+  assertEquals("a decimal comma is a decimal point", 18540L, b.items.get(4).amount);
+  assertEquals("and the name keeps no amount", "PVC PIPE 1 INCH", b.items.get(4).title);
+  assertTrue("with no total line it asks for another photo, it does not refuse the bill", b.truncated);
+  assertFalse(b.evidence);
+ }
+
+ /** The supermarket row as his phone merged it: two names in one cell, the amounts in separate cells. */
+ @Test public void theSupermarketMergedRowAsHisPhoneReturnedIt() {
+  BillScan.Bill b = BillScan.parse(rows(new String[][]{
+   {"SHRINIDHI SUPER BAZAAR"}, {"Date: 26/12/2026"},
+   {"RICE SONA MASOORI 5KG 349.00"},
+   {"MILK TONED 1L ATTA WHOLE WHEAT 10KG HN 485.00", "62.00"},
+   {"GRAND TOTAL", "\u20b9 940.80"}, {"MRP TOTAL", "\u20b9 1,480.00"},
+  }), 1200, TODAY);
+  assertEquals("the grand total, never the MRP total", 94080L, b.total);
+  assertTrue("the merged row still gives entries", b.items.size() >= 2);
+ }
+
+ /** The restaurant total as his phone read it: the amount glued to the label. */
+ @Test public void theRestaurantTotalGluedToItsLabel() {
+  BillScan.Bill b = BillScan.parse(rows(new String[][]{
+   {"KAVERI SPICE HOUSE"}, {"Date: 26/12/2026"},
+   {"VEG THALI", "1", "260.00"}, {"PANEER BUTTER MASALA", "1", "320.00"},
+   {"JEERA RICE", "1", "140.00"}, {"LIME SODA", "2", "120.00"},
+   {"SUB TOTAL 840.00"}, {"SERVICE CHARGE 5% 42.00"}, {"CGST 2.5% 21.00"},
+   {"SGST 2.5% 21.00"}, {"TOTAL \u20b9 924.00"},
+  }), 1200, TODAY);
+  assertEquals("the total, not the subtotal", 92400L, b.total);
+  assertEquals("and it adds up", 0L, b.difference());
+ }
 }

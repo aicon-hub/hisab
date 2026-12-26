@@ -56,8 +56,18 @@ final class BillScan {
    a.request(cap, d -> { a.close(ref[0]); scan(a, Uri.fromFile(f), f); });
   });
   Ui.tap(pick, () -> {
-   Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-   a.request(i, d -> { if (d == null || d.getData() == null) return; a.close(ref[0]); scan(a, d.getData(), null); }, null, "bill-photo");
+   Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+   a.request(i, d -> {
+    if (d == null) return;
+    /* Several pages of one bill, or a few bills at once: all of them are read into one review sheet. */
+    java.util.List<Uri> uris = new java.util.ArrayList<>();
+    android.content.ClipData cd = d.getClipData();
+    if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) if (cd.getItemAt(k).getUri() != null) uris.add(cd.getItemAt(k).getUri());
+    if (uris.isEmpty() && d.getData() != null) uris.add(d.getData());
+    if (uris.isEmpty()) return;
+    a.close(ref[0]); scanAll(a, uris, null);
+   }, null, "bill-photo");
   });
   ref[0] = Sheets.show(a, c);
  }
@@ -79,8 +89,11 @@ final class BillScan {
   ref[0] = Sheets.show(a, c);
  }
 
- static void scan(MainActivity a, Uri u, File temp) {
-  a.toast("Reading the bill…", null);
+ static void scan(MainActivity a, Uri u, File temp) { scanAll(a, java.util.Collections.singletonList(u), temp); }
+
+ /** Several photos in one go: the pages of one bill, or a few bills. One review sheet at the end. */
+ static void scanAll(MainActivity a, java.util.List<Uri> uris, File temp) {
+  a.toast(uris.size() > 1 ? L.t("Reading the photos…") : "Reading the bill…", null);
   new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>()).execute(() -> {
    OcrDiag.Run d = OcrDiag.begin();
    d.modelsOk = LocalOcr.ready(a);
@@ -89,7 +102,7 @@ final class BillScan {
    OcrParse.Result done = new OcrParse.Result();
    int failed = 0; boolean modelPending = false;
    String stage = "", error = "";
-   try {
+   for (Uri u : uris) try {
     Bitmap bmp = OcrImport.decode(a, u);
     if (bmp == null) { failed++; stage = "that photo could not be opened"; error = OcrImport.lastDecodeError; }
     else {
@@ -114,7 +127,8 @@ final class BillScan {
      } else {
       OcrParse.Day day = new OcrParse.Day(); day.day = b.date.toString(); day.label = Fmt.dayLabel(day.day) + (b.merchant.isEmpty() ? "" : " · " + b.merchant);
       for (OcrParse.Entry e : b.items) { e.day = day.day; day.entries.add(e); }
-      done.days.add(day); done.gst = b.gst; done.billTotal = b.total; done.billDifference = b.difference(); done.billTotalFound = b.totalFound;
+      done.days.add(day);
+      done.gst += b.gst; done.billTotal += b.total; done.billDifference += b.difference(); done.billTotalFound |= b.totalFound;
      }
     }
    } catch (Exception e) {
@@ -129,7 +143,7 @@ final class BillScan {
    final String stageF = stage, errorF = error;
    a.runOnUiThread(() -> {
     /* The reader is a one-time download. Nothing was downloading before, so offer it here and scan again after. */
-    if (mp && r.count() == 0) { OcrSettings.ensure(a, () -> scan(a, u, null)); return; }
+    if (mp && r.count() == 0) { OcrSettings.ensure(a, () -> scan(a, uris.get(0), null)); return; }
     if (r.count() == 0) { retry(a, stageF, errorF, run); return; }
     OcrImport.review(a, r, 1, f);
    });
@@ -160,7 +174,7 @@ final class BillScan {
     continue;
    }
    if (SKIP_ROW.matcher(line).find()) continue;
-   String title = titleOf(row);
+   String title = withoutTrailingAmount(titleOf(row));
    if (title.isEmpty() || !title.matches(".*\\p{L}.*")) {
     /* A pharmacy bill prints the net amount on its own line under the item, and that is the amount he paid. */
     if (last != null && !title.matches(".*\\p{L}.*") && rowTop(row) - lastBottom <= gapMax) last.amount = amt;
@@ -238,15 +252,44 @@ final class BillScan {
   return s.toString();
  }
 
+ /** The reader often glues a label and its amount into one cell: "NAIL 2 INCH 40", "SCREW 1 INCH 35.50". */
+ private static final Pattern TRAILING_AMOUNT = Pattern.compile("(?:₹|rs\\.?)?\\s*((?:\\d{1,3},)*\\d{1,3}(?:[.,]\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
+
+ /** A number at the end of a cell, with a thousands comma or a decimal comma read the way the paper meant it. */
+ static long amountAtEnd(String cell) {
+  if (cell == null) return 0;
+  Matcher m = AMOUNT_CELL.matcher(cell.trim());
+  if (m.find()) return OcrParse.amountMinor(m.group(1));
+  /* A date or a bill number ends in digits too, and neither is money. */
+  if (cell.contains(":") || cell.contains("/")) return 0;
+  Matcher t = TRAILING_AMOUNT.matcher(cell);
+  if (!t.find()) return 0;
+  String num = t.group(1);
+  if (num.matches("\\d{1,3}(,\\d{3})+([.]\\d{1,2})?")) num = num.replace(",", "");
+  else num = num.replace(",", ".");
+  if (num.indexOf('.') < 0 && num.length() > 6) return 0;
+  return OcrParse.amountMinor(num);
+ }
+
+ /** The same number taken off the name, so an item is not called "NAIL 2 INCH 40". */
+ static String withoutTrailingAmount(String cell) {
+  if (cell == null) return "";
+  if (cell.contains(":") || cell.contains("/")) return cell;
+  Matcher t = TRAILING_AMOUNT.matcher(cell);
+  if (!t.find()) return cell;
+  String head = cell.substring(0, t.start()).trim();
+  return head.isEmpty() ? cell : head;
+ }
+
  static long trailingAmount(List<OcrParse.El> row) {
   if (row.isEmpty()) return 0;
-  Matcher m = AMOUNT_CELL.matcher(row.get(row.size() - 1).text.trim());
-  if (!m.find()) return 0;
-  return OcrParse.amountMinor(m.group(1));
+  return amountAtEnd(row.get(row.size() - 1).text.trim());
  }
 
  /** The item name: every segment except the amount, minus the serial number, quantity and unit price columns. */
  static String titleOf(List<OcrParse.El> row) {
+  /* One cell holding both the name and the amount: the reader glued the line together. */
+  if (row.size() == 1) return withoutTrailingAmount(row.get(0).text.trim());
   StringBuilder s = new StringBuilder();
   for (int i = 0; i + 1 < row.size(); i++) {
    String t = row.get(i).text.trim();

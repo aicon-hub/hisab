@@ -1,0 +1,2 @@
+1.0.76 test build.
+Bill scanner: reads bills the way the phone reader actually returns them, picks the total that adds up, asks for another photo when the bottom is cut off, and takes several photos in one selection.

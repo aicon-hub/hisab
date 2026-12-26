@@ -13,8 +13,8 @@ android {
   minSdk 26
   targetSdk 35
   ndk { abiFilters 'arm64-v8a' }
-  versionCode 101
-  versionName '1.0.75-pro-test'
+  versionCode 102
+  versionName '1.0.76-pro-test'
   testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
  }
  // Two builds from the same code. github: Google Drive backup, in-app updates, optional AI engine.
