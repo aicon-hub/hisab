@@ -1,0 +1,2 @@
+1.0.74 test build.
+The bill scanner now refuses a photo that is not a bill instead of reading scores as rupees. A photo you picked is no longer lost when Android rebuilds the app while the picker is open.

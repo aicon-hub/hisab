@@ -64,6 +64,10 @@ public class MainActivity extends Activity {
   /* Some phones also shrink the window for the keyboard. When the window height changes, work out again how much of the
      keyboard is left to make room for, so the composer lands on the keyboard instead of floating or jumping up. */
   root.addOnLayoutChangeListener((v, gl, gt, gr, gb, gol, got, gor, gob) -> { if ((gb - gt) != (gob - got)) updateInsets(topInset, bottomInset, lastIme); });
+  if (b != null) {
+   int[] codes = b.getIntArray("reqCodes"); String[] kinds = b.getStringArray("reqKinds");
+   if (codes != null && kinds != null) for (int i = 0; i < codes.length && i < kinds.length; i++) pendingKind.put(codes[i], kinds[i]);
+  }
   if (getIntent().getBooleanExtra("profileFade", false)) {
    getIntent().removeExtra("profileFade");
    if (Ui.motion(root)) { root.setAlpha(0f); root.setScaleX(1.04f); root.setScaleY(1.04f); root.post(() -> root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360).setInterpolator(new DecelerateInterpolator(2f)).start()); }
@@ -95,6 +99,9 @@ public class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (ready) handleQuick(i); }
 
  FrameLayout lockLayer;
+ /** What each pending request was for, so a photo he picked can still be used if Android rebuilt the app while the
+  * picker was in front. Without it the result arrives at a fresh activity that has no callback and the photo is lost. */
+ final java.util.Map<Integer, String> pendingKind = new java.util.HashMap<>();
  /** Set when he leaves the app and comes back, so the lock goes up again; our own pickers do not count. */
  private boolean lockOnReturn;
  /** How many activities this app has sent him to. While one is open, leaving Hisab is not him walking away from it. */
@@ -581,11 +588,27 @@ public class MainActivity extends Activity {
 
  void request(Intent i, Consumer<Intent> cb) { request(i, cb, null); }
  /** onCancel runs when the activity returns without an OK result, so callers can tell the user instead of staying silent. */
- void request(Intent i, Consumer<Intent> cb, Runnable onCancel) {
+ void request(Intent i, Consumer<Intent> cb, Runnable onCancel) { request(i, cb, onCancel, null); }
+ /** kind names what the request is for, so it can be finished after the app is rebuilt; null means it cannot. */
+ void request(Intent i, Consumer<Intent> cb, Runnable onCancel, String kind) {
   while (results.containsKey(nextRequestCode)) nextRequestCode = nextRequestCode >= 65000 ? 100 : nextRequestCode + 1;
-  int code = nextRequestCode++; results.put(code, cb); cancels.put(code, onCancel);
+  int code = nextRequestCode++; results.put(code, cb); cancels.put(code, onCancel); if (kind != null) pendingKind.put(code, kind);
   try { awayDepth++; startActivityForResult(i, code); }
-  catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); toast("Not available on this phone", null); }
+  catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); pendingKind.remove(code); toast("Not available on this phone", null); }
+ }
+ @Override protected void onSaveInstanceState(android.os.Bundle out) {
+  super.onSaveInstanceState(out);
+  int[] codes = new int[pendingKind.size()]; String[] kinds = new String[codes.length]; int i = 0;
+  for (java.util.Map.Entry<Integer, String> e : pendingKind.entrySet()) { codes[i] = e.getKey(); kinds[i] = e.getValue(); i++; }
+  out.putIntArray("reqCodes", codes); out.putStringArray("reqKinds", kinds);
+ }
+ /** Finishes a request the app was rebuilt in the middle of. Only the ones whose whole result is a picked file can be. */
+ private void finishPending(int code, Intent data) {
+  String kind = pendingKind.remove(code);
+  if (kind == null || data == null || data.getData() == null) return;
+  android.net.Uri uri = data.getData();
+  if (kind.equals("bill-photo")) BillScan.scan(this, uri, null);
+  else if (kind.equals("chat-photo")) ChatPage.readPhoto(this, uri);
  }
  @Override protected void onDestroy() { ChatPage.release(); ModelChat.release(); ModelsPage.release(); super.onDestroy(); }
  @Override protected void onStop() {
@@ -593,7 +616,13 @@ public class MainActivity extends Activity {
   /* He walked away from the app: the PIN goes back up, unless the app itself sent him out to a picker or a prompt. */
   if (ready && Lock.enabled(db) && Lock.unlocked && awayDepth == 0) { Lock.unlocked = false; lockOnReturn = true; }
   if (!ready) return; try { in.aicon.hisab.platform.Platform.backup().auto(this); } catch (Exception ignored) {} }
- @Override protected void onActivityResult(int code, int res, Intent data) { super.onActivityResult(code, res, data); awayDepth = Math.max(0, awayDepth - 1); Consumer<Intent> cb = results.remove(code); Runnable onCancel = cancels.remove(code); if (res == RESULT_OK) { if (cb != null) cb.accept(data); } else if (onCancel != null) onCancel.run(); }
+ @Override protected void onActivityResult(int code, int res, Intent data) {
+  super.onActivityResult(code, res, data); awayDepth = Math.max(0, awayDepth - 1);
+  Consumer<Intent> cb = results.remove(code); Runnable onCancel = cancels.remove(code);
+  if (res == RESULT_OK) { if (cb != null) cb.accept(data); else finishPending(code, data); }
+  else if (onCancel != null) onCancel.run();
+  else pendingKind.remove(code);
+ }
  /** Contact picker. No contacts permission is needed or requested. */
  void pickContact(BiConsumer<String, String> done) {
   request(new Intent(Intent.ACTION_PICK).setDataAndType(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE), d -> {

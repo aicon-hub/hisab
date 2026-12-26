@@ -178,7 +178,7 @@ final class ChatPage {
 
  static void pickPhoto(MainActivity a) {
   Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-  a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); });
+  a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); }, null, "chat-photo");
  }
 
  static void pickFile(MainActivity a) {

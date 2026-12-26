@@ -192,6 +192,10 @@ final class OcrImport {
 
  /** Guesses a category name from the entry title, matching the app's own suggestion rules. */
  static String guessCategory(String title, Store db) {
+  /* An institution is not a product: "Madeenathunnoor" and "Ma'deen School of Excellence" are not Education spending,
+     and a category invented from a name is a wrong number waiting to be filed. */
+  String low = title.toLowerCase(Locale.ROOT);
+  if (low.matches(".*(school|college|academy|institute|institution|university|madrasa|madeena|madeenath|madheen|masjid|mosque|church|temple|board|society|trust|hospital|clinic|station|council|committee|association|foundation).*")) return "Other";
   String icon = CategoryIcons.suggest(title);
   String name = CategoryIcons.existingCategory(icon);
   if (name == null) name = "Other";

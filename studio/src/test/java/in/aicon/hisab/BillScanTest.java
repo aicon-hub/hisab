@@ -85,4 +85,35 @@ public class BillScanTest {
   assertEquals("BREAD", b.items.get(0).title);
   assertEquals("2026-11-23", b.date.toString());
  }
+
+ /** His case: a score board poster. Amounts on the right, no total, no rupee sign, no date. It must not become a bill. */
+ @Test public void aScoreBoardIsNotABill() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"MUTAWASSITHA INSTITUTIONAL SCORE BOARD"},
+   {"Madeenathunnoor", "35"},
+   {"Ma'deen School of Excellence", "43"},
+   {"Darul Huda Islamic Academy", "28"},
+   {"Madeenathunnoor", "31"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertFalse("a score board has no total, no currency and no shop, so it is not a bill", b.evidence);
+  assertTrue("and it says what it could not find", b.missing().length() > 0);
+ }
+
+ /** A real bill passes the same check. */
+ @Test public void aRealBillPassesTheEvidenceCheck() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"FRESH MART SUPERSTORE"},
+   {"24/11/2026", "18:42"},
+   {"RICE 5KG", "349.00"},
+   {"GRAND TOTAL", "940.80"},
+  });
+  assertTrue(BillScan.parse(els, 1200, TODAY).evidence);
+ }
+
+ /** A name that is an institution is not a product: no category invented from it. */
+ @Test public void anInstitutionNameGetsNoCategory() {
+  org.junit.Assert.assertEquals("Other", OcrImport.guessCategory("Madeenathunnoor", null));
+  org.junit.Assert.assertEquals("Other", OcrImport.guessCategory("Ma'deen School of Excellence", null));
+ }
 }

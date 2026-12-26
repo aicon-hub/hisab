@@ -16,6 +16,7 @@ final class BillScan {
  private static final Pattern SKIP_WORD = Pattern.compile("\\b(cgst|sgst|igst|utgst|gst|tax|total|change|cash|card|upi|balance|discount|savings|tender|round ?(off)?|bill|invoice|order|token|date|time|cashier|counter|tel|phone|gstin|fssai|cin|thank|visit|welcome|address|mob|page)\\b", Pattern.CASE_INSENSITIVE);
  /** Only summary and header lines: a GST line, a total, a payment line. The word "tax" inside an item name is not one. */
  private static final Pattern SKIP_ROW = Pattern.compile("\\b(cgst|sgst|igst|utgst|gst|total|subtotal|sub total|round ?(off|ed)?|change|cash|card|upi|balance|discount|savings|tender|invoice|order no|token|date|time|cashier|counter|tel|phone|gstin|fssai|cin|thank|welcome|address|mob|page|payable|to pay|qty|price|amt|amount|particulars|description|hsn|sn)\\b", Pattern.CASE_INSENSITIVE);
+ private static final Pattern CURRENCY = Pattern.compile("[\u20B9]|\\b(rs\\.?|inr)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern TOTAL_WORD = Pattern.compile("\\b(grand total|total|net amount|amount payable|bill amount|to pay|payable|subtotal|sub total)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern AMOUNT_CELL = Pattern.compile("^[₹$€£\\s]*(?:rs\\.?)?\\s*-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
 
@@ -23,6 +24,16 @@ final class BillScan {
   LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = ""; int rows;
   /** What the paper says, so the app can compare instead of guessing: printed total, discounts, rounding. */
   long total, discount, roundOff; boolean totalFound;
+  /** How many amount cells carried a currency mark, and whether this paper shows enough signs of being a bill. */
+  int currency; boolean evidence;
+  /** What is missing, in his words, when it does not look like a bill. */
+  String missing() {
+   StringBuilder s = new StringBuilder();
+   if (!totalFound) s.append(L.t("no total line"));
+   if (currency == 0) s.append(s.length() > 0 ? ", " + L.t("no rupee sign on any amount") : L.t("no rupee sign on any amount"));
+   if (merchant.isEmpty()) s.append(s.length() > 0 ? ", " + L.t("no shop name") : L.t("no shop name"));
+   return s.length() == 0 ? L.t("nothing that says this is a bill") : s.toString();
+  }
   /** Items plus GST minus discounts and rounding, against the printed total. Zero when there is no total to compare with. */
   long difference() { if (!totalFound) return 0; long sum = gst - discount + roundOff; for (OcrParse.Entry e : items) sum += e.amount; return sum - total; }
  }
@@ -42,8 +53,25 @@ final class BillScan {
   });
   Ui.tap(pick, () -> {
    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-   a.request(i, d -> { if (d == null || d.getData() == null) return; a.close(ref[0]); scan(a, d.getData(), null); });
+   a.request(i, d -> { if (d == null || d.getData() == null) return; a.close(ref[0]); scan(a, d.getData(), null); }, null, "bill-photo");
   });
+  ref[0] = Sheets.show(a, c);
+ }
+
+ /** A photo that is not a bill gets no review sheet: what it could not find, the lines it did read, and another go. */
+ static void retry(MainActivity a, String why, String lines, OcrDiag.Run run) {
+  LinearLayout c = Sheets.sheetBody(a, L.t("Scan a bill photo"));
+  String msg = why.isEmpty() ? L.t("the reader found no bill items") : why;
+  c.addView(Ui.styled(a, msg, 15, Ui.ink, false), Ui.lpm(-1, -2, 0, 0, 0, 10));
+  if (lines != null && !lines.isEmpty()) {
+   TextView l = Ui.styled(a, lines, 12.5f, Ui.muted, false); l.setPadding(0, 0, 0, Ui.dp(14));
+   c.addView(l, Ui.lpm(-1, -2, 0, 0, 0, 0));
+  }
+  TextView again = Ui.button(a, "Take another photo", true); c.addView(again, Ui.lpm(-1, -2, 0, 12, 0, 0));
+  TextView close = Ui.button(a, "Close", false); c.addView(close, Ui.lpm(-1, -2, 0, 8, 0, 0));
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  Ui.tap(again, () -> { a.close(ref[0]); open(a); });
+  Ui.tap(close, () -> a.close(ref[0]));
   ref[0] = Sheets.show(a, c);
  }
 
@@ -66,7 +94,15 @@ final class BillScan {
      d.reader = OcrEngine.lastUsed;
      Bill b = parse(els, bmp.getWidth(), LocalDate.now());
      d.rows = b.rows; d.items = b.items.size();
-     if (b.items.isEmpty()) {
+     if (!b.items.isEmpty() && !b.evidence) {
+      failed++;
+      stage = L.t("this does not look like a bill") + ": " + b.missing();
+      /* The lines it did read, so he can see at once that it was the wrong photo. */
+      StringBuilder seen = new StringBuilder();
+      List<List<OcrParse.El>> rr = OcrParse.rows(els, bmp.getWidth());
+      for (int i2 = 0; i2 < Math.min(10, rr.size()); i2++) seen.append(join(rr.get(i2))).append('\n');
+      error = seen.toString().trim();
+     } else if (b.items.isEmpty()) {
       failed++;
       stage = els.isEmpty() ? "the reader found no text on this photo" : "the reader read " + els.size() + " lines but found no bill items";
      } else {
@@ -88,12 +124,7 @@ final class BillScan {
    a.runOnUiThread(() -> {
     /* The reader is a one-time download. Nothing was downloading before, so offer it here and scan again after. */
     if (mp && r.count() == 0) { OcrSettings.ensure(a, () -> scan(a, u, null)); return; }
-    if (r.count() == 0) {
-     String msg = L.t(stageF.isEmpty() ? "the reader found no bill items" : stageF);
-     if (!errorF.isEmpty()) msg = msg + "\n\n" + errorF;
-     OcrDiag.report(a, "Bill scan did not finish", msg, run);
-     return;
-    }
+    if (r.count() == 0) { retry(a, stageF, errorF, run); return; }
     OcrImport.review(a, r, 1, f);
    });
   });
@@ -116,6 +147,7 @@ final class BillScan {
    if (!foundDate) { LocalDate d = dateOn(row, today); if (d != null) { b.date = d; foundDate = true; } }
    if (i < 4 && b.merchant.isEmpty() && line.matches(".*\\p{L}{3}.*") && trailingAmount(row) <= 0 && !SKIP_WORD.matcher(line).find()) b.merchant = line.length() > 40 ? line.substring(0, 40) : line;
    long amt = trailingAmount(row);
+   if (amt > 0 && CURRENCY.matcher(row.get(row.size() - 1).text).find()) b.currency++;
    if (amt <= 0) {
     /* A long item name wraps onto the next line ("Walnuts 5% Tax" then "Item"): it belongs to the item above it. */
     if (last != null && !SKIP_ROW.matcher(line).find() && line.matches(".*\\p{L}.*") && rowTop(row) - lastBottom <= gapMax && last.title.length() < 70) last.title = (last.title + " " + line).trim();
@@ -144,6 +176,9 @@ final class BillScan {
    if (TOTAL_WORD.matcher(low).find()) { b.total = amt; b.totalFound = true; }
   }
   b.gst = summary > 0 ? summary : (split > 0 ? split : breakup);
+  /* A bill has a total. Anything else - a score board, a menu, a poster - can produce rows with amounts on them, and a
+     wrong number that looks plausible is the worst thing this app can write into the ledger. */
+  b.evidence = b.totalFound && (b.currency > 0 || foundDate || !b.merchant.isEmpty());
   return b;
  }
 
