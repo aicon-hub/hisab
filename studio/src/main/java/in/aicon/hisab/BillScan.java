@@ -26,6 +26,10 @@ final class BillScan {
   long total, discount, roundOff, charges; boolean totalFound;
   /** How many amount cells carried a currency mark, and whether this paper shows enough signs of being a bill. */
   int currency; boolean evidence;
+  /** True when the paper looks like a bill but its total is not in the photo, which is a retake, not a refusal. */
+  boolean truncated;
+  /** Every line that looked like a total, strongest first, so the sheet can ask instead of guessing. */
+  final List<Long> candidates = new ArrayList<>();
   /** What is missing, in his words, when it does not look like a bill. */
   String missing() {
    StringBuilder s = new StringBuilder();
@@ -96,7 +100,9 @@ final class BillScan {
      d.rows = b.rows; d.items = b.items.size();
      if (!b.items.isEmpty() && !b.evidence) {
       failed++;
-      stage = L.t("this does not look like a bill") + ": " + b.missing();
+      stage = b.truncated
+       ? L.t("the bottom of the bill is not in the photo: the total line is missing. Take another photo with the whole bill in frame.")
+       : L.t("this does not look like a bill") + ": " + b.missing();
       /* The lines it did read, so he can see at once that it was the wrong photo. */
       StringBuilder seen = new StringBuilder();
       List<List<OcrParse.El>> rr = OcrParse.rows(els, bmp.getWidth());
@@ -166,7 +172,7 @@ final class BillScan {
    b.items.add(last);
    if (b.items.size() >= 80) break;
   }
-  long split = 0, summary = 0, breakup = 0; int bestRank = 0; long bestAmt = 0;
+  long split = 0, summary = 0, breakup = 0; List<long[]> cands = new ArrayList<>();
   for (List<OcrParse.El> row : rows) {
    long amt = trailingAmount(row);
    if (amt <= 0) continue;
@@ -182,16 +188,39 @@ final class BillScan {
    /* The biggest number on the page is not always what he pays: a supermarket prints an MRP total above the
       grand total. The strongest total line wins, and a later line of the same strength beats an earlier one. */
    int rank = totalRank(low);
-   if (rank > bestRank) { bestRank = rank; bestAmt = amt; } else if (rank > 0 && rank == bestRank) bestAmt = amt;
+   if (rank > 0) cands.add(new long[]{amt, rank});
   }
-  if (bestRank > 0) { b.total = bestAmt; b.totalFound = true; }
-  /* A fuel receipt is one line and one amount: there are no item rows to read, and the entry is the bill itself. */
-  if (b.items.isEmpty() && b.evidence) b.items.add(new OcrParse.Entry(b.merchant.isEmpty() ? L.t("Bill") : b.merchant, b.total, ""));
   b.gst = summary > 0 ? summary : (split > 0 ? split : breakup);
+  /* The total is chosen once the items, the tax and the charges are known, because that is what it is checked against. */
+  chooseTotal(b, cands);
+  /* A fuel receipt is one line and one amount: there are no item rows to read, and the entry is the bill itself. */
+  if (b.items.isEmpty() && b.totalFound) b.items.add(new OcrParse.Entry(b.merchant.isEmpty() ? L.t("Bill") : b.merchant, b.total, ""));
   /* A bill has a total. Anything else - a score board, a menu, a poster - can produce rows with amounts on them, and a
      wrong number that looks plausible is the worst thing this app can write into the ledger. */
   b.evidence = b.totalFound && (b.currency > 0 || foundDate || !b.merchant.isEmpty());
+  /* A phone photo can cut the bottom of the bill off, and then there is no total line to find. That is a retake,
+     not a refusal: it has a shop name, a date or a rupee sign and item rows. A poster has none of those. */
+  boolean dateWord = false;
+  for (List<OcrParse.El> r2 : rows) if (join(r2).toLowerCase(Locale.ROOT).matches(".*\\bdate\\b.*")) { dateWord = true; break; }
+  b.truncated = !b.totalFound && b.items.size() >= 2 && (b.currency > 0 || foundDate || dateWord);
   return b;
+ }
+
+ /** The total is the line whose number agrees with the items, the charges and the tax. A subtotal never wins while
+  * the grand total agrees, and when nothing agrees the sheet is told so rather than a wrong number being chosen. */
+ static void chooseTotal(Bill b, List<long[]> cands) {
+  long items = 0; for (OcrParse.Entry e : b.items) items += e.amount;
+  long expected = items + b.gst + b.charges - b.discount + b.roundOff;
+  long best = 0; int bestRank = 0; boolean agreed = false;
+  for (long[] c : cands) {
+   boolean ok = Math.abs(expected - c[0]) <= 100;
+   if (ok && (!agreed || c[1] > bestRank)) { agreed = true; best = c[0]; bestRank = (int) c[1]; }
+  }
+  if (!agreed) for (long[] c : cands) if (c[1] > bestRank) { bestRank = (int) c[1]; best = c[0]; }
+  if (bestRank > 0) { b.total = best; b.totalFound = true; }
+  /* Strongest first, so the sheet can offer them if he wants to pick. */
+  cands.sort((x, y) -> Long.compare(y[1], x[1]));
+  for (long[] c : cands) if (!b.candidates.contains(c[0])) b.candidates.add(c[0]);
  }
 
  /** How strongly a line claims to be the amount he pays: 3 a grand total, 2 a plain total, 1 a subtotal, 0 not one. */

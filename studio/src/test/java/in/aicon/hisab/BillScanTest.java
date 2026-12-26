@@ -147,7 +147,7 @@ public class BillScanTest {
     {"WASHER SS", "8"}, {"BOLT 4 INCH", "26"}, {"TOTAL", "\u20b9 511.90"}},
   };
   long[] totals = {94080, 92400, 132356, 33750, 51190};
-  int[] counts = {3, 4, 0, 3, 10};
+  int[] counts = {3, 4, 1, 3, 10};
   for (int i = 0; i < bills.length; i++) {
    BillScan.Bill b = BillScan.parse(bill(bills[i]), 1200, TODAY);
    String tag = "bill " + (i + 1);
