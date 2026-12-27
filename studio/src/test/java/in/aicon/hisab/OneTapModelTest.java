@@ -55,5 +55,8 @@ public class OneTapModelTest {
   assertTrue(ModelChat.ready(a));
   View after = a.root.findViewWithTag("chatSend");
   assertEquals(L.t("Send"), String.valueOf(after.getContentDescription()));
+  /* The box has to stop asking for a model too, not only the button. */
+  View box = a.root.findViewWithTag("chatInput");
+  assertEquals(L.t("Ask anything, or type an entry (tea 20)"), String.valueOf(((android.widget.EditText) box).getHint()));
  }
 }

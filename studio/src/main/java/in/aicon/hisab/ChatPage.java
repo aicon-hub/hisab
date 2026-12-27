@@ -29,16 +29,24 @@ final class ChatPage {
  private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
  private static java.lang.ref.WeakReference<View> footerW;
  /** Rebuilds the composer in place, for when the model arrives and the box can answer questions. */
+ /** The composer says what it can do. It is updated in place rather than swapped for a new view: the page pins it
+  *  straight into the shell's FrameLayout with a layout link that a fresh view would not inherit, so a swap used to
+  *  leave the old composer in place saying "needs a model" long after the model had arrived. */
  static void rebuildFooter(MainActivity a) {
-  View old = footerW == null ? null : footerW.get();
-  if (old == null || !(old.getParent() instanceof LinearLayout)) return;
-  LinearLayout parent = (LinearLayout) old.getParent(); int at = parent.indexOfChild(old);
-  if (at < 0) return;
-  View fresh = footer(a); footerW = new java.lang.ref.WeakReference<>(fresh);
-  /* The fresh composer keeps the old one's place and its layout params, so the model arriving cannot unpin it. */
-  android.view.ViewGroup.LayoutParams lp = old.getLayoutParams();
-  parent.removeViewAt(at);
-  if (lp != null) parent.addView(fresh, at, lp); else parent.addView(fresh, at, new LinearLayout.LayoutParams(-1, -2));
+  View foot = footerW == null ? null : footerW.get();
+  if (foot == null) return;
+  boolean ready = ModelChat.ready(a);
+  View send = foot.findViewWithTag("chatSend");
+  if (send != null) {
+   send.setContentDescription(L.t(ready ? "Send" : "Send, needs a model"));
+   if (send.getBackground() != null) send.getBackground().setTint(ready ? Ui.accent : Ui.surface2);
+   if (send instanceof android.view.ViewGroup && ((android.view.ViewGroup) send).getChildCount() > 0) {
+    View icon = ((android.view.ViewGroup) send).getChildAt(0);
+    if (icon instanceof android.widget.ImageView) ((android.widget.ImageView) icon).setColorFilter(ready ? Ui.onAccent : Ui.muted);
+   }
+  }
+  View in = foot.findViewWithTag("chatInput");
+  if (in instanceof EditText) ((EditText) in).setHint(L.t(ready ? "Ask anything, or type an entry (tea 20)" : "Type an entry like tea 20, or download a model to ask questions"));
  }
  private static LinearLayout top() { return topW == null ? null : topW.get(); }
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
