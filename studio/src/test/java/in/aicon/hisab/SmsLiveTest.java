@@ -49,6 +49,32 @@ public class SmsLiveTest {
   assertEquals(2, all().size());
  }
 
+ /** H-15: the dedupe key used to carry no time, so the phone already holds entries saved under the old key. A rescan
+  *  of the inbox after the update reads those messages again, and they must not be added a second time. */
+ @Test public void rescanAfterUpdateDoesNotReaddMessagesSavedUnderTheOldKey(){
+  String m = "Rs.50.00 debited from A/c XX1234 to VPA tea@okhdfc. Avl bal INR 4,450.00";
+  long when = now - 7200000L;
+  assertTrue(SmsAuto.handle(a.db, "VM-HDFCBK", m, when).expense);
+  assertEquals(1, all().size());
+
+  /* The phone as the older version left it: the entry is there, and the only dedupe key is the old one. */
+  a.db.getWritableDatabase().delete("prefs", "k LIKE 'smsTx:%' OR k LIKE 'smsTxAt:%' OR k LIKE 'smsTxUtr:%' OR k LIKE 'payRec:%'", null);
+  SmsTx.T t = SmsTx.parse("VM-HDFCBK", m, null);
+  assertNotNull(t);
+  long account = acc("HDFC ••1234").id;
+  String day = java.time.Instant.ofEpochMilli(when).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString();
+  a.db.setPref("smsTx:" + SmsTx.pairKey(account, day, t.amount, t.who), "1");
+
+  SmsAuto.Out again = SmsAuto.handle(a.db, "VM-HDFCBK", m, when);
+  assertFalse("the rescan must not add the message again", again.expense);
+  assertEquals("still one entry", 1, all().size());
+
+  /* The old key must not swallow a different payment. */
+  String other = "Rs.75.00 debited from A/c XX1234 to VPA tea@okhdfc. Avl bal INR 4,375.00";
+  assertTrue("a different amount is still recorded", SmsAuto.handle(a.db, "VM-HDFCBK", other, when + 60000L).expense);
+  assertEquals(2, all().size());
+ }
+
  @Test public void duplicateSmsDoesNotDouble(){
   String m="Rs.500.00 debited from A/c XX1234 to VPA shop@okhdfc. Avl bal INR 4,500.00";
   SmsAuto.handle(a.db,"VM-HDFCBK",m,now);SmsAuto.Out o=SmsAuto.handle(a.db,"AX-HDFCBK",m,now+1000);
