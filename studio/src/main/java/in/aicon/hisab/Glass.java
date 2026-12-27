@@ -229,7 +229,10 @@ final class Glass {
   *  MainActivity refreshes it on the draw clock; every tracked Panel samples its own region from it.
   *  pageSnapBlur is the software-blurred copy used on API < 33, where no shader can bend it. */
  static android.graphics.Bitmap pageSnap, pageSnapBlur;
- static int pageDown = 2, pageOx, pageOy;
+ /* Four, not two: the page snapshot is taken on every frame the page moves, twenty times a second, and at half
+    scale that is 2.5 million pixels copied, summed and blurred on the UI thread each time. A quarter scale is a
+    sixteenth of that work and the shader already takes the scale as a uniform, so the glass samples it correctly. */
+ static int pageDown = 4, pageOx, pageOy;
 
  /** True while Frost.snapshot is drawing the page into the snapshot bitmap. Every glass surface
   *  draws nothing during that pass: otherwise each panel samples the previous frame's glass and
