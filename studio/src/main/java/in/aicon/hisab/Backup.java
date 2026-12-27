@@ -153,6 +153,12 @@ final class Backup {
   try {
    readSnapshot(d, in);
    checkRestored(db);
+   /* A backup carries entries, not photos, and a restored entry keeps its id. So an attach row whose tx id is in
+      the restored ledger now points at another ledger's entry, and its photo opens on the wrong row. Those rows go;
+      the files stay on disk, because a restore must never destroy a photo the user took. Rows whose tx id is gone
+      are left alone: ids only ever grow, so they cannot land on a later entry. Undo passes resetSwitches=false and
+      keeps its rows, since it restores this same ledger and those photos are still its own. */
+   if (resetSwitches) d.delete("attach", "tx IN (SELECT id FROM tx)", null);
    if (resetSwitches) { db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); }
    d.setTransactionSuccessful();
   } finally { d.endTransaction(); }

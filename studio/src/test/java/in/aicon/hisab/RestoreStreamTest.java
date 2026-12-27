@@ -51,6 +51,24 @@ public class RestoreStreamTest {
   plain.close();
  }
 
+ /** H-02: a backup carries entries, not photos, and a restored entry keeps its id. The old ledger's photo row must
+  *  not survive, or the restored entry opens a photo from a different ledger. */
+ @Test public void restoreDropsPhotoRowsFromTheOldLedger() throws Exception {
+  Store db = fresh();
+  Db d = db.getWritableDatabase();
+  d.execSQL("INSERT INTO tx(kind,amount,day,account,dest,cat,note,person,deleted,tags) VALUES('expense',12345,'2026-05-04',1,0,0,'invented row',0,0,'')");
+  long tx;
+  try (android.database.Cursor c = d.rawQuery("SELECT last_insert_rowid()", null)) { c.moveToFirst(); tx = c.getLong(0); }
+  db.addAttach(tx, "/tmp/hisab-test-photo.att");
+  assertEquals("the photo row exists before the restore", 1, db.attachments(tx).size());
+
+  byte[] snap = Backup.snapshot(db);
+  db.wipe(); db.seedBasics();
+  Backup.restore(db, snap);
+
+  assertEquals("no photo row survives a restore of a backup", 0, db.attachments(tx).size());
+ }
+
  /** Advice only: the eight-character minimum and old backups do not change. */
  @Test public void passwordStrengthSaysWhatToAdd() {
   assertEquals("", Backup.strength(""));
