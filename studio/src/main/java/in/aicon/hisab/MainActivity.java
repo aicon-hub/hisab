@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.app.Activity;
@@ -31,7 +34,7 @@ public class MainActivity extends Activity {
  final Map<Integer, Runnable> cancels = new HashMap<>();
  View toastView; boolean launching; volatile boolean ready; View splashView; long splashAt;
 
- static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; }
+ static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; EntrySheet.S draft; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); in.aicon.hisab.Flavors.install(); CrashLog.install(this);
@@ -42,6 +45,7 @@ public class MainActivity extends Activity {
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
  private void finishCreate(Bundle b) {
+  restoreUi(b);
   ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); in.aicon.hisab.platform.Platform.backup().clearCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = db.flag("glassUi", false); Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -49,6 +53,8 @@ public class MainActivity extends Activity {
   applyTheme();
   root = new FrameLayout(this);
   setContentView(root);
+  /* The failure screen's Restore button comes back through here, once there is a ledger to restore into. */
+  if (getIntent().getBooleanExtra("openRestore", false)) { getIntent().removeExtra("openRestore"); root.post(() -> Backup.password(this, false)); }
   root.getViewTreeObserver().addOnPreDrawListener(() -> { frostTick(); return true; });
   root.setOnApplyWindowInsetsListener((v, ins) -> {
    if (Build.VERSION.SDK_INT >= 30) {
@@ -83,7 +89,9 @@ public class MainActivity extends Activity {
   QuickAddNotif.apply(this, db);
   db.normalisePhones();
   BankSms.autoCatchUp(this);
+  if (b != null) pendingDraft = b.getString("uiEntryDraft");
   Trash.purge(this); if (Lock.enabled(db) && !Lock.unlocked) showLock();
+  root.post(this::openPendingDraft);
   Onboard.maybeShow(this);
   handleQuick(getIntent());
  }
@@ -106,21 +114,30 @@ public class MainActivity extends Activity {
  private boolean lockOnReturn;
  /** How many activities this app has sent him to. While one is open, leaving Hisab is not him walking away from it. */
  int awayDepth;
+ /** A half-typed entry the system took away with the activity, kept until the PIN is open. Never saved on its own. */
+ String pendingDraft;
+
+ /** Opens the entry the system interrupted, once the ledger is unlocked. Without a PIN it opens straight away. */
+ void openPendingDraft() {
+  if (pendingDraft == null || db == null || root == null) return;
+  if (Lock.enabled(db) && !Lock.unlocked) return;
+  String d = pendingDraft; pendingDraft = null;
+  EntrySheet.resume(this, d);
+ }
 
  /** Full-screen PIN gate. Nothing behind it can be reached until unlocked. */
  void showLock() {
-  if (lockLayer != null) return;
   if (lockLayer != null) return;
   lockLayer = new FrameLayout(this); lockLayer.setBackgroundColor(Ui.bg); lockLayer.setElevation(Ui.dp(96));
   LinearLayout col = Ui.col(this); col.setGravity(Gravity.CENTER_HORIZONTAL); col.setPadding(Ui.dp(32), 0, Ui.dp(32), 0);
   col.addView(Ui.badge(this, "lock", 64, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(64), Ui.dp(64), 0, 0, 0, 0));
   TextView h = Ui.big(this, "Hisab is locked", 24, Ui.ink); h.setPadding(0, Ui.dp(20), 0, Ui.dp(6)); h.setGravity(Gravity.CENTER); col.addView(h, new LinearLayout.LayoutParams(-1, -2));
   TextView sub = Ui.text(this, "Enter your PIN to open your ledger", 13.5f, Ui.muted, false); sub.setGravity(Gravity.CENTER); col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
-  PinPad pad = new PinPad(this, pin -> {
-   if (!Lock.verify(db, pin)) return false;
+  PinPad pad = new PinPad(this, (pin, done) -> Lock.verifyAsync(db, pin, ok -> {
+   if (!ok) { done.accept(false); return; }
    Lock.rememberLength(db, pin);
-   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); return true;
-  }, true);
+   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); done.accept(true);
+  }), true);
   pad.fixed = Lock.length(db); pad.refreshDots();
   col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 18, 0, 0));
   if (!Lock.hint(db).isEmpty()) {
@@ -138,7 +155,7 @@ public class MainActivity extends Activity {
   }
   lockLayer.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
   root.addView(lockLayer, new FrameLayout.LayoutParams(-1, -1));
-  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); } }); }, 300);
+  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); } }); }, 300);
  }
 
  float textScale() { String s = db.pref("textScale", "Standard"); return s.equals("Compact") ? 0.9f : s.equals("Large") ? 1.14f : 1f; }
@@ -594,13 +611,45 @@ public class MainActivity extends Activity {
   while (results.containsKey(nextRequestCode)) nextRequestCode = nextRequestCode >= 65000 ? 100 : nextRequestCode + 1;
   int code = nextRequestCode++; results.put(code, cb); cancels.put(code, onCancel); if (kind != null) pendingKind.put(code, kind);
   try { awayDepth++; startActivityForResult(i, code); }
-  catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); pendingKind.remove(code); toast("Not available on this phone", null); }
+  /* The counter has to come back down even when nothing opened: left up, onStop never re-arms the PIN again. */
+  catch (android.content.ActivityNotFoundException | SecurityException e) { awayDepth = Math.max(0, awayDepth - 1); results.remove(code); cancels.remove(code); pendingKind.remove(code); toast("Not available on this phone", null); }
  }
  @Override protected void onSaveInstanceState(android.os.Bundle out) {
   super.onSaveInstanceState(out);
   int[] codes = new int[pendingKind.size()]; String[] kinds = new String[codes.length]; int i = 0;
   for (java.util.Map.Entry<Integer, String> e : pendingKind.entrySet()) { codes[i] = e.getKey(); kinds[i] = e.getValue(); i++; }
   out.putIntArray("reqCodes", codes); out.putStringArray("reqKinds", kinds);
+  /* Where the user was, what they were looking at, and what they had typed in the filter. Android reclaims the
+     process on a 4 GB phone with a large ledger, and coming back to Home with the month and the search gone is the
+     kind of thing that makes someone stop trusting the app with a half-typed amount. */
+  out.putInt("uiTab", tab);
+  out.putString("uiLedgerMonth", ledgerMonth.toString());
+  out.putString("uiLedgerFilter", ledgerFilter);
+  out.putString("uiLedgerQuery", ledgerQuery);
+  out.putString("uiLedgerFrom", ledgerFrom);
+  out.putString("uiLedgerTo", ledgerTo);
+  out.putInt("uiLedgerShow", ledgerShow);
+  out.putString("uiLedgerKey", ledgerKey);
+  out.putString("uiInsightMonth", insightMonth.toString());
+  /* An open entry sheet with something typed in it and nothing saved: the system can reclaim the process here, and
+     coming back to an empty ledger is how a half-typed amount gets lost. The sheet comes back as he left it, behind
+     the PIN when one is set, and it is still only his own tap that saves it. */
+  for (Layer l : layers) if (l.draft != null) { String d = EntrySheet.toJson(l.draft); if (!d.isEmpty()) { out.putString("uiEntryDraft", d); break; } }
+ }
+
+ /** Puts back what onSaveInstanceState kept. Only values that parse are used, so a stale bundle cannot break a launch. */
+ private void restoreUi(Bundle b) {
+  if (b == null) return;
+  try { if (b.containsKey("uiLedgerMonth")) ledgerMonth = YearMonth.parse(b.getString("uiLedgerMonth")); } catch (Exception ignored) { }
+  try { if (b.containsKey("uiInsightMonth")) insightMonth = YearMonth.parse(b.getString("uiInsightMonth")); } catch (Exception ignored) { }
+  if (b.containsKey("uiLedgerFilter")) ledgerFilter = b.getString("uiLedgerFilter");
+  if (b.containsKey("uiLedgerQuery")) ledgerQuery = b.getString("uiLedgerQuery");
+  if (b.containsKey("uiLedgerFrom")) ledgerFrom = b.getString("uiLedgerFrom");
+  if (b.containsKey("uiLedgerTo")) ledgerTo = b.getString("uiLedgerTo");
+  if (b.containsKey("uiLedgerShow")) ledgerShow = b.getInt("uiLedgerShow", ledgerShow);
+  if (b.containsKey("uiLedgerKey")) ledgerKey = b.getString("uiLedgerKey");
+  int t = b.getInt("uiTab", 0);
+  if (t >= 0 && t <= 4) tab = t;
  }
  /** Finishes a request the app was rebuilt in the middle of. Only the ones whose whole result is a picked file can be. */
  private void finishPending(int code, Intent data) {
@@ -610,7 +659,21 @@ public class MainActivity extends Activity {
   if (kind.equals("bill-photo")) BillScan.scan(this, uri, null);
   else if (kind.equals("chat-photo")) ChatPage.readPhoto(this, uri);
  }
- @Override protected void onDestroy() { ChatPage.release(); ModelChat.release(); ModelsPage.release(); super.onDestroy(); }
+ @Override protected void onDestroy() {
+  ChatPage.release(); ModelChat.release(); ModelsPage.release();
+  /* This activity holds its own connection to the encrypted file. A profile switch or a recreate opened another one
+     and left this one open with its page cache; every other holder in the app closes its own. */
+  ready = false;
+  try { if (db != null) db.close(); } catch (Throwable ignored) { }
+  super.onDestroy();
+ }
+
+ /** The system asking for memory: the page-sized glass buffers are the first thing to give back, since the next tick
+  *  rebuilds them. */
+ @Override public void onTrimMemory(int level) {
+  super.onTrimMemory(level);
+  if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Glass.freeBuffers();
+ }
  @Override protected void onStop() {
   super.onStop();
   /* He walked away from the app: the PIN goes back up, unless the app itself sent him out to a picker or a prompt. */

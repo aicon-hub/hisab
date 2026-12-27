@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.view.*;
@@ -53,7 +56,7 @@ final class Trash {
   mid.addView(Ui.text(a, Fmt.dayLabel(t.day) + " - " + Fmt.money(t.amount), 12.5f, Ui.muted, false)); row.addView(mid, Ui.weight(1));
   TextView re = Ui.button(a, "Restore", false); re.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8)); row.addView(re, Ui.lpm(-2, -2, 4, 0, 0, 0));
   HoldDelete del = new HoldDelete(a, "Delete forever", () -> { Attach.removeAll(a, t.id); a.db.deleteTx(t.id); a.closeAll(); a.refresh(); a.toast("Deleted for good", null); });
-  row.addView(del, Ui.lpm(-2, Ui.dp(40), 4, 0, 4, 0));
+  row.addView(del, Ui.lpm(-2, Ui.dp(48), 4, 0, 4, 0));
   Ui.tap(re, () -> { a.db.restoreTx(t.id); a.closeAll(); a.refresh(); a.toast("Entry restored", null); });
   return row;
  }

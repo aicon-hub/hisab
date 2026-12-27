@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.app.PendingIntent;
@@ -25,8 +28,9 @@ public class HisabWidget extends AppWidgetProvider {
 
  @Override public void onUpdate(Context c, AppWidgetManager mgr, int[] ids) {
   Store db = new Store(c);
-  String today = Fmt.money(todaySpend(db)), total = Fmt.money(totalExpense(db));
-  int logo = logoRes(c, LauncherIcons.variant(db));
+  String today, total; int logo;
+  try { today = Fmt.money(todaySpend(db)); total = Fmt.money(totalExpense(db)); logo = logoRes(c, LauncherIcons.variant(db)); }
+  catch (Throwable t) { CrashLog.note(c, "HisabWidget.onUpdate", t); db.close(); return; }
   db.close();
   for (int id : ids) {
    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_quick);

@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.graphics.*;
@@ -52,6 +55,19 @@ public class ChatShotTest {
   snap(a.getWindow().getDecorView(), name);
  }
  static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }
+
+ /** H-06: a reply whose numbers are not from the ledger must say so in the bubble, not only behind Show details. */
+ @Test public void uncheckedNumbersAreMarkedInTheBubble() throws Exception {
+  ChatPage.LOG.clear();
+  ChatPage.LOG.add(new String[]{"me", "how much did I spend this month", ""});
+  ChatPage.LOG.add(new String[]{"hisab", "You spent 4,320 on food this month.", "AI model with your Hisab data. " + ModelChat.UNCHECKED});
+  MainActivity a = ShotTest.start(false);
+  ChatPage.open(a); idle();
+  java.util.List<View> all = new java.util.ArrayList<>(); collect(a.getWindow().getDecorView(), all);
+  TextView mark = null;
+  for (View v : all) if (v instanceof TextView && L.t("numbers not checked").contentEquals(((TextView) v).getText()) && v.getVisibility() == View.VISIBLE) { mark = (TextView) v; break; }
+  org.junit.Assert.assertNotNull("the bubble itself must carry the marker", mark);
+ }
 
  @Test public void chatLight() throws Exception { chat(false, "chat-light-360", false); }
  /** Engine present, no model: the Step 2 card offers the one-tap download with the name and size on the button. */

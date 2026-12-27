@@ -3,4 +3,6 @@
  <external-files-path name="statements" path="statements/"/>
  <external-files-path name="attachments" path="attachments/"/>
  <cache-path name="updates" path="updates/"/>
+ <!-- A camera bill scan waits here, in the app's own cache, not in external storage. -->
+ <cache-path name="scans" path="scans/"/>
 </paths>

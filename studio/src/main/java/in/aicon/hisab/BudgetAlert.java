@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.content.Context;
@@ -13,7 +16,8 @@ final class BudgetAlert {
   YearMonth m = YearMonth.now();
   Long limit = db.effectiveLimit(catId, m);
   if (limit <= 0) return false;
-  long used = 0; for (Store.Tx t : db.txs(Fmt.from(m), Fmt.to(m))) if (t.kind.equals("expense") && t.cat == catId) used += t.amount;
+  /* One SUM with the index on (cat), not the whole month materialised as objects on the thread that is closing the sheet. */
+  long used = db.spentIn(catId, Fmt.from(m), Fmt.to(m));
   if (used <= limit) return false;
   String key = "budgetAlert:" + catId + ":" + m;
   if (!db.pref(key, "").isEmpty()) return false;

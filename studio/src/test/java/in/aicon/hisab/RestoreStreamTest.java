@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import static org.junit.Assert.*;
@@ -49,6 +52,51 @@ public class RestoreStreamTest {
   assertTrue("some plaintext must arrive", got > 0);
   assertTrue("file of " + encrypted.length + " bytes was read up to " + counter.n + " before 4 KB of plaintext", counter.n < encrypted.length / 2);
   plain.close();
+ }
+
+ /** H-02: a backup carries entries, not photos, and a restored entry keeps its id. A photo row whose entry changed
+  *  under it belongs to another ledger, so it must not survive, or the restored entry opens the wrong photo. */
+ @Test public void restoreDropsPhotoRowsFromAnotherLedger() throws Exception {
+  Store db = fresh();
+  Db d = db.getWritableDatabase();
+  d.execSQL("INSERT INTO tx(id,kind,amount,day,account,dest,cat,note,person,deleted,tags) VALUES(5,'expense',12345,'2026-05-04',1,0,0,'invented row',0,0,'')");
+  byte[] snap = Backup.snapshot(db);
+
+  db.wipe(); db.seedBasics();
+  d.execSQL("INSERT INTO tx(id,kind,amount,day,account,dest,cat,note,person,deleted,tags) VALUES(5,'expense',99999,'2026-05-04',1,0,0,'another ledger row',0,0,'')");
+  File photo = photo(db, "other-ledger.att");
+  db.addAttach(5, photo.getAbsolutePath());
+  assertEquals("the photo row exists before the restore", 1, db.attachments(5).size());
+
+  Backup.restore(db, snap);
+
+  assertEquals("the other ledger's photo row must not survive", 0, db.attachments(5).size());
+  assertTrue("the photo file itself is never deleted", photo.exists());
+ }
+
+ /** H-02, the case he asked for: restoring his own backup on the same phone brings back the same entry at the same
+  *  id, so the receipt photo stays attached to it and the file stays on disk. */
+ @Test public void restoringHisOwnBackupKeepsTheReceiptPhoto() throws Exception {
+  Store db = fresh();
+  Db d = db.getWritableDatabase();
+  d.execSQL("INSERT INTO tx(id,kind,amount,day,account,dest,cat,note,person,deleted,tags) VALUES(5,'expense',12345,'2026-05-04',1,0,0,'invented row',0,0,'')");
+  File photo = photo(db, "my-receipt.att");
+  db.addAttach(5, photo.getAbsolutePath());
+  byte[] snap = Backup.snapshot(db);
+
+  Backup.restore(db, snap);
+
+  assertEquals("his own receipt photo is still attached to his entry", 1, db.attachments(5).size());
+  assertEquals("and it is the same file", photo.getAbsolutePath(), db.attachments(5).get(0).path);
+  assertTrue("the photo file is still on disk", photo.exists());
+  assertTrue("the photo still has its bytes", photo.length() > 0);
+  assertEquals("the entry came back once", 1, count(db));
+ }
+
+ private static File photo(Store db, String name) throws Exception {
+  File f = new File(RuntimeEnvironment.getApplication().getCacheDir(), name);
+  try (FileOutputStream out = new FileOutputStream(f)) { out.write(new byte[]{1, 2, 3, 4, 5}); }
+  return f;
  }
 
  /** Advice only: the eight-character minimum and old backups do not change. */

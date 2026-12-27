@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.view.*;
@@ -22,7 +25,7 @@ final class InsightsPage {
 
   Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Long> byCat = db.expenseByCat(Fmt.from(ym), Fmt.to(ym)); long[] tot = db.kindTotals(Fmt.from(ym), Fmt.to(ym)); long in = tot[0], out = tot[1];
   Map<String, Long> byNote = db.topNotes(Fmt.from(ym), Fmt.to(ym), 4); long[] week = new long[7];
-  for (Map.Entry<String, Long> e : db.expenseByDay(Fmt.from(ym), Fmt.to(ym)).entrySet()) week[LocalDate.parse(e.getKey()).getDayOfWeek().getValue() - 1] += e.getValue();
+  for (Map.Entry<String, Long> e : db.expenseByDay(Fmt.from(ym), Fmt.to(ym)).entrySet()) { LocalDate d = Fmt.dateOr(e.getKey(), null); if (d != null) week[d.getDayOfWeek().getValue() - 1] += e.getValue(); }
   // saved card
   LinearLayout top = Ui.card(a); long saved = in - out; int rate = in > 0 ? (int) Math.round(100.0 * saved / in) : 0;
   top.addView(Ui.label(a, "Kept this month")); TextView big = Ui.big(a, Fmt.money(saved), 36, saved < 0 ? Ui.neg : Ui.ink); big.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); top.addView(big);

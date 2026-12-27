@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.widget.*;
@@ -7,6 +10,8 @@ import java.util.List;
 
 /** The AI model half of Ask Hisab: a model downloaded to this phone answers; Hisab code supplies exact facts when Read is on. */
 final class ModelChat {
+ /** The one warning a reader has to see without tapping anything, so the bubble carries it too (ChatPage). */
+ static final String UNCHECKED = "Warning: some numbers here are not from your Hisab data. Do not trust them.";
  private ModelChat() {}
  static final String SYSTEM = "You are a helpful assistant inside the Hisab money app. Answer like a normal AI chat, clearly and briefly. You cannot see the user's Hisab entries now, so never invent their numbers. If asked about their own data, tell them to switch on Read in the chat settings.";
  static final String SYSTEM_DATA = "You are the assistant inside the Hisab money app. The user allowed you to read their Hisab data. Use ONLY the facts below for anything about their money. The numbers in the facts are exact: copy them, never change, add up or invent numbers. If the facts do not answer the question, say what is missing. Answer briefly.\nFACTS FROM HISAB:\n";
@@ -239,7 +244,7 @@ final class ModelChat {
      if (ans.isEmpty() || !numbersOk(ans, ground)) { log.add(new String[]{"hisab", ground, "Hisab's own exact answer (the model's wording had a number that is not in your data, so it was not shown)." + note + used}); release(); rebuild.run(); return; }
      log.add(new String[]{"hisab", ans, "AI model wording of Hisab's exact answer, numbers checked. " + AiEngine.lastNote + note + used + (why.isEmpty() ? "" : "\n" + why)});
     } else if (!ans.isEmpty()) {
-     if (facts != null && !numbersOk(ans, facts + " " + text)) note += " Warning: some numbers here are not from your Hisab data. Do not trust them.";
+     if (facts != null && !numbersOk(ans, facts + " " + text)) note += " " + UNCHECKED;
      log.add(new String[]{"hisab", ans, "AI model " + (facts == null ? "(general knowledge, not checked against your data). " : "with your Hisab data. ") + AiEngine.lastNote + note + used + (why.isEmpty() ? "" : "\n" + why)});
     }
     else if (err != null) log.add(new String[]{"hisab", err, ""});

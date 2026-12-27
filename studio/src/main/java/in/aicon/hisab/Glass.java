@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.animation.ValueAnimator;
@@ -226,7 +229,10 @@ final class Glass {
   *  MainActivity refreshes it on the draw clock; every tracked Panel samples its own region from it.
   *  pageSnapBlur is the software-blurred copy used on API < 33, where no shader can bend it. */
  static android.graphics.Bitmap pageSnap, pageSnapBlur;
- static int pageDown = 2, pageOx, pageOy;
+ /* Four, not two: the page snapshot is taken on every frame the page moves, twenty times a second, and at half
+    scale that is 2.5 million pixels copied, summed and blurred on the UI thread each time. A quarter scale is a
+    sixteenth of that work and the shader already takes the scale as a uniform, so the glass samples it correctly. */
+ static int pageDown = 4, pageOx, pageOy;
 
  /** True while Frost.snapshot is drawing the page into the snapshot bitmap. Every glass surface
   *  draws nothing during that pass: otherwise each panel samples the previous frame's glass and
@@ -238,6 +244,14 @@ final class Glass {
  static boolean manualSimple, degradedAuto, debug;
  static int sampleFails; static long snapAt; static int lastTickMs = -1; static long lastSnapSum = -1;
  static android.graphics.Bitmap snapBuf, blurBuf; static int[] pxBuf;
+
+ /** Gives back the page-sized bitmaps and the pixel buffer when the system asks for memory. They are rebuilt on
+  *  the next tick, so nothing else has to know. */
+ static void freeBuffers() {
+  try { if (snapBuf != null && !snapBuf.isRecycled()) snapBuf.recycle(); } catch (Throwable ignored) { }
+  try { if (blurBuf != null && !blurBuf.isRecycled()) blurBuf.recycle(); } catch (Throwable ignored) { }
+  snapBuf = null; blurBuf = null; pxBuf = null; pageSnap = null;
+ }
 
  static boolean samplingOn() { return ui && !manualSimple && !degradedAuto; }
  static boolean liveNow() { return samplingOn() && pageSnap != null && android.os.SystemClock.uptimeMillis() - snapAt < 500; }

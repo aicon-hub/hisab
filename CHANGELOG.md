@@ -1,6 +1,54 @@
 # Changelog
 
+## 1.0.76-pro-test (versionCode 102)
+Bill reading, rebuilt around what the phone's reader actually returns.
+- A label and its amount often arrive in one cell ("NAIL 2 INCH 40"): the amount is now read from the end of a cell, with a thousands comma or a decimal comma, and taken off the item name. A single-cell row is an item.
+- The total is chosen by reconciling with the items, tax and charges, so a subtotal never wins while the grand total agrees, and every candidate is kept.
+- A service charge is counted apart from GST. A pharmacy net line under an MRP item replaces the MRP. A fuel receipt with no item rows becomes the one entry instead of being refused.
+- A photo that is not a bill gets no review sheet; a cut-off bill asks for another photo.
+- Several photos in one selection are read into one review sheet.
+- The foss reader (PP-OCRv6) can be run on a computer against the real models, so the bill tests assert on the recogniser's own output rather than on tidy text.
+
+## 1.0.75-pro-test (versionCode 101)
+The four faults the five test bills found: the biggest number on a supermarket page is the MRP total, a service charge was being counted as GST, a pharmacy item's net line was ignored, and a one-line fuel receipt was refused.
+
+## 1.0.74-pro-test (versionCode 100)
+A photo that is not a bill gets no review sheet, and the refusal says what it could not find. A photo picked while Android rebuilt the app still lands.
+
+## 1.0.73-pro-test (versionCode 99)
+The app lock comes back when he leaves the app and returns; a picker the app opened itself does not count as walking away. A stored date that does not parse can no longer take a screen down. A reminder time that is not a number falls back to 12:30 instead of throwing during start-up.
+
+## 1.0.72-pro-test (versionCode 98)
+The chat's typing box stays on the keyboard and never jumps to the top of the screen when the keyboard opens.
+
+## 1.0.71-pro-test (versionCode 97)
+An Experimental section for two tiny models, each with its real size, its licence and what was measured: SmolLM2 135M got 27 of 42 English questions right and 1 of 14 Malayalam ones; TinyChat has not been measured on Hisab questions at all. Neither is a default and neither is offered on the one-tap card.
+
+## 1.0.70-pro-test (versionCode 96)
+Test build. The one-tap card test knows the foss build has no downloads.
+
+## 1.0.69-pro-test (versionCode 95)
+Both flavours share one versionCode from here, so the same application ID and key install in place in either direction.
+
+## 1.0.68-pro-test
+The chat keeps the newest answer in view when the keyboard shrinks the list.
+
+## 1.0.67-pro-test (versionCodes 91 / 92)
+Test build.
+
+## 1.0.66-pro-test (versionCodes 89 / 90)
+Test build.
+
+## 1.0.65-pro-test (versionCode 88)
+Plain light by default: no wallpaper wash and the glass look off unless it is turned on. Insights order changed, and the Home avatar opens the profile list.
+
+## 1.0.64-pro-test
+The liquid glass look came back, from the MuhammadaliMS/liquid-glass model, with 22 backgrounds and a photo picker.
+
+
 ## 1.0.63 (test build)
+*This entry describes 1.0.63 only. The glass came back in 1.0.64, and from 1.0.65 it is off by default rather than removed.*
+
 The liquid glass is removed from the app, not switched off.
 - The glass panels, the page snapshot and capture path, both lens shaders, the gooey-merge shader, the sampling watchdog and the frosted dock and sheets are gone from the code.
 - What is left is a flat design on the same palette: solid cards and bars with one hairline edge, flat accent surfaces, the same colour washes behind the page, same themes, accents, fonts and sizes, and cards keep a soft shadow.

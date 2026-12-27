@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import static org.junit.Assert.*;
@@ -12,7 +15,7 @@ import org.robolectric.annotation.Config;
 public class PinLengthTest {
  @Test public void sixDigitPinShowsSixDotsAndOpensOnlyOnTheSixth() throws Exception {
   MainActivity a = ShotTest.start(false); Lock.set(a.db, "483920"); assertEquals(6, Lock.length(a.db));
-  int[] tries = {0}; PinPad p = new PinPad(a, pin -> { tries[0]++; return pin.equals("483920"); }, true); p.fixed = Lock.length(a.db); p.refreshDots();
+  int[] tries = {0}; PinPad p = new PinPad(a, (pin, done) -> { tries[0]++; done.accept(pin.equals("483920")); }, true); p.fixed = Lock.length(a.db); p.refreshDots();
   assertEquals(6, ((LinearLayout) p.view.findViewWithTag("pinDots")).getChildCount());
   for (String k : "48392".split("")) p.press(k);
   assertEquals("no attempt before the 6th digit", 0, tries[0]);

@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import java.io.*;
@@ -72,7 +75,11 @@ final class AiEngine {
   POOL.execute(() -> {
    String err = null;
    try {
-    File out = file(c), part = new File(out.getPath() + ".part"); new File(out.getPath() + ".ok").delete(); out.delete(); part.delete();
+    /* The working engine stays where it is until the new file has passed its checksum: deleting it first meant a
+       failed or interrupted download left the phone with no engine at all. */
+    File out = file(c), part = new File(out.getPath() + ".part"), keep = new File(out.getPath() + ".old");
+    if (c.getFilesDir().getUsableSpace() < size() + 100_000_000L) throw new IOException("Not enough free storage. It needs " + AiModels.mb(size() + 100_000_000L) + ".");
+    part.delete();
     HttpURLConnection h = (HttpURLConnection) new URL(url()).openConnection(); h.setConnectTimeout(20000); h.setReadTimeout(30000); h.setInstanceFollowRedirects(true);
     if (h.getResponseCode() != 200) throw new IOException("Download failed (" + h.getResponseCode() + ")");
     try (InputStream in = h.getInputStream(); OutputStream o = new FileOutputStream(part)) {
@@ -80,9 +87,14 @@ final class AiEngine {
      while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); done += n; if (done - last > 200000) { last = done; progress.run(); } }
     }
     if (part.length() != size() || !AiModels.sha256(part).equals(SHAS[variant()])) { part.delete(); throw new IOException("The engine file did not match its checksum and was discarded."); }
-    part.setReadOnly(); if (!part.renameTo(out)) throw new IOException("Could not save the engine.");
+    part.setReadOnly();
+    keep.delete();
+    boolean hadOld = out.isFile() && out.renameTo(keep);
+    if (!part.renameTo(out)) { if (hadOld) keep.renameTo(out); throw new IOException("Could not save the engine."); }
     try { out.setReadOnly(); } catch (Throwable ignored) { }
+    new File(out.getPath() + ".ok").delete();
     mark(c);
+    keep.delete();
     File[] old = out.getParentFile().listFiles(); if (old != null) for (File o2 : old) if (!o2.getName().startsWith(out.getName())) o2.delete();
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    dl = false; dlError = err; end.accept(err);

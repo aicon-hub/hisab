@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 import android.content.*;
 import android.database.*;
@@ -151,11 +154,46 @@ final class Backup {
  static void restore(Store db, InputStream in, boolean resetSwitches) throws Exception {
   Db d = db.getWritableDatabase(); d.beginTransaction();
   try {
+   Map<Long, String> before = fingerprints(d);
    readSnapshot(d, in);
    checkRestored(db);
+   /* A backup carries entries, not photos, and a restored entry keeps its id. So an attach row can end up naming an
+      entry from a different ledger. It is unlinked only when the entry at that id is not the same entry any more:
+      restoring his own backup on the same phone brings back the same rows, so his receipt photos stay attached. The
+      files are never deleted, because a restore must not destroy a photo the user took. Undo passes
+      resetSwitches=false and keeps every row. */
+   if (resetSwitches) unlinkForeignPhotos(d, before);
    if (resetSwitches) { db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); }
    d.setTransactionSuccessful();
   } finally { d.endTransaction(); }
+ }
+
+ /** What each entry looked like before a restore, so a photo row can be told apart from another ledger's photo. */
+ private static Map<Long, String> fingerprints(Db d) {
+  Map<Long, String> m = new HashMap<>();
+  try (Cursor c = d.rawQuery("SELECT id, day, amount, note FROM tx", null)) { while (c.moveToNext()) m.put(c.getLong(0), one(d, c.getLong(0))); }
+  return m;
+ }
+
+ private static String one(Db d, long id) {
+  try (Cursor c = d.rawQuery("SELECT day, amount, note FROM tx WHERE id=?", new String[]{"" + id})) {
+   return c.moveToFirst() ? c.getString(0) + "|" + c.getLong(1) + "|" + c.getString(2) : null;
+  }
+ }
+
+ /** Unlinks a photo row only when the entry it names is not the entry that was there before the restore. */
+ private static void unlinkForeignPhotos(Db d, Map<Long, String> before) {
+  List<Long> drop = new ArrayList<>();
+  try (Cursor c = d.rawQuery("SELECT DISTINCT tx FROM attach", null)) {
+   while (c.moveToNext()) {
+    long tx = c.getLong(0);
+    String now = one(d, tx);
+    if (now == null) continue;                       /* the entry is gone: an orphan row, harmless, ids only grow */
+    String was = before.get(tx);
+    if (was == null || !was.equals(now)) drop.add(tx);   /* another ledger's entry sits on that id now */
+   }
+  }
+  for (long tx : drop) d.delete("attach", "tx=?", new String[]{"" + tx});
  }
 
  private static void readSnapshot(Db d, InputStream in) throws Exception {
@@ -213,7 +251,8 @@ final class Backup {
  /** Checks the restored data with queries, so it does not load every entry into memory. */
  private static void checkRestored(Store db) throws Exception {
   Db d = db.getWritableDatabase();
-  try (Cursor c = d.rawQuery("SELECT day FROM tx WHERE deleted=0", null)) { while (c.moveToNext()) java.time.LocalDate.parse(c.getString(0)); }
+  /* Every row, trashed ones included: the Trash screen shows those dates, so a bad one must be refused here, where the restore can still be rolled back. */
+  try (Cursor c = d.rawQuery("SELECT day FROM tx", null)) { while (c.moveToNext()) { try { java.time.LocalDate.parse(c.getString(0)); } catch (Exception e) { throw new IOException("Invalid entry date"); } } }
   String bad = "SELECT COUNT(*) FROM tx WHERE deleted=0 AND (kind NOT IN ('expense','income','transfer','lent','borrowed','repay_in','repay_out') OR amount<=0 OR amount>999999999999 OR account NOT IN (SELECT id FROM account) OR (kind='transfer' AND (dest NOT IN (SELECT id FROM account) OR dest=account)))";
   try (Cursor c = d.rawQuery(bad, null)) { if (c.moveToFirst() && c.getLong(0) > 0) throw new IOException("Invalid entry"); }
    // Validate dates, kinds, amounts and references before committing any replacement.

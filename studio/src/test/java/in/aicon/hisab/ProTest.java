@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.content.Context;
@@ -177,16 +180,26 @@ public class ProTest {
   assertNull(locked.lockLayer.findViewWithTag("pinField"));
   assertEquals(0, countEdits(locked.lockLayer));
   for (String k : new String[]{"4", "0", "0", "0"}) locked.lockLayer.findViewWithTag("pinKey" + k).performClick();
+  /* The wrong PIN is checked off the drawing thread now, so the pad is busy until the answer lands. */
+  ShotTest.settleUntil(() -> !checking(locked));
   locked.lockLayer.findViewWithTag("pinKeyOk").performClick();
   assertNotNull(locked.lockLayer);
-  for (String k : new String[]{"4", "7", "1", "2"}) locked.lockLayer.findViewWithTag("pinKey" + k).performClick();
+  for (String k : new String[]{"4", "7", "1", "2"}) { if (locked.lockLayer == null) break; locked.lockLayer.findViewWithTag("pinKey" + k).performClick(); }
+  ShotTest.settleUntil(() -> locked.lockLayer == null);
   assertNull(locked.lockLayer); assertTrue(Lock.unlocked);
   Lock.clear(locked.db);
  }
 
+ /** True while the pad is waiting for a PIN check to come back. */
+ static boolean checking(MainActivity a) {
+  if (a.lockLayer == null) return false;
+  android.view.View v = a.lockLayer.findViewWithTag("pinMsg");
+  return v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().equals(L.t("Checking…"));
+ }
+
  @Test public void pinPadFitsNarrowScreen() {
   MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-  PinPad pad = new PinPad(a, p -> true, false);
+  PinPad pad = new PinPad(a, (p, done) -> done.accept(true), false);
   int w = Ui.dp(312);
   pad.view.measure(android.view.View.MeasureSpec.makeMeasureSpec(PinPad.width(a), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
   pad.view.layout(0, 0, pad.view.getMeasuredWidth(), pad.view.getMeasuredHeight());

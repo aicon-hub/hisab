@@ -57,11 +57,15 @@ dependencies {
  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
 
-// A release build without the signing key fails here, with the steps to fix it. Debug builds and tests are not affected.
+// A release build without the signing key fails here, with the steps to fix it - but only when the build asks for
+// that check, which is the owner's own build: -Phisab.releaseKeyRequired=true (docs/SIGNING.md). A third-party
+// builder has its own key and no access to this one - F-Droid signs the APK itself - so its release build has to
+// be allowed to go ahead unsigned, and it is the only build that can. Debug builds and tests are not affected.
 // The flavours rename the tasks (assembleGithubRelease, bundleFossRelease), so this matches the name pattern, not one task name.
 gradle.taskGraph.whenReady { graph ->
  def wantsRelease = graph.allTasks.any { it.path.startsWith(':studio:') && it.name ==~ /(assemble|bundle).*Release/ }
- if (wantsRelease && !(hisabSign('storeFile') && hisabSign('storePassword') && file(hisabSign('storeFile')).exists())) {
+ def keyRequired = (findProperty('hisab.releaseKeyRequired') ?: 'false').toString().toBoolean()
+ if (wantsRelease && keyRequired && !(hisabSign('storeFile') && hisabSign('storePassword') && file(hisabSign('storeFile')).exists())) {
   throw new GradleException('Release signing key not found. Set HISAB_STOREFILE and HISAB_STOREPASSWORD (or hisab.storeFile and hisab.storePassword in local.properties). See docs/SIGNING.md. Do not create a new key.')
  }
 }

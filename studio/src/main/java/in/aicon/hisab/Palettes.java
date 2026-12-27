@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 /** Ten colour themes from Salman's palettes (six shades each, dark to light). "Default" keeps the normal look and the accent colour chosen in Look. */

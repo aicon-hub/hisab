@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 import android.Manifest;
 import android.content.*;
@@ -99,6 +102,9 @@ public final class BankSms extends BroadcastReceiver {
    long when=messages[0].getTimestampMillis();
    SmsAuto.Out o=SmsAuto.handle(db,sender,body,when);
    SmsAuto.notifyOut(c,db,o);
+  }catch(Throwable t){
+   /* A bank SMS must never take the process down: the user is usually typing when it arrives. */
+   CrashLog.note(c,"BankSms.onReceive",t);
   }finally{
    db.close();
   }

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="15" android:versionName="0.9.2-pro">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.VIBRATE"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -17,7 +17,8 @@
   <receiver android:name="in.aicon.hisab.BankSms" android:exported="true" android:permission="android.permission.BROADCAST_SMS"><intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED"/></intent-filter></receiver>
   <receiver android:name="in.aicon.hisab.AutoRemind" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
   <receiver android:name="in.aicon.hisab.Reminders" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
-  <activity android:name="in.aicon.hisab.MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="uiMode|orientation|screenSize|keyboardHidden"><meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/></activity>
+  <!-- No intent filter of its own: the launcher entries are the activity-alias rows below, so this does not need to be exported. -->
+  <activity android:name="in.aicon.hisab.MainActivity" android:windowSoftInputMode="adjustResize" android:configChanges="uiMode|orientation|screenSize|keyboardHidden"><meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/></activity>
   <provider android:name="androidx.core.content.FileProvider" android:authorities="in.aicon.hisab.pro.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>
   <service android:name="in.aicon.hisab.UpiListener" android:exported="true" android:label="Hisab" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
   <service android:name="in.aicon.hisab.HisabTile" android:exported="true" android:label="Hisab" android:icon="@drawable/ic_tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>

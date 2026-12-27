@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.text.InputType;
@@ -9,7 +12,13 @@ final class Privacy {
  static boolean hidden(Store db, Store.Acc a) {return db.flag("hideAll",false)||db.flag("hide:"+a.kind,false);}
  static String amount(Store db,Store.Acc a,long balance){return hidden(db,a)?"••••":Fmt.money(balance);}
  static boolean anyHidden(Store db){for(Store.Acc a:db.accounts())if(hidden(db,a))return true;return false;}
- static void apply(MainActivity a){if(a.db.flag("secureScreen",false))a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}
+ /* The app lock is a promise that the ledger sits behind a PIN, and Android keeps a snapshot of the last screen for
+  * the recent-apps preview and the screenshot gesture. So the screen is protected whenever a PIN is set, whatever the
+  * separate switch says; that switch is what protects the screen for people who do not use a PIN. */
+ static void apply(MainActivity a){
+  boolean on = a.db.flag("secureScreen",false) || Lock.enabled(a.db);
+  if(on)a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+ }
  static boolean backupDue(Store db){if(!db.flag("backupNudge",true)||db.flag("sample",false)||!db.hasData())return false;try{return System.currentTimeMillis()-Long.parseLong(db.pref("lastBackupAt","0"))>7L*24*60*60*1000;}catch(Exception e){return true;}}
  static void toggle(MainActivity a,LinearLayout c,String label,String key,boolean def,Runnable after){
   LinearLayout row=Ui.row(a);row.setPadding(0,Ui.dp(14),0,Ui.dp(14));row.addView(Ui.text(a,label,15,Ui.ink,true),Ui.weight(1));Switch sw=Ui.toggle(a);sw.setContentDescription(L.t(label));sw.setChecked(a.db.flag(key,def));row.addView(sw);sw.setTag(key);sw.setOnCheckedChangeListener((v,on)->{a.db.setPref(key,on?"1":"0");after.run();});c.addView(row);
@@ -27,10 +36,10 @@ final class Privacy {
     done.accept(true);
    });
   });
-  if (needsCurrent) PinPad.ask(a, title, "Enter your current PIN", cur -> {
-   if (!Lock.verify(a.db, cur)) { a.toast("Current PIN is wrong", null); done.accept(false); return; }
+  if (needsCurrent) PinPad.ask(a, title, "Enter your current PIN", cur -> Lock.verifyAsync(a.db, cur, ok -> {
+   if (!ok) { a.toast("Current PIN is wrong", null); done.accept(false); return; }
    askNew[0].run();
-  });
+  }));
   else askNew[0].run();
  }
  static void open(MainActivity a){Kit.page(a,"Privacy",null,null,c->{
@@ -46,10 +55,10 @@ final class Privacy {
    r.addView(off, Ui.lpm(0,-2,6,0,0,0)); ((LinearLayout.LayoutParams) off.getLayoutParams()).weight = 1;
    c.addView(r, Ui.lpm(-1,-2,0,0,0,16));
    Ui.tap(ch, () -> pinForm(a, "Change PIN", true, ok -> { if (ok) { a.toast("PIN changed", null); a.refresh(); } }));
-   Ui.tap(off, () -> PinPad.ask(a, "Turn off app lock", "Enter your current PIN", cur -> {
-    if (Lock.verify(a.db, cur)) { Lock.clear(a.db); a.toast("App lock is off", null); } else a.toast("Wrong PIN. App lock stays on", null);
+   Ui.tap(off, () -> PinPad.ask(a, "Turn off app lock", "Enter your current PIN", cur -> Lock.verifyAsync(a.db, cur, ok -> {
+    if (ok) { Lock.clear(a.db); a.toast("App lock is off", null); } else a.toast("Wrong PIN. App lock stays on", null);
     a.refresh();
-   }));
+   })));
    if (Bio.available(a)) {
     toggle(a,c,"Unlock with fingerprint or face","bioUnlock",false,()->{});
     c.addView(Ui.text(a,"Uses the phone's own fingerprint or face screen after the app is locked. Hisab never sees or stores anything from the sensor. The PIN still works.",13,Ui.muted,false));
@@ -65,7 +74,7 @@ final class Privacy {
   toggle(a,c,"Hide card balances","hide:card",false,()->a.refresh());
   c.addView(Ui.divider(a));
   toggle(a,c,"Block screenshots and screen recording","secureScreen",false,()->apply(a));
-  c.addView(Ui.text(a,"Uses Android screen protection, including the recent-app preview where supported. Some devices may behave differently. Turn it off before taking a screenshot for support.",13,Ui.muted,false));
+  c.addView(Ui.text(a,"Uses Android screen protection, including the recent-app preview where supported. Some devices may behave differently. Turn it off before taking a screenshot for support. While the app lock is on, Hisab keeps this protection on whatever this switch says, because the ledger would otherwise be readable from the recent-app preview.",13,Ui.muted,false));
   toggle(a,c,"Weekly backup nudge on Home","backupNudge",true,()->a.refresh());
   c.addView(Ui.text(a,"A local reminder only. No backup runs automatically. The nudge disappears for seven days after a successful encrypted export.",13,Ui.muted,false));
  });}

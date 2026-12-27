@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.content.Intent;
@@ -317,6 +320,14 @@ final class ChatPage {
   if (!me) {
    /* Reasoning and the run stats are for the curious, never for the answer itself. */
    String note = m.length > 2 ? m[2] : "";
+   /* A number the model produced that is not in the ledger is shown in the bubble, not only behind Show details. */
+   if (note.contains(ModelChat.UNCHECKED)) {
+    LinearLayout warn = Ui.row(a);
+    View dot = new View(a); GradientDrawable wd = new GradientDrawable(); wd.setShape(GradientDrawable.OVAL); wd.setColor(Ui.neg);
+    dot.setBackground(wd); warn.addView(dot, Ui.lpm(Ui.dp(7), Ui.dp(7), 0, 0, 6, 0));
+    warn.addView(Ui.text(a, L.t("numbers not checked"), 11, Ui.neg, true));
+    b.addView(warn, Ui.lpm(-2, -2, 0, 6, 0, 0));
+   }
    String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
    if (!extra.isEmpty()) {
     TextView more = Ui.text(a, L.t("Show details"), 11.5f, Ui.muted, true);

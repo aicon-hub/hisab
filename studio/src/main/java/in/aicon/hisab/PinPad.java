@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.animation.ObjectAnimator;
@@ -6,7 +9,7 @@ import android.view.View;
 import android.view.animation.OvershootInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.function.Predicate;
+import java.util.function.Consumer;
 
 /** Hisab's own number pad for PINs. No system keyboard, so no third-party keyboard app ever sees the digits. */
 final class PinPad {
@@ -16,12 +19,16 @@ final class PinPad {
  private final LinearLayout dots;
  private final TextView msg;
  private final MainActivity a;
- private final Predicate<String> submit;
+ private final Check submit;
  private final boolean auto;
+ private boolean busy;
  int fixed;
 
- /** submit returns true when the PIN was accepted. auto: try it after every digit from 4 on. */
- PinPad(MainActivity a, Predicate<String> submit, boolean auto) {
+ /** One PIN check. The answer comes back through done, on the drawing thread, so the pad can show it is working. */
+ interface Check { void check(String pin, Consumer<Boolean> done); }
+
+ /** auto: try it after every digit from 4 on. */
+ PinPad(MainActivity a, Check submit, boolean auto) {
   this.a = a; this.submit = submit; this.auto = auto;
   view = Ui.col(a); view.setGravity(Gravity.CENTER_HORIZONTAL); view.setTag("pinPad");
   dots = Ui.row(a); dots.setGravity(Gravity.CENTER); dots.setTag("pinDots");
@@ -48,21 +55,30 @@ final class PinPad {
  static int width(MainActivity a) { return Math.min(Ui.dp(300), a.getResources().getDisplayMetrics().widthPixels - Ui.dp(72)); }
 
  void press(String k) {
+  if (busy) return;
   msg.setText(L.t(" "));
   if (k.equals("del")) { if (buf.length() > 0) buf.setLength(buf.length() - 1); render(false); return; }
   if (k.equals("ok")) { confirm(); return; }
   if (buf.length() >= (fixed > 0 ? fixed : MAX)) return;
   buf.append(k); render(true);
-  if (auto && fixed > 0 && buf.length() == fixed) { if (!submit.test(buf.toString())) wrong("Wrong PIN"); return; }
-  if (auto && fixed == 0 && buf.length() >= MIN) {
-   if (submit.test(buf.toString())) return;
-   if (buf.length() == MAX) wrong("Wrong PIN");
-  }
+  if (auto && fixed > 0 && buf.length() == fixed) { tryPin(true); return; }
+  if (auto && fixed == 0 && buf.length() >= MIN) tryPin(buf.length() == MAX);
  }
 
  private void confirm() {
   if (buf.length() < MIN) { wrong("Use 4 to 8 digits"); return; }
-  if (!submit.test(buf.toString())) wrong("Wrong PIN");
+  tryPin(true);
+ }
+
+ /** Asks for the check off the drawing thread, with the pad saying it is working and no digit taken meanwhile. */
+ private void tryPin(final boolean finalTry) {
+  final String pin = buf.toString();
+  busy = true; msg.setText(L.t("Checking…")); view.setAlpha(0.7f);
+  submit.check(pin, ok -> {
+   busy = false; view.setAlpha(1f);
+   if (ok) { msg.setText(L.t(" ")); return; }
+   if (finalTry) wrong("Wrong PIN"); else msg.setText(L.t(" "));
+  });
  }
 
  void wrong(String m) {
@@ -95,7 +111,7 @@ final class PinPad {
   ref[0] = Kit.page(a, title, null, null, c -> {
    c.setGravity(Gravity.CENTER_HORIZONTAL);
    TextView s = Ui.text(a, sub, 14, Ui.muted, false); s.setGravity(Gravity.CENTER); c.addView(s, Ui.lpm(-1, -2, 0, 24, 0, 8));
-   PinPad p = new PinPad(a, pin -> { a.close(ref[0]); Ui.buzzOk(a.root); a.root.post(() -> got.accept(pin)); return true; }, false);
+   PinPad p = new PinPad(a, (pin, done) -> { a.close(ref[0]); Ui.buzzOk(a.root); a.root.post(() -> got.accept(pin)); done.accept(true); }, false);
    c.addView(p.view, Ui.lpm(width(a), -2, 0, 0, 0, 0));
   });
  }

@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.text.InputType;
@@ -27,14 +30,46 @@ final class EntrySheet {
  static void open(MainActivity a, String kind, Store.Tx edit) {
   S s = new S(); Store db = a.db; List<Store.Acc> accs = db.accounts(); if (accs.isEmpty()) { a.toast("Add an account first", null); return; }
   s.kind = kind; s.account = accs.get(0).id; long last = Long.parseLong(db.pref("lastAcc", "0")); for (Store.Acc x : accs) if (x.id == last) s.account = x.id;
-  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = LocalDate.parse(edit.day); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; s.fxCode = edit.fxCode; s.fxRate = edit.fxRate; s.fxDay = edit.fxDay; s.fxSrc = edit.fxSrc; }
+  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = Fmt.dateOr(edit.day, LocalDate.now()); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; s.fxCode = edit.fxCode; s.fxRate = edit.fxRate; s.fxDay = edit.fxDay; s.fxSrc = edit.fxSrc; }
   else if (accs.size() > 1) s.dest = accs.get(1).id == s.account ? accs.get(0).id : accs.get(1).id;
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
-  ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null;
+  ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;
  }
  static void openPrefilled(MainActivity a, Store.Tx t) {
-  S s = new S(); s.kind = t.kind; if (t.amount > 0) s.expr.append(Ledger_plain(t.amount)); s.account = t.account; s.person = t.person; s.day = LocalDate.parse(t.day);
-  final MainActivity.Layer[] ref = new MainActivity.Layer[1]; ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null;
+  S s = new S(); s.kind = t.kind; if (t.amount > 0) s.expr.append(Ledger_plain(t.amount)); s.account = t.account; s.person = t.person; s.day = Fmt.dateOr(t.day, LocalDate.now());
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1]; ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;
+ }
+
+ /** The sheet as text, so a half-typed entry survives the system taking the activity away. Empty when nothing was
+  *  typed, so a sheet opened and left alone is not resurrected. */
+ static String toJson(S s) {
+  if (s == null || (s.expr.length() == 0 && s.note.isEmpty() && s.tags.isEmpty())) return "";
+  try {
+   org.json.JSONObject o = new org.json.JSONObject();
+   o.put("k", s.kind); o.put("e", s.expr.toString()); o.put("ac", s.account); o.put("de", s.dest); o.put("ca", s.cat);
+   o.put("pe", s.person); o.put("d", s.day.toString()); o.put("n", s.note); o.put("tg", s.tags); o.put("id", s.id);
+   o.put("fc", s.fxCode); o.put("fr", s.fxRate); o.put("fd", s.fxDay); o.put("fs", s.fxSrc);
+   return o.toString();
+  } catch (Exception e) { return ""; }
+ }
+
+ /** Opens the sheet again with what he had typed. Nothing is saved: the save button is still his to press. */
+ static void resume(MainActivity a, String json) {
+  if (json == null || json.isEmpty()) return;
+  S s = new S();
+  try {
+   org.json.JSONObject o = new org.json.JSONObject(json);
+   s.kind = o.optString("k", "expense"); s.expr.append(o.optString("e", "")); s.account = o.optLong("ac", 0);
+   s.dest = o.optLong("de", 0); s.cat = o.optLong("ca", 0); s.person = o.optLong("pe", 0);
+   s.day = Fmt.dateOr(o.optString("d", ""), LocalDate.now()); s.note = o.optString("n", "");
+   s.tags = o.optString("tg", ""); s.id = o.optLong("id", 0);
+   s.fxCode = o.optString("fc", ""); s.fxRate = o.optString("fr", ""); s.fxDay = o.optString("fd", ""); s.fxSrc = o.optString("fs", "");
+  } catch (Exception e) { return; }
+  List<Store.Acc> accs = a.db.accounts();
+  if (accs.isEmpty()) return;
+  if (a.db.account(s.account) == null) s.account = accs.get(0).id;
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;
  }
  static String Ledger_plain(long minor) { return minor % 100 == 0 ? "" + minor / 100 : String.format(Locale.US, "%d.%02d", minor / 100, minor % 100); }
 

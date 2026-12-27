@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.content.ContentValues;
@@ -129,7 +132,8 @@ public final class Store extends Sql {
  }
  long addCategory(String name, String kind, String icon) { ContentValues v = new ContentValues(); v.put("name", name); v.put("kind", kind); v.put("icon", icon); long id = getWritableDatabase().insert("category", null, v); changed(); return id; }
  void updateCategory(Cat x) { ContentValues v = new ContentValues(); v.put("name", x.name); v.put("icon", x.icon); getWritableDatabase().update("category", v, "id=?", new String[]{"" + x.id}); changed(); }
- void deleteCategory(long id) { Db d = getWritableDatabase(); d.update("tx", cv("cat", 0), "cat=?", new String[]{"" + id}); d.delete("budget", "cat=?", new String[]{"" + id}); d.delete("category", "id=?", new String[]{"" + id}); changed(); }
+ /** Three statements that must land together, or a category can vanish while entries still point at it. */
+ void deleteCategory(long id) { batch(() -> { Db d = getWritableDatabase(); d.update("tx", cv("cat", 0), "cat=?", new String[]{"" + id}); d.delete("budget", "cat=?", new String[]{"" + id}); d.delete("category", "id=?", new String[]{"" + id}); }); }
  Map<Long, Cat> categoryMap() { Map<Long, Cat> m = new HashMap<>(); for (Cat c : categories(null)) m.put(c.id, c); return m; }
  private static ContentValues cv(String k, long v) { ContentValues c = new ContentValues(); c.put(k, v); return c; }
 
@@ -274,8 +278,7 @@ public final class Store extends Sql {
     if (hit) { ids.add(c.getLong(0)); vals.add(android.text.TextUtils.join(", ", parts)); }
    }
   }
-  for (int i = 0; i < ids.size(); i++) { ContentValues v = new ContentValues(); v.put("tags", vals.get(i)); getWritableDatabase().update("tx", v, "id=?", new String[]{"" + ids.get(i)}); }
-  if (!ids.isEmpty()) changed();
+  if (!ids.isEmpty()) batch(() -> { for (int i = 0; i < ids.size(); i++) { ContentValues v = new ContentValues(); v.put("tags", vals.get(i)); getWritableDatabase().update("tx", v, "id=?", new String[]{"" + ids.get(i)}); } });
  }
 
  List<Tx> recent(int n) {
@@ -293,9 +296,25 @@ public final class Store extends Sql {
   changed();
   return id;
  }
- void deleteTx(long id) { getWritableDatabase().delete("tx", "id=?", new String[]{"" + id}); changed(); }
+ /** Removes an entry with its photo rows, and deletes a photo file only when nothing else still points at it.
+  *  A trashed entry keeps its own rows and files, so the Trash and Undo still have what they need. */
+ void deleteTx(long id) {
+  Db d = getWritableDatabase();
+  List<String> paths = new ArrayList<>();
+  try (Cursor c = d.rawQuery("SELECT path FROM attach WHERE tx=?", new String[]{"" + id})) { while (c.moveToNext()) paths.add(c.getString(0)); }
+  d.delete("attach", "tx=?", new String[]{"" + id});
+  d.delete("tx", "id=?", new String[]{"" + id});
+  for (String p : paths) {
+   if (p == null || p.isEmpty()) continue;
+   boolean used = false;
+   try (Cursor c = d.rawQuery("SELECT COUNT(*) FROM attach WHERE path=?", new String[]{p})) { used = c.moveToFirst() && c.getLong(0) > 0; }
+   if (used) continue;
+   try { new java.io.File(p).delete(); } catch (Exception ignored) {}
+  }
+  changed();
+ }
  /** Sets the category of many entries in one pass: each pair is {entry id, category id}. */
- void applyCategories(List<long[]> pairs) { Db d = getWritableDatabase(); for (long[] p : pairs) d.update("tx", cv("cat", p[1]), "id=?", new String[]{"" + p[0]}); changed(); }
+ void applyCategories(List<long[]> pairs) { batch(() -> { Db d = getWritableDatabase(); for (long[] p : pairs) d.update("tx", cv("cat", p[1]), "id=?", new String[]{"" + p[0]}); }); }
  void trashTx(long id) { getWritableDatabase().update("tx", cv("deleted", System.currentTimeMillis()), "id=?", new String[]{"" + id}); changed(); }
  /** Trashes many entries with a few statements, 500 ids at a time. Calls back with the running count. */
  void trashMany(List<Long> ids, java.util.function.IntConsumer progress) {
@@ -411,6 +430,10 @@ public final class Store extends Sql {
  void wipe() { Db d = getWritableDatabase(); for (String t : new String[]{"tx", "budget", "goal", "recur", "person", "category", "account"}) d.delete(t, null, null); setPref("sample", "0"); }
  void seedBasics() {
   if (!categories(null).isEmpty()) return;
+  batch(this::seedCategoriesAndAccounts);
+ }
+ /** The starting categories and two empty accounts, written as one transaction. */
+ private void seedCategoriesAndAccounts() {
   String[][] ex = {{"Food", "food"}, {"Groceries", "groceries"}, {"Transport", "transport"}, {"Fuel", "fuel"}, {"Shopping", "shopping"}, {"Bills", "bills"}, {"Health", "health"}, {"Fun", "fun"}, {"Education", "education"}, {"Travel", "travel"}, {"Other", "other"}};
   for (String[] e : ex) addCategory(e[0], "expense", e[1]);
   String[][] in = {{"Salary", "coin"}, {"Gift", "gift"}, {"Other income", "other"}};

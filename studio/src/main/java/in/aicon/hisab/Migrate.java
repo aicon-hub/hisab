@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.content.Context;
@@ -49,7 +52,9 @@ final class Migrate {
   SQLiteDatabase e = SQLiteDatabase.openDatabase(enc(f).getPath(), key.getBytes("UTF-8"), null, SQLiteDatabase.OPEN_READONLY, null);
   SQLiteDatabase q = SQLiteDatabase.openDatabase(f.getPath(), "", null, SQLiteDatabase.OPEN_READONLY, null);
   try {
-   for (String t : TABLES) if (count(q, t) != count(e, t)) throw new IOException("Encrypted copy does not match on " + t);
+   for (String t : TABLES) {
+    if (!sameCounts(count(q, t), count(e, t))) throw new IOException("Encrypted copy does not match on " + t);
+   }
   } finally { e.close(); q.close(); }
  }
 
@@ -58,9 +63,14 @@ final class Migrate {
   File enc = enc(f), keep = keep(f);
   wipe(keep);
   if (!f.renameTo(keep)) throw new IOException("Could not set the old file aside");
-  new File(f.getPath() + "-journal").delete();
+  /* Every side file, on both names: a leftover journal or WAL beside a plain ledger holds pages of it in the clear. */
+  sideFiles(f); sideFiles(keep);
   if (!enc.renameTo(f)) { keep.renameTo(f); throw new IOException("Could not move the encrypted file in place"); }
  }
+
+ /** count() returns -1 when the query itself failed. Two failures used to compare equal, which declared a broken copy
+  *  good and then wiped the only plaintext ledger: a failed count is a failed copy. */
+ static boolean sameCounts(long plain, long encrypted) { return plain >= 0 && encrypted >= 0 && plain == encrypted; }
 
  private static long count(SQLiteDatabase d, String t) {
   try (Cursor c = d.rawQuery("SELECT COUNT(*) FROM " + t, new String[0])) { c.moveToFirst(); return c.getLong(0); }
@@ -68,8 +78,14 @@ final class Migrate {
  }
 
  /** Called after the encrypted file opened and answered a query. Wipes the old plain copy. */
- static void finishCleanup(Context c, File f) { File keep = new File(f.getPath() + ".plain"); if (keep.exists()) wipe(keep); }
+ static void finishCleanup(Context c, File f) { File keep = new File(f.getPath() + ".plain"); if (keep.exists()) { sideFiles(keep); wipe(keep); } }
 
+ /** Deletes the journal, WAL and shared-memory files that sit beside a database file. */
+ static void sideFiles(File f) { for (String s : new String[]{"-journal", "-wal", "-shm"}) { File x = new File(f.getPath() + s); if (x.exists()) x.delete(); } }
+
+ /** Best effort, and described as such: the overwrite goes through the file system, so on flash storage the original
+  *  blocks may still hold the old pages. What this guarantees is that the file is gone from the app's directory, and
+  *  the privacy page says that in the user's words rather than claiming a secure erase. */
  static void wipe(File f) {
   if (!f.exists()) return;
   try (RandomAccessFile r = new RandomAccessFile(f, "rw")) { byte[] z = new byte[8192]; for (long n = r.length(), i = 0; i < n; i += z.length) r.write(z, 0, (int) Math.min(z.length, n - i)); } catch (IOException ignored) { }

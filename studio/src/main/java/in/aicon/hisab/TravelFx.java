@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 import android.text.Editable;
@@ -105,6 +108,7 @@ final class TravelFx {
   EditText amt = Sheets.field(a, "Amount in " + code[0], "", Sheets.NUMBER);
   amt.setTextSize(20); c.addView(amt);
 
+  final TextView[] optInRef = new TextView[1];
   TextView line = Ui.text(a, "", 12.5f, Ui.muted, false);
   line.setPadding(Ui.dp(4), Ui.dp(10), 0, 0); c.addView(line);
 
@@ -120,6 +124,8 @@ final class TravelFx {
   c.addView(ok, Ui.lpm(-1, -2, 0, 16, 0, 0));
   TextView hint = Ui.text(a, "Only the currency code and the date are looked up. Your amount, note and tags stay on this phone.", 11.5f, Ui.muted, false);
   hint.setPadding(Ui.dp(4), Ui.dp(12), 0, 0); c.addView(hint);
+  TextView optIn = Ui.text(a, L.t("Turn on rate lookups"), 12.5f, Ui.accent, true);
+  optIn.setPadding(Ui.dp(4), Ui.dp(10), 0, 0); optIn.setVisibility(View.GONE); c.addView(optIn); optInRef[0] = optIn;
 
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
 
@@ -138,6 +144,14 @@ final class TravelFx {
   };
 
   Runnable load = () -> {
+   /* Off unless the user turned it on: the lookup sends the currency code and the date to a third party, and the
+      app says everywhere that nothing else uses the internet. Typing the rate always works. */
+   if (!db.flag("fxRates", false)) {
+    got[0] = null; loading[0] = false;
+    line.setText(L.t("Exchange rates are off. Type the rate yourself, or turn lookups on below."));
+    if (optInRef[0] != null) optInRef[0].setVisibility(View.VISIBLE);
+    paint[0].run(); return;
+   }
    got[0] = null; typed[0] = false;
    loading[0] = true;
    line.setText("Looking up the " + dayShort(seed.entry.toString()) + " rate...");
@@ -193,6 +207,8 @@ final class TravelFx {
    a.close(ref[0]);
    done.accept(p);
   });
+
+  Ui.tap(optIn, () -> { db.setPref("fxRates", "1"); optIn.setVisibility(View.GONE); load.run(); });
 
   // An entry that already carries a rate keeps it: editing an old entry must not re-price it.
   if (seed.rate != null && !seed.rate.isEmpty()) {

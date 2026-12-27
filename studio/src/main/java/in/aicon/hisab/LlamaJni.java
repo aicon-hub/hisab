@@ -1,3 +1,6 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
 package in.aicon.hisab;
 
 /** Native side of the optional AI engine (llama.cpp, MIT). The library is not in the APK; it is downloaded on request and loaded from private storage. */
