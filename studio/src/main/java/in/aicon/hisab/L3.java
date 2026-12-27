@@ -400,6 +400,8 @@ final class L3 {
 
   L.add("Check for updates", "അപ്ഡേറ്റുകൾ പരിശോധിക്കുക");
   L.add("numbers not checked", "അക്കങ്ങൾ പരിശോധിച്ചിട്ടില്ല");
+  L.add("Turn on rate lookups", "നിരക്ക് പരിശോധന ഓണാക്കുക");
+  L.add("Exchange rates are off. Type the rate yourself, or turn lookups on below.", "വിനിമയ നിരക്ക് ഓഫാണ്. നിരക്ക് സ്വയം ടൈപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ താഴെ നിരക്ക് പരിശോധന ഓണാക്കുക.");
   L.add("Restore a backup", "ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക");
   L.add("Start over with an empty ledger", "ശൂന്യമായ കണക്കിൽ പുതുതായി തുടങ്ങുക");
   L.add("Starting over keeps the old file on this phone, renamed, in case it can be opened later. Restoring a backup replaces what is in the app now.", "പുതുതായി തുടങ്ങുമ്പോൾ പഴയ ഫയൽ ഈ ഫോണിൽ മറ്റൊരു പേരിൽ സൂക്ഷിക്കും, പിന്നീട് തുറക്കാൻ കഴിഞ്ഞേക്കും. ബാക്കപ്പ് പുനഃസ്ഥാപിച്ചാൽ ഇപ്പോൾ ഉള്ളത് മാറ്റപ്പെടും.");
