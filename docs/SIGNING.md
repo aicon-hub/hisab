@@ -20,6 +20,18 @@ Keep the password with each copy, but not in the same file. Check each copy by r
 `keytool -list -keystore <copy> -alias hisab` and confirming the SHA-1 above.
 If the key and all copies are lost, nobody can update installed apps. Users must back up, uninstall and reinstall.
 
+## A release build with no key in reach
+
+`assemble*Release` and `bundle*Release` refuse to run without the key only when the build asks for that check:
+
+```
+./gradlew :studio:assembleGithubRelease -Phisab.releaseKeyRequired=true
+```
+
+That is how the owner's own release is built, and it is the only build that needs it. Without the property a
+release build goes ahead and produces an APK the app did not sign, which is what a third-party builder such as
+F-Droid needs: it signs with its own key and never has this one.
+
 ## Give the key to Gradle (not committed)
 Either set environment variables:
 ```
