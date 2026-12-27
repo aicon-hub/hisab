@@ -18,11 +18,17 @@ public class ScaleTest {
  static long usedMb() { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / (1024 * 1024); }
 
  interface Step { void run() throws Exception; }
- static void time(int n, String name, Step s) throws Exception {
-  System.gc(); long t0 = System.nanoTime(); String res = "ok";
-  try { s.run(); } catch (Throwable e) { res = "FAILED " + e; }
-  note(n, name + ": " + (System.nanoTime() - t0) / 1_000_000 + " ms, heap " + usedMb() + " MB, " + res);
+ /** Times a step and returns its milliseconds. A step that throws fails the test: writing "FAILED" into a text file
+  *  left the suite green when the screen under test was broken. */
+ static long time(int n, String name, Step s) throws Exception {
+  System.gc(); long t0 = System.nanoTime();
+  s.run();
+  long ms = (System.nanoTime() - t0) / 1_000_000;
+  note(n, name + ": " + ms + " ms, heap " + usedMb() + " MB");
+  return ms;
  }
+
+ static long rows(Store db) { try (android.database.Cursor c = db.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM tx", null)) { return c.moveToFirst() ? c.getLong(0) : -1; } }
 
  static void seed(Store db, int n) {
   java.util.List<Store.Acc> accs = db.accounts(); java.util.List<Store.Cat> cats = db.categories("expense");
@@ -41,7 +47,9 @@ public class ScaleTest {
   MainActivity a = Robolectric.buildActivity(MainActivity.class, new android.content.Intent().putExtra("noLaunch", true)).setup().get();
   a.db.wipe(); a.db.seedBasics();
   time(n, "seed " + n + " rows", () -> seed(a.db, n));
-  time(n, "Home", () -> a.showTab(0, false));
+  assertEquals("every row was written", n, rows(a.db));
+  long home = time(n, "Home", () -> a.showTab(0, false));
+  assertTrue("Home took " + home + " ms on " + n + " rows", home < 15000);
   time(n, "Entries (this month, paged)", () -> a.showTab(1, false));
   time(n, "Entries all time + search", () -> { a.ledgerFrom = "2000-01-01"; a.ledgerQuery = "row 7"; a.ledgerKey = ""; a.showTab(1, false); });
   a.ledgerFrom = ""; a.ledgerQuery = ""; a.ledgerKey = "";
@@ -51,9 +59,11 @@ public class ScaleTest {
   time(n, "Year report", () -> YearReport.open(a));
   time(n, "Net worth", () -> NetWorth.open(a));
   time(n, "Accounts page", () -> Pages.accounts(a));
-  time(n, "Backup snapshot", () -> { byte[] b = Backup.snapshot(a.db); note(n, "  snapshot bytes " + b.length); });
+  time(n, "Backup snapshot", () -> { byte[] b = Backup.snapshot(a.db); assertTrue("the snapshot is not empty", b.length > 1000); note(n, "  snapshot bytes " + b.length); });
   time(n, "Backup zip (Drive)", () -> { byte[] b = DriveBackup.buildZip(a.db, false); note(n, "  zip bytes " + b.length); });
-  time(n, "Backup restore", () -> Backup.restore(a.db, Backup.snapshot(a.db)));
+  byte[] before = Backup.snapshot(a.db);
+  time(n, "Backup restore", () -> Backup.restore(a.db, before));
+  assertEquals("a restore of this ledger keeps every row", n, rows(a.db));
   time(n, "Drop and rebuild indexes (migration cost)", () -> { Db d = a.db.getWritableDatabase(); for (String ix : new String[]{"tx_account", "tx_cat", "tx_person", "tx_live_day", "tx_dest"}) d.execSQL("DROP INDEX IF EXISTS " + ix); Store.addIndexes(d); });
   time(n, "Reopen database", () -> { a.db.close(); a.db.getReadableDatabase(); });
  }
