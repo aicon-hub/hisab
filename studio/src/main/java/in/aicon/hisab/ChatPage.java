@@ -1,5 +1,6 @@
 package in.aicon.hisab;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.view.Gravity;
@@ -19,52 +20,254 @@ final class ChatPage {
  /** [who, text, note]: who is "me" or "hisab". */
  static final List<String[]> LOG = new ArrayList<>();
  static ChatBrain.Reply pending;
+ /** True while the chat page is on screen, so the model is not unloaded from under it. */
+ static boolean pageOpen = false;
  static String draft = "";
+ /** True once the experimental-model warning has been shown in this session. */
+ static boolean toyWarned;
  /** Weak, so a closed chat page and its Activity can be freed. The views are held by the window while the page is open. */
  private static java.lang.ref.WeakReference<LinearLayout> topW, msgsW; private static java.lang.ref.WeakReference<ScrollView> scrollW;
+ private static java.lang.ref.WeakReference<View> footerW;
+ /** Rebuilds the composer in place, for when the model arrives and the box can answer questions. */
+ static void rebuildFooter(MainActivity a) {
+  View old = footerW == null ? null : footerW.get();
+  if (old == null || !(old.getParent() instanceof LinearLayout)) return;
+  LinearLayout parent = (LinearLayout) old.getParent(); int at = parent.indexOfChild(old);
+  if (at < 0) return;
+  View fresh = footer(a); footerW = new java.lang.ref.WeakReference<>(fresh);
+  /* The fresh composer keeps the old one's place and its layout params, so the model arriving cannot unpin it. */
+  android.view.ViewGroup.LayoutParams lp = old.getLayoutParams();
+  parent.removeViewAt(at);
+  if (lp != null) parent.addView(fresh, at, lp); else parent.addView(fresh, at, new LinearLayout.LayoutParams(-1, -2));
+ }
  private static LinearLayout top() { return topW == null ? null : topW.get(); }
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
  private static ScrollView scroll() { return scrollW == null ? null : scrollW.get(); }
  /** Called when the Activity is destroyed. */
- static void release() { topW = null; msgsW = null; scrollW = null; pending = null; }
+ static void release() { topW = null; msgsW = null; scrollW = null; pending = null; pageOpen = false; }
  private static void scrollDown() { ScrollView s = scroll(); if (s != null) s.post(() -> s.fullScroll(View.FOCUS_DOWN)); }
+ private static int contentHeight(ScrollView s) { return s.getChildCount() == 0 ? 0 : s.getChildAt(0).getHeight(); }
+ /** True while the strip above the messages is tucked away because the user is reading further down. */
+ private static boolean stripHidden;
+ /** The strip's own height, remembered so it can animate back to it after being collapsed. */
+ private static int stripHeight;
+
+ /** Slides the strip above the messages away while reading, and brings it back at the bottom. Animated, never a jump. */
+ static void autoHide(MainActivity a, boolean show) { autoHide(a, show, true); }
+
+ /** animate=false sets the end state at once; the render harness uses that, and so does a phone with animations off. */
+ static void autoHide(MainActivity a, boolean show, boolean animate) {
+  LinearLayout top = top();
+  if (top == null || top.getParent() == null) return;
+  if (stripHidden != show) return;
+  stripHidden = !show;
+  final LinearLayout strip = top;
+  if (!show && strip.getHeight() > 0) stripHeight = strip.getHeight();
+  boolean motion = animate && android.animation.ValueAnimator.areAnimatorsEnabled();
+  if (!motion) { setStrip(strip, !show); return; }
+  if (show) {
+   setStrip(strip, false);
+   strip.setTranslationY(-(stripHeight > 0 ? stripHeight : Ui.dp(120))); strip.setAlpha(0f);
+   strip.animate().translationY(0f).alpha(1f).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+  } else {
+   strip.animate().translationY(-(stripHeight > 0 ? stripHeight : Ui.dp(120))).alpha(0f).setDuration(170)
+    .setInterpolator(new android.view.animation.AccelerateInterpolator())
+    .withEndAction(() -> { setStrip(strip, true); strip.setTranslationY(0f); strip.setAlpha(1f); }).start();
+  }
+ }
+
+ /** Collapsed to nothing, or back to its own height. */
+ private static void setStrip(LinearLayout strip, boolean hidden) {
+  android.view.ViewGroup.LayoutParams p = strip.getLayoutParams();
+  if (p != null) { p.height = hidden ? 0 : android.view.ViewGroup.LayoutParams.WRAP_CONTENT; strip.setLayoutParams(p); }
+  strip.setVisibility(hidden ? View.GONE : View.VISIBLE);
+ }
+
+ /** After a rebuild: the strip keeps whatever state the user left it in. */
+ private static void applyStrip(LinearLayout top) { setStrip(top, stripHidden); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
- static boolean read(MainActivity a) { return a.db.flag("chatRead", false); }
- static boolean write(MainActivity a) { return a.db.flag("chatWrite", false); }
+ /* Built in and on by default: the switch in Chat settings is the way to turn each one off. */
+ static boolean read(MainActivity a) { return a.db.flag("chatRead", true); }
+ static boolean write(MainActivity a) { return a.db.flag("chatWrite", true); }
+ static boolean memory(MainActivity a) { return a.db.flag("chatSave", true); }
+ /** "hisab" (money, entries, bills) or "general" (talk about anything else). Chosen before any action runs. */
+ static String mode(MainActivity a) { String m = a.db.pref("chatMode", "hisab"); return m.equals("general") ? "general" : "hisab"; }
+ static String pendingPhoto;
 
  static void open(MainActivity a) {
   pending = null; try { AiEngine.threadsPref = Integer.parseInt(a.db.pref("aiThreads", "0")); } catch (Exception ignored) { }
-  if (LOG.isEmpty() && a.db.flag("chatSave", false)) load(a);
+  if (LOG.isEmpty() && memory(a)) load(a);
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
+   pageOpen = true;
+   android.widget.FrameLayout shell = new android.widget.FrameLayout(a);
    LinearLayout outer = Ui.col(a);
+   /* The composer stays against the keyboard. The window already shrinks for the keyboard through MainActivity's
+      insets, so this only covers what that path misses: if the system pans the window instead of resizing it, the
+      page pads itself by exactly the missing amount, and the newest message is kept in view while it does. */
+   shell.setOnApplyWindowInsetsListener((v, ins) -> {
+    int ime = ins.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+    int missing = Math.max(0, ime - a.bottomInset - a.keyboardInset);
+    if (v.getPaddingBottom() != missing) { v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), missing); scrollDown(); }
+    return ins;
+   });
    outer.addView(Kit.bar(a, "Ask Hisab", ref, null, null));
-   LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
-   ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(10)); scroll.addView(msgs);
+   LinearLayout top = Ui.col(a); topW = new java.lang.ref.WeakReference<>(top); top.setTag("chatTop"); top.setPadding(Ui.dp(16), 0, Ui.dp(16), 0); outer.addView(top, new LinearLayout.LayoutParams(-1, -2));
+   ScrollView scroll = new ScrollView(a); scrollW = new java.lang.ref.WeakReference<>(scroll); scroll.setVerticalScrollBarEnabled(false); LinearLayout msgs = Ui.col(a); msgsW = new java.lang.ref.WeakReference<>(msgs); msgs.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(18)); scroll.setClipToPadding(false); scroll.addView(msgs);
    /* The mic button un-clips every ancestor of the input row. The list sits in its own clipping frame so old bubbles cannot draw over the title or the input. */
    android.widget.FrameLayout frame = new android.widget.FrameLayout(a); frame.setClipChildren(true); frame.setClipToPadding(true);
    frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   /* The keyboard opening shrinks this list without changing its scroll position, which would leave the newest answer
+      below the fold. When the height changes, keep the newest answer in view. */
+   scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+    boolean atBottom = y + scroll.getHeight() >= contentHeight(scroll) - Ui.dp(24);
+    if (atBottom || y < Ui.dp(8)) autoHide(a, true);
+    else if (y > oy + Ui.dp(6)) autoHide(a, false);
+   });
+   scroll.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, orr, ob) -> {
+    int was = (ob - ot), now = (bo - t);
+    if (now == was) return;
+    boolean atBottom = scroll.getScrollY() + was >= contentHeight(scroll) - Ui.dp(24);
+    if (atBottom || now < was) scrollDown();
+   });
    outer.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
-   outer.addView(footer(a), new LinearLayout.LayoutParams(-1, -2));
-   refresh(a); return outer;
+   shell.addView(outer, new android.widget.FrameLayout.LayoutParams(-1, -1));
+   /* The composer is pinned to the bottom edge of the page instead of being stacked under everything above it, so a
+      set-up strip that grows, or a page the keyboard shrinks, can never move it off the keyboard. */
+   View foot = footer(a); footerW = new java.lang.ref.WeakReference<>(foot);
+   shell.addView(foot, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+   /* The list ends where the composer starts, so the newest answer can always scroll clear of it. */
+   foot.addOnLayoutChangeListener((v, l2, t2, r2, b2, ol, ot, orr, ob) -> {
+    int fh = b2 - t2;
+    if (!(frame.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+    LinearLayout.LayoutParams flp = (LinearLayout.LayoutParams) frame.getLayoutParams();
+    if (flp.bottomMargin != fh) { flp.bottomMargin = fh; frame.setLayoutParams(flp); }
+   });
+   refresh(a); return shell;
   }, false);
+ }
+
+ /** The first choice in the chat: money and entries, or general conversation. Nothing runs before it is picked. */
+ static View modeRow(MainActivity a) {
+  LinearLayout box = Ui.col(a);
+  LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("chatMode");
+  String cur = mode(a);
+  String[][] opts = {{"hisab", "My money"}, {"general", "General chat"}};
+  for (String[] o : opts) {
+   boolean on = o[0].equals(cur);
+   TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true);
+   t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9));
+   if (on) t.setBackground(Ui.solid(18, Ui.accent));
+   t.setContentDescription(L.t(o[1]));
+   Ui.tap(t, () -> { if (AiEngine.running) return; a.db.setPref("chatMode", o[0]); refresh(a); });
+   seg.addView(t, Ui.weight(1));
+  }
+  box.addView(seg);
+  box.addView(Ui.text(a, cur.equals("general") ? "Talk about anything else. Your entries stay out of it." : "Ask about your money, add an entry, scan a bill.", 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  return box;
+ }
+
+ /** Reads the text off a photo he attached, so a text-only model can still work with it. */
+ /** The attach badge: a photo, or a file. Both end up as text the model can read. */
+ static void attach(MainActivity a) {
+  java.util.List<String> labels = new java.util.ArrayList<>(); labels.add(L.t("Photo")); labels.add(L.t("File"));
+  java.util.List<String> icons = new java.util.ArrayList<>(); icons.add("camera"); icons.add("notebook");
+  Sheets.pick(a, L.t("Read something"), labels, icons, -1, i -> { if (i == 0) pickPhoto(a); else pickFile(a); });
+ }
+
+ static void pickPhoto(MainActivity a) {
+  Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+  a.request(pick, d -> { if (d == null || d.getData() == null) return; readPhoto(a, d.getData()); }, null, "chat-photo");
+ }
+
+ static void pickFile(MainActivity a) {
+  Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+   .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf", "text/*"});
+  a.request(pick, d -> { if (d == null || d.getData() == null) return; readFile(a, d.getData()); });
+ }
+
+ /** A picked file: a PDF is rendered and read page by page, an image goes to the photo reader, anything else is taken as text. */
+ static void readFile(MainActivity a, android.net.Uri u) {
+  a.toast(L.t("Reading the file..."), null);
+  new Thread(() -> {
+   try {
+    String type = a.getContentResolver().getType(u);
+    String name = OcrImport.displayName(a, u);
+    String text;
+    if (OcrImport.looksLikePdf(type, name)) {
+     StringBuilder b = new StringBuilder();
+     OcrImport.readPdf(a, u, (els, w) -> { for (OcrParse.El e : els) b.append(e.text).append('\n'); });
+     text = b.toString().trim();
+    } else if (type != null && type.startsWith("image/")) {
+     a.runOnUiThread(() -> readPhoto(a, u)); return;
+    } else {
+     byte[] bytes = Backup.read(a.getContentResolver().openInputStream(u));
+     text = bytes == null ? "" : new String(bytes, "UTF-8").trim();
+     if (text.length() > 6000) text = text.substring(0, 6000);
+    }
+    final String out = text;
+    a.runOnUiThread(() -> {
+     if (out.isEmpty()) { a.toast(L.t("No text found in that file."), null); return; }
+     pendingPhoto = out; a.toast(L.t("File text added. Type your question, or just send."), null); refresh(a);
+    });
+   } catch (Throwable e) {
+    a.runOnUiThread(() -> {
+     if (OcrImport.modelBusy(e)) { OcrSettings.ensure(a, () -> readFile(a, u)); return; }
+     a.toast(String.valueOf(e.getMessage()), null);
+    });
+   }
+  }, "hisab-file").start();
+ }
+
+ static void readPhoto(MainActivity a, android.net.Uri u) {
+  a.toast(L.t("Reading the photo..."), null);
+  new Thread(() -> {
+   try {
+    android.graphics.Bitmap bmp = OcrImport.decode(a, u);
+    if (bmp == null) throw new java.io.IOException("That photo could not be opened.");
+    java.util.List<OcrParse.El> els = OcrImport.ocr(a, bmp);
+    StringBuilder t = new StringBuilder(); for (OcrParse.El e : els) t.append(e.text).append('\n');
+    final String text = t.toString().trim();
+    a.runOnUiThread(() -> {
+     if (text.isEmpty()) { a.toast(L.t("No text found in that photo."), null); return; }
+     pendingPhoto = text; a.toast(L.t("Photo text added. Type your question, or just send."), null); refresh(a);
+    });
+   } catch (Throwable e) {
+    a.runOnUiThread(() -> {
+     if (e instanceof LocalOcr.Missing) { OcrSettings.ensure(a, () -> readPhoto(a, u)); }
+     else a.toast(String.valueOf(e.getMessage()), null);
+    });
+   }
+  }, "hisab-photo").start();
  }
 
  static View footer(MainActivity a) {
   LinearLayout f = Ui.col(a); f.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(16));
-  EditText in = Sheets.field(a, "Ask anything, or type an entry (tea 20)", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+  /* With no engine or no model, entries and Hisab's own answers still work; only free-form questions need the model. The composer says so instead of letting a question die. */
+  boolean ready = ModelChat.ready(a);
+  EditText in = Sheets.field(a, ready ? "Ask anything, or type an entry (tea 20)" : "Type an entry like tea 20, or download a model to ask questions", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
   in.setTag("chatInput"); in.setMaxLines(4);
   MicButton mic = new MicButton(a);
-  android.widget.FrameLayout send = Ui.badge(a, "right", 42, Ui.accent, Ui.onAccent); send.setContentDescription(L.t("Send"));
-  Runnable go = () -> { String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return; in.setText(L.t("")); draft = ""; submit(a, s); };
+  android.widget.FrameLayout send = Ui.badge(a, "right", 42, ready ? Ui.accent : Ui.surface2, ready ? Ui.onAccent : Ui.muted);
+  send.setContentDescription(L.t(ready ? "Send" : "Send, needs a model")); send.setTag("chatSend");
+  Runnable go = () -> {
+   String s = in.getText().toString().trim(); if (s.isEmpty() || AiEngine.running) return;
+   draft = s;
+   /* The field is cleared only once the app has taken the message, so a question that needs a model keeps its words. */
+   if (submit(a, s)) { in.setText(L.t("")); draft = ""; }
+  };
   Ui.tap(send, go);
   VoicePill vp = new VoicePill(a);
   Ui.tap(mic, () -> { mic.setListening(true); Voice.tap(a, v -> { in.setText(v); in.setSelection(v.length()); go.run(); }, on -> a.runOnUiThread(() -> { mic.setListening(on); if (on) { in.setVisibility(View.GONE); send.setVisibility(View.GONE); vp.start(); } else { vp.stop(); in.setVisibility(View.VISIBLE); send.setVisibility(View.VISIBLE); } })); });
   in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
   in.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
   LinearLayout row = Ui.row(a); row.setGravity(Gravity.CENTER_VERTICAL);
+  android.widget.FrameLayout clip = Ui.badge(a, "camera", 34, Ui.surface2, Ui.ink); clip.setContentDescription(L.t("Attach a photo")); clip.setTag("chatAttach");
+  Ui.tap(clip, () -> attach(a));
+  row.addView(clip, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 6, 0));
   row.addView(in, new LinearLayout.LayoutParams(0, -2, 1)); row.addView(vp, new LinearLayout.LayoutParams(0, Ui.dp(46), 1)); row.addView(mic, Ui.lpm(Ui.dp(46), Ui.dp(46), 4, 0, 0, 0)); row.addView(send, Ui.lpm(Ui.dp(42), Ui.dp(42), 8, 0, 0, 0));
+  if (pendingPhoto != null) f.addView(Ui.text(a, L.t("Ready: its text goes with your next message."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 6));
   f.addView(row); return f;
  }
 
@@ -80,7 +283,8 @@ final class ChatPage {
   Ui.tap(st, () -> settings(a)); Ui.tap(nw, () -> { if (AiEngine.running) return; LOG.clear(); pending = null; save(a); refresh(a); }); Ui.tap(md, () -> ModelsPage.open(a));
   tools.addView(st, Ui.lpm(-2, -2, 0, 0, 8, 0)); tools.addView(nw, Ui.lpm(-2, -2, 0, 0, 8, 0)); tools.addView(md);
   top.addView(tools, Ui.lpm(-1, -2, 0, 0, 0, 4));
-  top.addView(Ui.text(a, (read(a) ? "Hisab data: Read on" : "Hisab data: Read off") + (write(a) ? ", Write on (always with Confirm)" : ", Write off"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 4));
+  top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 6, 0, 2));
+  if (mode(a).equals("hisab")) top.addView(Ui.text(a, (read(a) ? "Hisab data: Read on" : "Hisab data: Read off") + (write(a) ? ", Write on (always with Confirm)" : ", Write off"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 4));
   if (LOG.isEmpty() && !AiEngine.running) {
    msgs.addView(Ui.text(a, "Ask me anything. I run on this phone, no internet.", 14.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 12, 0, 8));
    String[] chips = read(a) ? new String[]{"How much did I spend this month?", "Who owes me?", "Top categories"} : new String[]{"Explain a budget in simple words", "Ideas to save money"};
@@ -97,6 +301,7 @@ final class ChatPage {
    card.addView(yes, Ui.lpm(-1, Ui.dp(56), 0, 10, 0, 0)); card.addView(no, Ui.lpm(-1, -2, 0, 8, 0, 0));
    msgs.addView(card, Ui.lpm(-1, -2, 0, 4, 0, 8));
   }
+  applyStrip(top);
   if (AiEngine.running) live(a);
   scrollDown();
  }
@@ -105,9 +310,21 @@ final class ChatPage {
   boolean me = "me".equals(m[0]);
   LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
   GradientDrawable g = new GradientDrawable(); g.setColor(me ? Ui.accent : Ui.surface); g.setCornerRadius(Ui.dp(18)); b.setBackground(g);
-  b.addView(Ui.text(a, m[1], 14.5f, me ? Ui.onAccent : Ui.ink, false));
+  String[] parts = me ? new String[]{m[1], ""} : ChatText.split(m[1]);
+  CharSequence shown = me ? Links.tappable(m[1], Ui.onAccent) : Links.tappable(ChatText.md(parts[0], Ui.surface2));
+  /* Explicit wrap width: a match-parent child inside a wrap-content bubble collapses the bubble to its narrowest sibling. */
+  b.addView(Links.attach(Ui.styled(a, shown, 14.5f, me ? Ui.onAccent : Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
   if (!me) {
-   if (m.length > 2 && !m[2].isEmpty()) b.addView(Ui.text(a, m[2], 11, Ui.muted, false), Ui.lpm(-1, -2, 0, 8, 0, 0));
+   /* Reasoning and the run stats are for the curious, never for the answer itself. */
+   String note = m.length > 2 ? m[2] : "";
+   String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
+   if (!extra.isEmpty()) {
+    TextView more = Ui.text(a, L.t("Show details"), 11.5f, Ui.muted, true);
+    TextView detail = Links.attach(Ui.styled(a, Links.tappable(ChatText.md(extra, 0)), 11, Ui.muted, false)); detail.setVisibility(View.GONE);
+    detail.setPadding(0, Ui.dp(6), 0, 0);
+    Ui.tap(more, () -> { boolean open = detail.getVisibility() == View.VISIBLE; detail.setVisibility(open ? View.GONE : View.VISIBLE); more.setText(L.t(open ? "Show details" : "Hide details")); });
+    b.addView(more, Ui.lpm(-2, -2, 0, 8, 0, 0)); b.addView(detail, Ui.lpm(-2, -2, 0, 0, 0, 0));
+   }
    LiquidCopy cp = new LiquidCopy(a, "copy", "Copy", "Copied", () -> { android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Hisab", m[1])); a.toast("Copied", null); });
    b.addView(cp);
   }
@@ -127,30 +344,17 @@ final class ChatPage {
   scrollDown();
  }
 
- /** Entry point for typed or spoken text. The first message asks whether to keep chat history. */
- static void submit(MainActivity a, String s) {
-  if (!a.db.flag("chatAsked", false)) { askHistory(a, () -> run(a, s)); return; }
-  run(a, s);
- }
+ /** Entry point for typed or spoken text. History is kept by default, so there is no first-run question. True when the message was taken. */
+ static boolean submit(MainActivity a, String s) { return run(a, s); }
 
- static void askHistory(MainActivity a, Runnable then) {
-  LinearLayout c = Sheets.sheetBody(a, "Keep this chat?");
-  c.addView(Ui.text(a, "Should Hisab store your chat history on this phone? If you say no, nothing is saved and the chat is gone when you close it. You can change this later in Chat settings.", 14, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 14));
-  final MainActivity.Layer[] l = new MainActivity.Layer[1];
-  TextView yes = Ui.button(a, "Yes, store it", true), no = Ui.button(a, "No, do not store", false);
-  Ui.tap(yes, () -> { a.db.setPref("chatAsked", "1"); a.db.setPref("chatSave", "1"); a.close(l[0]); then.run(); });
-  Ui.tap(no, () -> { a.db.setPref("chatAsked", "1"); a.db.setPref("chatSave", "0"); a.close(l[0]); then.run(); });
-  c.addView(yes, Ui.lpm(-1, -2, 0, 0, 0, 8)); c.addView(no);
-  l[0] = Sheets.show(a, c);
- }
 
  static void settings(MainActivity a) {
   LinearLayout c = Sheets.sheetBody(a, "Chat settings");
-  Privacy.toggle(a, c, "Read my Hisab data", "chatRead", false, () -> refresh(a));
+  Privacy.toggle(a, c, "Read my Hisab data", "chatRead", true, () -> refresh(a));
   c.addView(Ui.text(a, "The model sees your numbers. Hisab code works them out exactly and gives them to the model, which only words the answer. Off: the model never sees your data.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 12));
-  Privacy.toggle(a, c, "Write to my Hisab data", "chatWrite", false, () -> refresh(a));
+  Privacy.toggle(a, c, "Write to my Hisab data", "chatWrite", true, () -> refresh(a));
   c.addView(Ui.text(a, "Typing an entry like \"tea 20\" in the chat can add, edit or delete. Every change shows a Confirm card first. Nothing changes without Confirm.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 12));
-  Privacy.toggle(a, c, "Store chat history on this phone", "chatSave", false, () -> { a.db.setPref("chatAsked", "1"); if (!a.db.flag("chatSave", false)) a.db.setPref("chatLog", ""); else save(a); });
+  Privacy.toggle(a, c, "Keep chat memory on this phone", "chatSave", true, () -> { if (!memory(a)) a.db.setPref("chatLog", ""); else save(a); refresh(a); });
   TextView clr = Ui.button(a, "Clear saved history", false); Ui.tap(clr, () -> { LOG.clear(); a.db.setPref("chatLog", ""); a.toast("History cleared", null); refresh(a); });
   c.addView(clr, Ui.lpm(-1, -2, 0, 8, 0, 0));
   c.addView(Ui.text(a, "Speed", 14, Ui.ink, true), Ui.lpm(-1, -2, 0, 18, 0, 4));
@@ -164,23 +368,50 @@ final class ChatPage {
   Sheets.show(a, c);
  }
 
- static void run(MainActivity a, String s) {
+ static boolean run(MainActivity a, String s) {
+  String photo = pendingPhoto; pendingPhoto = null;
+  if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
+  /* A tiny model is allowed, but the user is told once, in plain words, what it cannot do. */
+  AiModels.M chosen = ModelChat.current(a);
+  if (chosen != null && AiModels.toy(chosen) && !toyWarned) { toyWarned = true; LOG.add(new String[]{"hisab", "This model cannot reliably answer money questions. Hisab's own answers still work without it.", ""}); }
+  /* General mode is picked before anything else, so no entry, bill or setting action can run in it. */
+  if (mode(a).equals("general")) return answer(a, s, null, null);
   String fixed = FixedFacts.answer(a, s);
-  if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return; }
+  if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return true; }
   ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
-  if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return; }
+  if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return true; }
   if (!r.act.isEmpty()) {
-   if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return; }
-   LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return;
+   if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return true; }
+   LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return true;
   }
-  String facts = read(a) ? ModelChat.facts(a, s, r) : null;
-  String ground = read(a) && !r.intent.isEmpty() ? r.text : null;
-  ModelChat.send(a, s, facts, ground, LOG, () -> { save(a); refresh(a); });
+  /* Routing before data: a greeting, a capability question or anything else with no money intent never sees the ledger,
+     so the same spending block cannot come back for every question. */
+  boolean money = read(a) && !r.intent.isEmpty();
+  String facts = money ? ModelChat.facts(a, s, r) : null;
+  String ground = money ? r.text : null;
+  return answer(a, s, facts, ground, money ? r : null);
+ }
+
+ /** Hands the message to the model, or says in the transcript that a model is needed and offers the download, keeping the typed words. */
+ private static boolean answer(MainActivity a, String s, String facts, String ground) { return answer(a, s, facts, ground, null); }
+
+ private static boolean answer(MainActivity a, String s, String facts, String ground, ChatBrain.Reply r) {
+  if (ModelChat.ready(a)) { ModelChat.send(a, s, facts, ground, r, LOG, () -> { save(a); refresh(a); }); return true; }
+  needsModel(a, s); return false;
+ }
+
+ /** No engine or no model yet: say so where the answer would have been, open the model sheet, and leave the question in the box. */
+ static void needsModel(MainActivity a, String s) {
+  /* The question was added to the transcript on the way in; take it back out, so it is not shown twice when it is sent again. */
+  if (!LOG.isEmpty()) { String[] last = LOG.get(LOG.size() - 1); if ("me".equals(last[0]) && s.equals(last[1])) LOG.remove(LOG.size() - 1); }
+  LOG.add(new String[]{"hisab", "This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", ""});
+  draft = s; save(a); refresh(a);
+  ModelsPage.open(a);
  }
 
  static void save(MainActivity a) {
-  if (!a.db.flag("chatSave", false)) return;
+  if (!memory(a)) return;
   try {
    org.json.JSONArray arr = new org.json.JSONArray();
    for (String[] m : LOG) { org.json.JSONArray e = new org.json.JSONArray(); e.put(m[0]); e.put(m[1]); e.put(m.length > 2 ? m[2] : ""); arr.put(e); }

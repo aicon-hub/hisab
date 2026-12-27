@@ -28,6 +28,8 @@ final class OcrParse {
 
  static final class Result {
   long gst;
+  /** What the printed bill said, so the review can show a mismatch instead of hiding it. */
+  long billTotal, billDifference; boolean billTotalFound;
   final List<Day> days = new ArrayList<>();
   final List<Entry> noDate = new ArrayList<>();
   int ignored;

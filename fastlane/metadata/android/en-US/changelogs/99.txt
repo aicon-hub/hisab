@@ -1,0 +1,2 @@
+1.0.73 test build.
+Bug pass. The app lock comes back when you leave the app, a damaged date or reminder time can no longer crash the app at start, and a few wrong-number paths are guarded.

@@ -42,8 +42,8 @@ final class DrivePolicy {
  }
 
  /** The decision for an automatic upload right now. */
- static String now(Store db) {
+ static String now(Store db, long lastAt) {
   long t = System.currentTimeMillis();
-  return decide(t, DriveBackup.lastBackupAt(db), gapMin(db), countToday(db, t), cap(db), wifiOnly(db), onWifi(db.ctx));
+  return decide(t, lastAt, gapMin(db), countToday(db, t), cap(db), wifiOnly(db), onWifi(db.ctx));
  }
 }

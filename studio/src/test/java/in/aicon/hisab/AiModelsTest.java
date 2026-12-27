@@ -23,19 +23,30 @@ public class AiModelsTest {
  }
  @Test public void tiersMatchRamAndNothingIsHiddenAboveSixteen() {
   AiModels.Phone p4 = ph(4, 8, true, 20_000_000_000L);
-  assertEquals(AiModels.OK, AiModels.rate(p4, m("qwen05"))); assertEquals(AiModels.OK, AiModels.rate(p4, m("llama1")));
-  assertEquals(AiModels.BORDER, AiModels.rate(p4, m("qwen15"))); assertEquals(AiModels.NO, AiModels.rate(p4, m("qwen7"))); assertEquals(AiModels.NO, AiModels.rate(p4, m("qwen14")));
+  assertEquals(AiModels.OK, AiModels.rate(p4, m("qwen35_08"))); assertEquals(AiModels.OK, AiModels.rate(p4, m("qwen35_08")));
+  assertEquals(AiModels.BORDER, AiModels.rate(p4, m("qwen15"))); assertEquals(AiModels.BORDER, AiModels.rate(p4, m("qwen35_2b"))); assertEquals(AiModels.BORDER, AiModels.rate(p4, m("minicpm")));
   AiModels.Phone p8 = ph(8, 8, true, 20_000_000_000L);
-  assertEquals(AiModels.OK, AiModels.rate(p8, m("qwen3b"))); assertEquals(AiModels.NO, AiModels.rate(p8, m("qwen14")));
+  assertEquals(AiModels.OK, AiModels.rate(p8, m("qwen15"))); assertEquals(AiModels.OK, AiModels.rate(p8, m("minicpm")));
   AiModels.Phone p16 = ph(16, 8, true, 40_000_000_000L);
-  assertEquals(AiModels.OK, AiModels.rate(p16, m("gemma9"))); assertEquals(AiModels.OK, AiModels.rate(p16, m("qwen7"))); assertEquals(AiModels.BORDER, AiModels.rate(p16, m("qwen14")));
+  assertEquals(AiModels.OK, AiModels.rate(p16, m("qwen35_2b"))); assertEquals(AiModels.OK, AiModels.rate(p16, m("minicpm"))); assertEquals(AiModels.OK, AiModels.rate(p16, m("qwen15")));
   for (AiModels.M x : AiModels.ALL) assertTrue(x.minRam <= 16 && x.sha.length() == 64 && x.size > 0);
  }
+ /** Every model carries a licence that allows redistribution, and a vision entry carries its projector. */
+ @Test public void everyModelPinsItsLicenceAndAVisionModelPinsItsProjector() {
+  java.util.Set<String> ok = new java.util.HashSet<>(java.util.Arrays.asList("apache-2.0", "mit", "bsd-3-clause"));
+  boolean vision = false;
+  for (AiModels.M x : AiModels.ALL) {
+   assertTrue(x.name + " has no licence", ok.contains(x.licence));
+   assertFalse("Gemma and Llama licences are not OSI approved: " + x.name, x.name.toLowerCase().contains("gemma") || x.name.toLowerCase().contains("llama"));
+   if (x.hasProjector()) { vision = true; assertTrue(x.name + " projector has no hash", x.projSha.length() == 64); assertTrue(x.name + " projector has no size", x.projSize > 0); }
+  }
+  assertTrue("MiniCPM-V carries the vision projector", vision);
+ }
  @Test public void unfitPhonesAreMarkedNo() {
-  assertEquals(AiModels.NO, AiModels.rate(ph(16, 8, false, 40_000_000_000L), m("qwen05")));
-  assertEquals(AiModels.NO, AiModels.rate(ph(8, 8, true, 100_000_000L), m("qwen05")));
+  assertEquals(AiModels.NO, AiModels.rate(ph(16, 8, false, 40_000_000_000L), m("qwen35_08")));
+  assertEquals(AiModels.NO, AiModels.rate(ph(8, 8, true, 100_000_000L), m("qwen35_08")));
   assertEquals(AiModels.BORDER, AiModels.rate(ph(8, 4, true, 20_000_000_000L), m("qwen15")));
-  assertTrue(AiModels.why(ph(4, 8, true, 20_000_000_000L), m("qwen14")).contains("too big"));
+  assertEquals(AiModels.NO, AiModels.rate(ph(2, 8, true, 20_000_000_000L), m("qwen35_2b")));
  }
  @Test public void phoneCheckReadsWithoutCrashing() throws Exception {
   MainActivity a = ShotTest.start(false); AiModels.Phone p = AiModels.check(a);
@@ -44,7 +55,7 @@ public class AiModelsTest {
  @Test public void pageShowsTiersCheckAndModels() throws Exception {
   MainActivity a = ShotTest.start(false); ModelsPage.phone = null; ModelsPage.open(a);
   android.widget.LinearLayout c = ModelsPage.col(); assertNotNull(c);
-  assertNotNull(c.findViewWithTag("qwen05")); assertNotNull(c.findViewWithTag("qwen14"));
+  assertNotNull(c.findViewWithTag("qwen35_08")); assertNotNull(c.findViewWithTag("minicpm"));
   ModelsPage.phone = ph(4, 8, true, 20_000_000_000L); ModelsPage.build(a, c);
   assertNotNull(c.findViewWithTag("qwen15")); ModelsPage.phone = null;
  }

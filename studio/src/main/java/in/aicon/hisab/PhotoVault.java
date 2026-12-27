@@ -19,6 +19,14 @@ final class PhotoVault {
   try (InputStream in = new FileInputStream(f)) { byte[] h = new byte[4]; return in.read(h) == 4 && MessageDigest.isEqual(h, MAGIC); } catch (IOException e) { return false; }
  }
 
+ static byte[] readAll(File f) throws Exception {
+  try (InputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+   byte[] buf = new byte[8192]; int n;
+   while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+   return out.toByteArray();
+  }
+ }
+
  static byte[] seal(Context c, byte[] plain) throws Exception {
   byte[] nonce = new byte[12]; new SecureRandom().nextBytes(nonce);
   Cipher ci = cipher(c, Cipher.ENCRYPT_MODE, nonce); byte[] ct = ci.doFinal(plain);
@@ -28,7 +36,7 @@ final class PhotoVault {
  /** Plain bytes of a stored file. Files from before 1.0.39 are not sealed yet and are returned as they are. */
  static byte[] read(Context c, File f) throws Exception {
   if (f.length() > MAX) throw new IOException("File too large");
-  return open(c, DriveBackup.readFile(f));
+  return open(c, readAll(f));
  }
 
  /** Plain bytes of stored bytes. Unsealed bytes are returned as they are. */

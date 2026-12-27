@@ -54,6 +54,16 @@ final class AiEngine {
  private static final ExecutorService POOL = Executors.newSingleThreadExecutor();
  static File file(android.content.Context c) { File d = new File(c.getFilesDir(), "ai-engine"); d.mkdirs(); return new File(d, "libhisabllm-" + VARIANTS[variant()] + ".so"); }
  static boolean installed(android.content.Context c) { return backend != JNI || (file(c).isFile() && new File(file(c).getPath() + ".ok").isFile()); }
+ /** Writes the "ready" marker for an engine file that has already passed its checksum. A marker failure must never throw it away. */
+ static void mark(android.content.Context c) { try { new File(file(c).getPath() + ".ok").createNewFile(); } catch (Throwable ignored) { } }
+ /** A finished engine file whose marker is missing, for example because the app was closed between saving and marking it. */
+ static boolean stranded(android.content.Context c) { return file(c).isFile() && !new File(file(c).getPath() + ".ok").isFile(); }
+ /** Adopts a finished engine file after one checksum check, instead of downloading it again. True when it was adopted. */
+ static boolean adopt(android.content.Context c) {
+  if (!stranded(c)) return false;
+  if (AiModels.hasher.apply(file(c)).equals(SHAS[variant()])) { mark(c); return true; }
+  file(c).delete(); return false;
+ }
 
  // ---- engine download ----
  static volatile boolean dl; static volatile long done; static volatile String dlError;
@@ -70,7 +80,9 @@ final class AiEngine {
      while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); done += n; if (done - last > 200000) { last = done; progress.run(); } }
     }
     if (part.length() != size() || !AiModels.sha256(part).equals(SHAS[variant()])) { part.delete(); throw new IOException("The engine file did not match its checksum and was discarded."); }
-    part.setReadOnly(); if (!part.renameTo(out)) throw new IOException("Could not save the engine."); out.setReadOnly(); new File(out.getPath() + ".ok").createNewFile();
+    part.setReadOnly(); if (!part.renameTo(out)) throw new IOException("Could not save the engine.");
+    try { out.setReadOnly(); } catch (Throwable ignored) { }
+    mark(c);
     File[] old = out.getParentFile().listFiles(); if (old != null) for (File o2 : old) if (!o2.getName().startsWith(out.getName())) o2.delete();
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    dl = false; dlError = err; end.accept(err);
@@ -84,7 +96,17 @@ final class AiEngine {
  static volatile boolean stopped;
  static String lastNote = "";
 
- static volatile int threadsPref = 0, cap = 600, loadedThreads = 0; static volatile boolean repeated, capped;
+ static volatile int threadsPref = 0, cap = 600, loadedThreads = 0; static volatile boolean repeated, capped, thinkCut;
+ /** Past this many pieces with nothing but reasoning written, the reasoning is cut and the question is asked again plainly. */
+ static final int THINK_LIMIT = 384;
+ /** Extra pieces allowed past the cap while the model is still inside a think block, so the answer is never squeezed out. */
+ static final int THINK_RESERVE = 500;
+ /** True while the output has an opened think block that has not been closed. */
+ static boolean inThink(CharSequence t) {
+  String s = t.toString().toLowerCase(java.util.Locale.ROOT);
+  int open = s.lastIndexOf("<think"), close = s.lastIndexOf("</think");
+  return open >= 0 && open > close;
+ }
  static int cores() { return Runtime.getRuntime().availableProcessors(); }
  static int threads() { if (threadsPref > 0) return Math.min(threadsPref, Math.max(1, cores())); int n = cores(); return n >= 8 ? 4 : Math.max(2, n / 2); }
  /** True when the text ends in the same chunk written three times in a row. */
@@ -107,7 +129,7 @@ final class AiEngine {
  /** Starts one answer. update runs on the worker thread after every piece; end runs on the worker thread with null on success. */
  static void ask(android.content.Context c, AiModels.M m, String[] roles, String[] texts, float temp, Runnable update, java.util.function.Consumer<String> end) {
   if (running) return;
-  H.removeCallbacks(IDLE); running = true; stopped = false; repeated = false; capped = false; error = null; live = new StringBuilder(); tokens = 0; tStart = System.currentTimeMillis(); tFirst = 0; tEnd = 0; loadMs = 0; promptMs = 0; stage = "Starting the engine";
+  H.removeCallbacks(IDLE); running = true; stopped = false; repeated = false; capped = false; thinkCut = false; error = null; live = new StringBuilder(); tokens = 0; tStart = System.currentTimeMillis(); tFirst = 0; tEnd = 0; loadMs = 0; promptMs = 0; stage = "Starting the engine";
   POOL.execute(() -> {
    String err = null;
    try {
@@ -124,18 +146,22 @@ final class AiEngine {
     if (n < 0) throw new IOException(n == -3 ? "That is too long for this model (about 4,000 words at most). Shorten it." : "The model could not read the question (" + n + ").");
     promptMs = System.currentTimeMillis() - t1; stage = "Answering"; update.run();
     ByteArrayOutputStream pend = new ByteArrayOutputStream(); int guard = 0;
-    while (!stopped && guard++ < cap) {
+    while (!stopped && guard++ < cap + (inThink(live) ? THINK_RESERVE : 0)) {
      byte[] b = backend.next(); if (b == null) break;
      if (tFirst == 0) tFirst = System.currentTimeMillis(); tokens++;
      pend.write(b, 0, b.length); byte[] all = pend.toByteArray(); int cut = utf8Complete(all);
      if (cut > 0) { live.append(new String(all, 0, cut, "UTF-8")); pend.reset(); pend.write(all, cut, all.length - cut); }
-     if (tokens % 8 == 0) { int at = loopAt(live); if (at >= 0) { live.setLength(at); repeated = true; stopped = true; break; } }
+     if (tokens % 8 == 0) {
+      int at = loopAt(live); if (at >= 0) { live.setLength(at); repeated = true; stopped = true; break; }
+      /* Reasoning with no answer yet: past the limit, stop here so the caller can ask again plainly instead of paying for the rest of the reasoning. */
+      if (tokens >= THINK_LIMIT && ChatText.split(live.toString())[0].isEmpty()) { thinkCut = true; stopped = true; break; }
+     }
      update.run();
     }
     if (!stopped && guard > cap) capped = true;
    } catch (Throwable e) { err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(); if (e instanceof UnsatisfiedLinkError) err = "The AI engine could not start on this phone (" + e.getMessage() + ")."; }
    tEnd = System.currentTimeMillis(); running = false; stage = ""; error = err; idle();
-   lastNote = m.name + ": " + tokens + " pieces, " + String.format(java.util.Locale.US, "%.1f", tps()) + " per second, first word after " + String.format(java.util.Locale.US, "%.1f", (tFirst > 0 ? tFirst - tStart : tEnd - tStart) / 1000.0) + " s" + (loadMs > 0 ? " (model load " + String.format(java.util.Locale.US, "%.1f", loadMs / 1000.0) + " s)" : "");
+   lastNote = m.name + ": " + tokens + " pieces, " + String.format(java.util.Locale.US, "%.1f", tps()) + " per second, first word after " + String.format(java.util.Locale.US, "%.1f", (tFirst > 0 ? tFirst - tStart : tEnd - tStart) / 1000.0) + " s" + (loadMs > 0 ? " (model load " + String.format(java.util.Locale.US, "%.1f", loadMs / 1000.0) + " s)" : "") + (thinkCut ? ", reasoning cut short" : "");
    end.accept(err);
   });
  }
@@ -149,7 +175,7 @@ final class AiEngine {
  }
  static volatile String warmError;
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
- private static final Runnable IDLE = () -> { if (!running && !loading) POOL.execute(AiEngine::unloadNow); };
+ private static final Runnable IDLE = () -> { if (!running && !loading && !ChatPage.pageOpen) POOL.execute(AiEngine::unloadNow); };
  /** Frees the model's memory five minutes after the last use. */
  static void idle() { H.removeCallbacks(IDLE); H.postDelayed(IDLE, 5 * 60 * 1000L); }
  /** Loads the chosen model in the background so the first question does not wait for it. */

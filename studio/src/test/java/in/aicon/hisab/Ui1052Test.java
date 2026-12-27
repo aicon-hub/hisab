@@ -110,11 +110,11 @@ public class Ui1052Test {
   MainActivity.Layer l = a.layers.get(a.layers.size() - 1);
   assertBgIsCurrent(l);
  }
- /** The page background follows the theme: a plain colour, or the glass backdrop which paints Ui.bg itself. */
+ /** The page background follows the theme: a plain colour, or the backdrop drawable which paints Ui.bg itself. */
  private static void assertBgIsCurrent(MainActivity.Layer l) {
   android.graphics.drawable.Drawable d = l.panel.getBackground();
   if (d instanceof android.graphics.drawable.ColorDrawable) { assertEquals(Ui.bg, ((android.graphics.drawable.ColorDrawable) d).getColor()); return; }
-  assertTrue(d instanceof Ui.Wash);
+  assertTrue("page backdrop follows the theme", d instanceof Bg.Back || d instanceof Ui.Wash);
  }
  @Test public void aTallSheetStaysBelowTheStatusBar() throws Exception {
   MainActivity a = ShotTest.start(false); a.db.wipe(); a.db.seedBasics(); a.openEntry("expense", null);

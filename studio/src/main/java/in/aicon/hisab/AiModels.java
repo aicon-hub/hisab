@@ -13,29 +13,83 @@ import java.util.concurrent.Executors;
 /**
  * Optional on-device AI models (GGUF files from Hugging Face). Nothing is bundled, so the app stays small.
  * Files go straight from huggingface.co to this phone and each one is checked against its published SHA-256.
- * Downloading is never automatic. In this version a downloaded model is stored only; Hisab does not run it yet.
+ * Downloading is never automatic. A downloaded model runs in Ask Hisab model chat, through the engine that is downloaded separately.
  */
 final class AiModels {
  private AiModels() {}
  static final class M {
-  final String id, name, repo, file, sha, tier, note; final long size; final int minRam;
+  final String id, name, repo, file, sha, tier, note, licence;
+  /** A vision model's projector file. Empty for text models, which is every model that can run today. */
+  final String projFile, projSha; final long projSize;
+  final long size; final int minRam;
+  /** Folder under filesDir, the name on disk, and the pinned commit, for models that are not the chat models. */
+  final String sub, local, rev;
+  /** Set when the file does not come from a Hugging Face repository, such as the release asset of Hisab's own model. */
+  String href;
   M(String id, String name, String repo, String file, long size, String sha, int minRam, String note) {
-   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this(id, name, repo, file, size, sha, minRam, note, "", "", 0L, "");
   }
-  String url() { if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/main/" + file; }
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence) {
+   this(id, name, repo, file, size, sha, minRam, note, licence, "", 0L, "");
+  }
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence, String projFile, long projSize, String projSha) {
+   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this.licence = licence; this.projFile = projFile; this.projSize = projSize; this.projSha = projSha;
+   this.sub = null; this.local = file; this.rev = null;
+  }
+  /** A model kept in its own folder and pinned to one commit, such as the on-device reader. */
+  M(String id, String name, String repo, String file, long size, String sha, int minRam, String note, String licence, String sub, String local, String rev) {
+   this.id = id; this.name = name; this.repo = repo; this.file = file; this.size = size; this.sha = sha; this.minRam = minRam; this.note = note; this.tier = minRam + " GB";
+   this.licence = licence; this.projFile = ""; this.projSize = 0L; this.projSha = "";
+   this.sub = sub; this.local = local == null ? file : local; this.rev = rev;
+  }
+  boolean hasProjector() { return projFile != null && !projFile.isEmpty(); }
+  /** Hugging Face URL, pinned to one commit when the entry names one, so the bytes behind a checksum never change. */
+  String url() { if (href != null) return href; if (testBase != null) return testBase + file; return "https://huggingface.co/" + repo + "/resolve/" + (rev == null ? "main" : rev) + "/" + file; }
   String page() { return "https://huggingface.co/" + repo; }
  }
- /** Sizes and SHA-256 values read from the Hugging Face file listings on 27 Nov 2026. Q4_K_M quantisation. */
+ /** Sizes, SHA-256 and licences read from the Hugging Face file listings on 13 Dec 2026. Q4_K_M quantisation.
+  * Gemma and Llama are out: neither licence is OSI approved, so neither belongs in a build heading for F-Droid. */
  static final M[] ALL = {
-  new M("qwen05", "Qwen2.5 0.5B Instruct", "Qwen/Qwen2.5-0.5B-Instruct-GGUF", "qwen2.5-0.5b-instruct-q4_k_m.gguf", 491400032L, "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db", 4, "Smallest and fastest. Short answers, weak Malayalam."),
-  new M("llama1", "Llama 3.2 1B Instruct", "bartowski/Llama-3.2-1B-Instruct-GGUF", "Llama-3.2-1B-Instruct-Q4_K_M.gguf", 807694464L, "6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83", 4, "Small and quick. English first."),
-  new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Good balance for most phones."),
-  new M("gemma2", "Gemma 2 2B Instruct", "bartowski/gemma-2-2b-it-GGUF", "gemma-2-2b-it-Q4_K_M.gguf", 1708582752L, "e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787", 6, "Clear writing. Uses more memory than its size suggests."),
-  new M("qwen3b", "Qwen2.5 3B Instruct", "Qwen/Qwen2.5-3B-Instruct-GGUF", "qwen2.5-3b-instruct-q4_k_m.gguf", 2104932768L, "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d", 8, "Better understanding of messy sentences."),
-  new M("llama3", "Llama 3.2 3B Instruct", "bartowski/Llama-3.2-3B-Instruct-GGUF", "Llama-3.2-3B-Instruct-Q4_K_M.gguf", 2019377696L, "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff", 8, "Strong English, mid-size."),
-  new M("qwen7", "Qwen2.5 7B Instruct", "bartowski/Qwen2.5-7B-Instruct-GGUF", "Qwen2.5-7B-Instruct-Q4_K_M.gguf", 4683074240L, "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423", 12, "High-end phones. Slow on most."),
-  new M("gemma9", "Gemma 2 9B Instruct", "bartowski/gemma-2-9b-it-GGUF", "gemma-2-9b-it-Q4_K_M.gguf", 5761057728L, "13b2a7b4115bbd0900162edcebe476da1ba1fc24e718e8b40d32f6e300f56dfe", 12, "High-end phones. Heavy."),
-  new M("qwen14", "Qwen2.5 14B Instruct", "bartowski/Qwen2.5-14B-Instruct-GGUF", "Qwen2.5-14B-Instruct-Q4_K_M.gguf", 8988110976L, "e47ad95dad6ff848b431053b375adb5d39321290ea2c638682577dafca87c008", 16, "16 GB phones only. Very slow on a phone.")};
+  new M("qwen35_08", "Qwen3.5 0.8B Instruct", "unsloth/Qwen3.5-0.8B-GGUF", "Qwen3.5-0.8B-Q4_K_M.gguf", 532517120L, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", 4, "Default. Best Malayalam of the small text models.", "apache-2.0"),
+  new M("qwen35_2b", "Qwen3.5 2B Instruct", "unsloth/Qwen3.5-2B-GGUF", "Qwen3.5-2B-Q4_K_M.gguf", 1280835840L, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 6, "More capable. Needs more memory.", "apache-2.0"),
+  new M("qwen15", "Qwen2.5 1.5B Instruct", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117320736L, "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", 6, "Safe English fallback. Its Malayalam is weak.", "apache-2.0"),
+  new M("minicpm", "MiniCPM-V 4.7-1B", "openbmb/MiniCPM-V-4.7-1B-gguf", "MiniCPM-V-4_7-1B-Q4_K_M.gguf", 672003680L, "f18f594747e5317ab490cff9c06339c9cfb89acbe2f02ebc48a4e167bc23576d", 6, "Text only in this build. Vision needs an engine that can take an image.", "apache-2.0", "mmproj-model-f16.gguf", 1110117984L, "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900")};
+ /** Experimental tiny models. Real GGUF files the engine can run, kept out of the default set on purpose: neither is a default, neither is offered on the setup card, and the chat warns once if one is chosen. Sizes, SHA-256 and licences read from the Hugging Face file listings on 24 Dec 2026. */
+ static final M[] EXPERIMENTAL = {
+  new M("smol135", "SmolLM2 135M Instruct", "bartowski/SmolLM2-135M-Instruct-GGUF", "SmolLM2-135M-Instruct-Q4_K_M.gguf", 105454432L, "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d", 4, "English only in practice. Measured on Hisab questions: 27 of 42 right in English, 1 of 14 in Malayalam, and it wrote digits where it was told to write words.", "apache-2.0"),
+  new M("tinychat14", "TinyChat V14.1", "GuyThatLives/TinyChat-V14", "tinychat-v14.1-q8_0.gguf", 114060736L, "5b2be02607122592fcb636829a3eec9b0c1658474b6b499b12f32b029d048583", 4, "English only. Its own model card warns that it gets facts wrong, and it has not been measured on Hisab's questions at all.", "mit")};
+ /** True for the experimental tiny models, which are never a default and never offered as the one-tap download. */
+ static boolean toy(M m) { if (m == TINY) return true; for (M x : EXPERIMENTAL) if (x == m) return true; return false; }
+ /** Everything the app can hold, defaults first. The picker lists whatever is on the phone from this. */
+ static java.util.List<M> every() { return all(); }
+ /** The quantisation named on the card, so a Q8_0 file is not described as Q4. */
+ static String quant(M m) { return m.id.equals("tinychat14") ? "Q8_0" : "Q4"; }
+ /** The licence as people write it, not as the model card spells it. */
+ static String licenceName(M m) { return m.licence.equalsIgnoreCase("mit") ? "MIT" : m.licence.equalsIgnoreCase("apache-2.0") ? "Apache-2.0" : m.licence; }
+
+ /** The on-device reader. Pinned revisions and SHA-256 values read from the Hugging Face file listings on 13 Dec 2026. */
+ static final M[] OCR = {
+  new M("ppocr-det", "PP-OCRv6 small text detector", "PaddlePaddle/PP-OCRv6_small_det_onnx", "inference.onnx", 9880512L, "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e", 4, "Finds the lines of text in a photo.", "apache-2.0", "ocr/ppocrv6_small", "det.onnx", "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"),
+  new M("ppocr-rec", "PP-OCRv6 small text reader", "PaddlePaddle/PP-OCRv6_small_rec_onnx", "inference.onnx", 21159378L, "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634", 4, "Reads each line it found.", "apache-2.0", "ocr/ppocrv6_small", "rec.onnx", "b8f84f0b80c529de40b4fbb3544b84fa7233a513")};
+
+ /**
+  * Experimental: Hisab's own tiny model. Not a GGUF, so the AI engine cannot load it; TinyModel in this app runs it.
+  * It never sees a figure: it writes a sentence with two placeholders and Hisab fills them. It is not in ALL, so the
+  * one-tap card and the "smallest model that can answer" pick can never choose it, and it is not offered in foss.
+  */
+ static final M TINY = tiny();
+ private static M tiny() {
+  M m = new M("tiny_slot", "Hisab Tiny (experimental)", "aicon-hub/hisab", "hisab-tiny-slot-int4.bin", 14912348L,
+   "e3ee4e1e4c9811b6203dd3f6defb47153d9ac5c96fcbf2b0a6fa00c6ea6bba10", 4,
+   "Phrases answers Hisab has already worked out. English only: it cannot answer a question about a figure in Malayalam.",
+   "mit", "ai-models", "hisab-tiny-slot-int4.bin", null);
+  m.href = "https://github.com/aicon-hub/hisab/releases/download/v1.0.71-pro-test/hisab-tiny-slot-int4.bin";
+  return m;
+ }
+ /** Every model the app can hold on the phone: the catalogue plus the experimental ones. */
+ static java.util.List<M> all() { java.util.List<M> l = new java.util.ArrayList<>(); for (M m : ALL) l.add(m); l.add(TINY); for (M m : EXPERIMENTAL) l.add(m); return l; }
+
  static String testBase;
  static final int[] TIERS = {4, 6, 8, 12, 16};
 
@@ -96,11 +150,37 @@ final class AiModels {
  static String mb(long b) { return b >= 1_000_000_000L ? String.format(java.util.Locale.US, "%.1f GB", b / 1e9) : Math.round(b / 1e6) + " MB"; }
 
  // ---- files ----
- static File dir(Context c) { File d = new File(c.getFilesDir(), "ai-models"); d.mkdirs(); return d; }
- static File file(Context c, M m) { return new File(dir(c), m.file); }
- static boolean installed(Context c, M m) { return file(c, m).isFile() && new File(dir(c), m.file + ".ok").isFile(); }
- static long partial(Context c, M m) { File f = new File(dir(c), m.file + ".part"); return f.isFile() ? f.length() : 0; }
- static void delete(Context c, M m) { file(c, m).delete(); new File(dir(c), m.file + ".ok").delete(); new File(dir(c), m.file + ".part").delete(); }
+ static File dir(Context c) { return dir(c, "ai-models"); }
+ static File dir(Context c, String sub) { File d = new File(c.getFilesDir(), sub == null ? "ai-models" : sub); d.mkdirs(); return d; }
+ static File dir(Context c, M m) { return dir(c, m.sub); }
+ static File file(Context c, M m) { return new File(dir(c, m), m.local); }
+ static boolean installed(Context c, M m) { return file(c, m).isFile() && new File(dir(c, m), m.local + ".ok").isFile(); }
+ /** Writes the "ready" marker for a file that has already passed its checksum. A marker failure must never throw the file away. */
+ static void mark(Context c, M m) { try { new File(dir(c, m), m.local + ".ok").createNewFile(); } catch (Throwable ignored) { } }
+ /** A finished file whose marker is missing, for example because the app was closed between saving and marking it. */
+ static boolean stranded(Context c, M m) { return file(c, m).isFile() && !new File(dir(c, m), m.local + ".ok").isFile(); }
+ /** Swapped in tests so a check does not have to hash a gigabyte. Production always uses the real SHA-256. */
+ static java.util.function.Function<File, String> hasher = AiModels::sha256Quiet;
+ static String sha256Quiet(File f) { try { return sha256(f); } catch (Exception e) { return ""; } }
+ /** A file already on the phone that matches its checksum gets its marker back; anything else is removed. True when it was adopted. */
+ static boolean adopt(Context c, M m) {
+  if (!stranded(c, m)) return false;
+  if (hasher.apply(file(c, m)).equals(m.sha)) { mark(c, m); return true; }
+  file(c, m).delete(); return false;
+ }
+ private static boolean repairStarted;
+ /** Once per run, off the main thread: adopt finished downloads whose marker was lost instead of fetching them again. */
+ static void repair(Context c, Runnable done) {
+  if (repairStarted) return; repairStarted = true;
+  POOL.execute(() -> {
+   boolean changed = false;
+   for (M m : all()) changed = adopt(c, m) || changed;
+   changed = AiEngine.adopt(c) || changed;
+   if (changed) done.run();
+  });
+ }
+ static long partial(Context c, M m) { File f = new File(dir(c, m), m.local + ".part"); return f.isFile() ? f.length() : 0; }
+ static void delete(Context c, M m) { file(c, m).delete(); new File(dir(c, m), m.local + ".ok").delete(); new File(dir(c, m), m.local + ".part").delete(); }
  static String sha256(File f) throws Exception {
   MessageDigest md = MessageDigest.getInstance("SHA-256"); byte[] buf = new byte[1 << 16];
   try (InputStream in = new FileInputStream(f)) { int n; while ((n = in.read(buf)) > 0) md.update(buf, 0, n); }
@@ -115,12 +195,31 @@ final class AiModels {
  static long speed() { long dt = System.currentTimeMillis() - t0; return dt < 800 ? 0 : (done - d0) * 1000 / dt; }
 
  /** Starts or resumes a download. end runs on the worker thread with null on success, "paused" if paused, else the message. */
+ /** True when the phone is on a connection that can cost the user money, such as mobile data. */
+ static boolean metered(Context c) {
+  try {
+   android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+   android.net.Network n = cm == null ? null : cm.getActiveNetwork();
+   if (n == null) return false;
+   android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+   return cap != null && !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+  } catch (Throwable t) { return false; }
+ }
+
+ /** Starts the download, asking first when the phone is on mobile data: these files are large enough to cost real money. */
+ static void startGuarded(MainActivity a, M m, Runnable progress, java.util.function.Consumer<String> end) {
+  if (!metered(a)) { start(a, m, progress, end); return; }
+  Sheets.confirm(a, "Download over mobile data?",
+   m.name + " is " + mb(m.size) + ". This phone is not on Wi-Fi, so this uses mobile data. It is downloaded once and kept on the phone.",
+   "Download", () -> start(a, m, progress, end));
+ }
+
  static void start(Context c, M m, Runnable progress, java.util.function.Consumer<String> end) {
   if (active != null) return; active = m; pause = false; error = null; phase = "Downloading";
   POOL.execute(() -> {
    String err = null;
    try {
-    File out = file(c, m), part = new File(dir(c), m.file + ".part"); new File(dir(c), m.file + ".ok").delete();
+    File out = file(c, m), part = new File(dir(c, m), m.local + ".part"); new File(dir(c, m), m.local + ".ok").delete();
     long have = part.isFile() ? part.length() : 0;
     if (c.getFilesDir().getUsableSpace() < m.size - have + 100_000_000L) throw new IOException("Not enough free storage. It needs " + mb(m.size - have + 100_000_000L) + ".");
     done = have; d0 = have; t0 = System.currentTimeMillis();
@@ -141,7 +240,7 @@ final class AiModels {
     phase = "Checking"; progress.run();
     if (part.length() != m.size || !sha256(part).equals(m.sha)) { part.delete(); throw new IOException("The file did not match its checksum and was discarded. Try again."); }
     if (!part.renameTo(out)) throw new IOException("Could not save the file.");
-    new File(dir(c), m.file + ".ok").createNewFile();
+    mark(c, m);
    } catch (Exception e) { err = e.getMessage() == null ? "Download failed" : e.getMessage(); }
    active = null; phase = ""; error = "paused".equals(err) ? null : err; String fe = err; end.accept(fe);
   });

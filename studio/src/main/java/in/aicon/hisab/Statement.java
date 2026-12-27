@@ -157,7 +157,8 @@ final class Statement {
   Paint slice = new Paint(Paint.ANTI_ALIAS_FLAG); slice.setStyle(Paint.Style.STROKE); slice.setStrokeWidth(38);
   RectF box = new RectF(cx - size / 2 + 19, cy - size / 2 + 19, cx + size / 2 - 19, cy + size / 2 - 19);
   float start = -90;
-  for (int i = 0; i < d.catAmounts.size(); i++) {
+  /* An empty period has no total: drawing the arcs would divide by zero and paint NaN. */
+  for (int i = 0; total > 0 && i < d.catAmounts.size(); i++) {
    float sweep = 360f * d.catAmounts.get(i) / total;
    slice.setColor(color ? d.catColors.get(i) : grey(i));
    cv.drawArc(box, start, Math.max(0.5f, sweep - 1.5f), false, slice);
@@ -172,7 +173,7 @@ final class Statement {
    cv.drawCircle(left + size + 34, ly - 4, 5, dot);
    cv.drawText(clip(cv, d.catNames.get(i), name, 150), left + size + 48, ly, name);
    Paint pct = paint(0xFF77736A, 10, false); pct.setTextAlign(Paint.Align.RIGHT);
-   cv.drawText(Math.round(100.0 * d.catAmounts.get(i) / total) + "%", right, ly, pct);
+   cv.drawText((total <= 0 ? 0 : Math.round(100.0 * d.catAmounts.get(i) / total)) + "%", right, ly, pct);
    ly += 20;
   }
   return Math.max(cy + size / 2, ly - 20 + 14) + 26;

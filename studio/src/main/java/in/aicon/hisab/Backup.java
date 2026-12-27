@@ -14,16 +14,18 @@ import java.nio.charset.StandardCharsets;
 /** Versioned, authenticated encrypted local backup. Password never persisted. */
 final class Backup {
  static final byte[] MAGIC = {'H','I','S','A','B','2',0,1};
- static final int LIMIT=160*1024*1024, ITERATIONS=210000;
+ static final int LIMIT=160*1024*1024, LEGACY_LIMIT=64*1024*1024, ITERATIONS=210000;
  static final String[] TABLES={"prefs","account","category","person","tx","budget","goal","recur"};
  static byte[] crypt(byte[] input,char[] password,boolean encrypt) throws Exception {
-  byte[] salt=new byte[16],nonce=new byte[12],payload=input;
+  byte[] salt=new byte[16],nonce=new byte[12]; int off=0,len=input.length;
   if(encrypt){new SecureRandom().nextBytes(salt);new SecureRandom().nextBytes(nonce);}
-  else { if(input.length<52 || input.length>LIMIT || !Arrays.equals(MAGIC,Arrays.copyOf(input,8)))throw new IOException("Not a Hisab encrypted backup");salt=Arrays.copyOfRange(input,8,24);nonce=Arrays.copyOfRange(input,24,36);payload=Arrays.copyOfRange(input,36,input.length); }
+  else { if(input.length<52 || input.length>LIMIT || !Arrays.equals(MAGIC,Arrays.copyOf(input,8)))throw new IOException("Not a Hisab encrypted backup");salt=Arrays.copyOfRange(input,8,24);nonce=Arrays.copyOfRange(input,24,36);off=36;len=input.length-36; }
   PBEKeySpec spec=new PBEKeySpec(password,salt,ITERATIONS,256);
   byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();spec.clearPassword();
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(encrypt?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,nonce));cipher.updateAAD(MAGIC);
-  try {byte[] result=cipher.doFinal(payload);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}finally{Arrays.fill(key,(byte)0);}
+  try {byte[] result=cipher.doFinal(input,off,len);if(!encrypt)return result;ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(MAGIC);out.write(salt);out.write(nonce);out.write(result);return out.toByteArray();}
+  catch(javax.crypto.AEADBadTagException e){throw new IOException("Wrong password or damaged backup");}
+  finally{Arrays.fill(key,(byte)0);}
  }
  static final byte[] MAGIC3 = {'H','I','S','A','B','3',0,1};
 
@@ -69,9 +71,10 @@ final class Backup {
    return Chunks.decrypting(in, Chunks.key(password, Arrays.copyOfRange(header, 8, 24)), header);
   }
   if (!Arrays.equals(MAGIC, magic)) throw new IOException("Not a Hisab encrypted backup");
+  // The old layout has one tag over the whole file, and the platform's GCM holds plaintext until that tag checks out, so this one is read whole. It is capped lower and says so rather than running out of memory.
   ByteArrayOutputStream all = new ByteArrayOutputStream(); all.write(magic);
   byte[] buf = new byte[8192]; int n;
-  while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > LIMIT) throw new IOException("Backup too large"); }
+  while ((n = in.read(buf)) > 0) { all.write(buf, 0, n); if (all.size() > LEGACY_LIMIT) throw new IOException("This backup was made by an older version of Hisab and is too large to open on this phone"); }
   return new ByteArrayInputStream(crypt(all.toByteArray(), password, false));
  }
 
@@ -225,9 +228,25 @@ final class Backup {
    int minute=Integer.parseInt(db.pref("remindAt","1230"));if(minute<0||minute>1439)throw new IOException("Invalid reminder");Long.parseLong(db.pref("lastAcc","0"));
  }
  static byte[] read(InputStream in) throws Exception {if(in==null)throw new IOException("File unavailable");try(InputStream src=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=src.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("File too large");out.write(buf,0,n);}return out.toByteArray();}}
+ /** Plain-words strength for the backup password. The rule is advice, not a gate: eight characters is still the minimum. */
+ static String strength(String p) {
+  if (p == null || p.isEmpty()) return "";
+  boolean digit = false, symbol = false;
+  for (int i = 0; i < p.length(); i++) { char ch = p.charAt(i); if (Character.isDigit(ch)) digit = true; else if (!Character.isLetter(ch) && !Character.isWhitespace(ch)) symbol = true; }
+  if (p.length() < 12) return "Weak: 12 or more characters is much better";
+  return digit || symbol ? "Strong password" : "Fair: add a number or a symbol";
+ }
+
  static void password(MainActivity a,boolean exporting){
   LinearLayout c=Sheets.sheetBody(a,exporting?"Encrypted backup":"Restore backup");c.addView(Ui.text(a,exporting?"Choose a password of at least 8 characters. It is not saved and cannot be recovered. Backup includes entries, people, settings and profile photo.":"Select a Hisab .hisab file and enter its password. Restore replaces all local data only after the file is verified. Keep a backup first.",14,Ui.muted,false));
-  EditText pass=Sheets.field(a,"Password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);c.addView(pass,Ui.lpm(-1,-2,0,16,0,0));EditText confirm=Sheets.field(a,"Repeat password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);if(exporting)c.addView(confirm,Ui.lpm(-1,-2,0,10,0,0));
+  EditText pass=Sheets.field(a,"Password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);c.addView(pass,Ui.lpm(-1,-2,0,16,0,0));
+  /* Feedback on the password as it is typed. The eight-character minimum and old backups are unchanged. */
+  TextView hint=Ui.text(a,"",12,Ui.muted,false);if(exporting){c.addView(hint,Ui.lpm(-1,-2,0,6,0,0));pass.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int st,int n,int a2){}
+   public void onTextChanged(CharSequence s,int st,int b,int c2){}
+   public void afterTextChanged(android.text.Editable e){hint.setText(L.t(strength(e.toString())));}
+  });}
+  EditText confirm=Sheets.field(a,"Repeat password","",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);if(exporting)c.addView(confirm,Ui.lpm(-1,-2,0,10,0,0));
   TextView go=Ui.button(a,exporting?"Choose where to save":"Choose backup file",true);c.addView(go,Ui.lpm(-1,-2,0,16,0,0));MainActivity.Layer[] layer=new MainActivity.Layer[1];
   Ui.tap(go,()->{String p=pass.getText().toString();if(p.length()<8||(exporting&&!p.equals(confirm.getText().toString()))){a.toast(exporting?"Use 8+ characters and matching passwords":"Enter the backup password",null);return;}char[] secret=p.toCharArray();pass.setText(L.t(""));confirm.setText(L.t(""));a.close(layer[0]);
    Intent i=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType(exporting?"application/octet-stream":"*/*").addCategory(Intent.CATEGORY_OPENABLE);if(exporting)i.putExtra(Intent.EXTRA_TITLE,"Hisab-"+java.time.LocalDate.now()+".hisab");

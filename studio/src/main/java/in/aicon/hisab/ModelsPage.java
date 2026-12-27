@@ -15,6 +15,7 @@ final class ModelsPage {
  static void open(MainActivity a) { Kit.page(a, "Hisab AI models", null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
 
  static void build(MainActivity a, LinearLayout c) {
+  AiModels.repair(a, () -> a.runOnUiThread(() -> build(a, c)));
   c.removeAllViews();
   LinearLayout intro = Ui.card(a);
   intro.addView(Ui.text(a, "Optional. Nothing is downloaded unless you tap Download.", 15, Ui.ink, true));
@@ -43,10 +44,17 @@ final class ModelsPage {
    boolean any = false;
    for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { if (!any) { c.addView(Ui.label(a, "For phones with " + tier + " GB memory or more"), Ui.lpm(-1, -2, 0, 4, 0, 6)); any = true; } c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8)); }
   }
+  c.addView(Ui.label(a, "Experimental: tiny models, not for money questions"), Ui.lpm(-1, -2, 0, 6, 0, 6));
+  LinearLayout exp = Ui.card(a);
+  exp.addView(Ui.text(a, "All of these are far too small to trust with your ledger. None is a default and none is offered on the Ask Hisab setup card. Hisab Tiny runs on Hisab's own runtime and needs no engine; the other two run on the same engine as the main models.", 13, Ui.muted, false));
+  c.addView(exp, Ui.lpm(-1, -2, 0, 0, 0, 8));
+  c.addView(card(a, c, AiModels.TINY), Ui.lpm(-1, -2, 0, 0, 0, 8));
+  for (AiModels.M m : AiModels.EXPERIMENTAL) c.addView(card(a, c, m), Ui.lpm(-1, -2, 0, 0, 0, 8));
+
   LinearLayout t = Ui.card(a);
   t.addView(Ui.text(a, "Which models for how much memory", 15, Ui.ink, true));
   StringBuilder sb = new StringBuilder();
-  for (int tier : AiModels.TIERS) { sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
+  for (int tier : AiModels.TIERS) { boolean has = false; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) has = true; if (!has) continue; sb.append(tier).append(" GB: "); boolean f = true; for (AiModels.M m : AiModels.ALL) if (m.minRam == tier) { sb.append(f ? "" : ", ").append(m.name.replace(" Instruct", "")); f = false; } sb.append("\n"); }
   t.addView(Ui.text(a, sb.toString().trim(), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   String engine = "Engine: llama.cpp (MIT licence, ggml authors). A phone can also download the models of the smaller tiers. A 4 GB phone: the first tier only. Below 4 GB, nothing is advised.";
   t.addView(Ui.text(a, engine, 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
@@ -57,7 +65,14 @@ final class ModelsPage {
  static LinearLayout card(MainActivity a, LinearLayout c, AiModels.M m) {
   LinearLayout card = Ui.card(a);
   card.addView(Ui.text(a, m.name, 15, Ui.ink, true));
-  card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. Q4 quantised.", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+
+  if (m == AiModels.TINY) {
+   card.addView(Ui.text(a, L.t("14.9 MB download, needs 4 GB memory. It is not a GGUF, so it runs on Hisab's own small runtime and needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, L.t("Measured on Hisab's own questions: it phrases the answer Hisab worked out in 98 of 108 English questions, and Malayalam is not attempted at all because it never gets a figure right there. A sentence it cannot fill safely is replaced by Hisab's own sentence."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+  } else {
+   card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. " + AiModels.quant(m) + " quantised. Licence " + AiModels.licenceName(m) + ".", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  }
+
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   if (phone != null) {
    int r = AiModels.rate(phone, m);
@@ -93,7 +108,8 @@ final class ModelsPage {
    TextView go = Ui.button(a, have > 0 ? "Resume download" : "Download " + AiModels.mb(m.size), true);
    Ui.tap(go, () -> {
     if (AiModels.busy()) { Toast.makeText(a, "One download at a time.", Toast.LENGTH_SHORT).show(); return; }
-    Sheets.confirm(a, "Download " + m.name + "?", AiModels.mb(m.size - have) + " will be downloaded from huggingface.co. This uses your data plan if you are not on Wi-Fi. Models are not used yet.", "Download", () -> {
+    boolean metered = AiModels.metered(a);
+    Sheets.confirm(a, metered ? "Download over mobile data?" : "Download " + m.name + "?", metered ? m.name + " is " + AiModels.mb(m.size - have) + ". This phone is not on Wi-Fi, so this uses mobile data. It is downloaded once and kept on the phone." : AiModels.mb(m.size - have) + " will be downloaded from huggingface.co. Models are not used yet.", "Download", () -> {
      AiModels.start(a, m, () -> { }, err -> a.runOnUiThread(() -> { if (err != null && !"paused".equals(err)) Toast.makeText(a, err, Toast.LENGTH_LONG).show(); LinearLayout cc = col(); if (cc != null) build(a, cc); }));
      build(a, c);
     });

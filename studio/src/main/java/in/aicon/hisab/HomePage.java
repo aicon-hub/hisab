@@ -10,6 +10,9 @@ import java.util.*;
 final class HomePage {
  private HomePage() {}
 
+ /** Over the photo background the muted grey reads as ghost text in the light theme, so use ink there. */
+ static int overBg() { return Ui.onBg(); }
+
  static View build(MainActivity a) {
   Store db = a.db; ScrollView[] sv = new ScrollView[1]; LinearLayout c = Kit.column(a, sv, true);
   LocalDate today = LocalDate.now(); YearMonth ym = YearMonth.from(today);
@@ -29,25 +32,25 @@ final class HomePage {
    if (left >= 0) { lab = "Safe to spend today"; big = left / daysLeft / 100 * 100; sub = L.isMl()?Fmt.money(totalBudget)+" ൽ "+Fmt.money(left)+" ബാക്കി · "+daysLeft+" ദിവസം":Fmt.money(left) + " left of " + Fmt.money(totalBudget) + " · " + daysLeft + (daysLeft == 1 ? " day" : " days") + " to go"; }
    else { lab = "Over budget by"; big = -left; sub = "Budgets total " + Fmt.money(totalBudget) + " this month"; }
   } else { lab = "Spent this month"; big = spent; sub = "Set budgets to see a daily safe amount"; }
-  TextView l1 = Ui.text(a, lab, 13, Ui.muted, true); hero.addView(l1);
+  TextView l1 = Ui.text(a, lab, 13, overBg(), true); hero.addView(l1);
   TextView amt = Ui.big(a, Fmt.money(big), 46, Ui.ink); amt.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(amt);
-  hero.addView(Ui.text(a, sub, 13.5f, Ui.muted, false));
-  if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0)); hero.addView(Ui.text(a, "Thin mark shows where the month is today", 11.5f, Ui.muted, false)); }
+  hero.addView(Ui.text(a, sub, 13.5f, overBg(), false));
+  if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0)); hero.addView(Ui.text(a, "Thin mark shows where the month is today", 11.5f, overBg(), false)); }
   LinearLayout stats = Ui.row(a); stats.setPadding(0, Ui.dp(16), 0, 0);
   stats.addView(stat(a, "Income", Fmt.money(income)), Ui.weight(1)); stats.addView(stat(a, "Spent", Fmt.money(spent)), Ui.weight(1)); stats.addView(stat(a, "Net", Fmt.money(income - spent)), Ui.weight(1));
   hero.addView(stats);
   hero.addView(Speech.button(a, "Read out today", () -> Speech.say(a, Speech.todayLine(db, today) + " " + Speech.monthLine(db, ym))), Ui.lpm(-1, -2, 0, 12, 0, 0));
   long pace = Forecast.monthEnd(db, today);
-  if (pace > 0) hero.addView(Ui.text(a, "At this pace, " + Fmt.month(ym) + " ends around " + Fmt.money(pace), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 0));
-  String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  if (pace > 0) hero.addView(Ui.text(a, "At this pace, " + Fmt.month(ym) + " ends around " + Fmt.money(pace), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
+  String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a), nxt = Profiles.step(a, 1);
-   TextView chip = Ui.text(a, profileChipText(a, act, nxt), 12.5f, Ui.muted, true);
+   TextView chip = Ui.text(a, profileChipText(a, act, nxt), 12.5f, overBg(), true);
    chip.setContentDescription(L.t("Switch profile")); chip.setTag("profileChip"); chip.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(10), Ui.dp(8));
    Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
   }
-  int streak = Habits.streak(db, today); if (streak >= 2) hero.addView(Ui.text(a, streak + "-day entry streak", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  int streak = Habits.streak(db, today); if (streak >= 2) hero.addView(Ui.text(a, streak + "-day entry streak", 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (secHero) { c.addView(hero); c.addView(Ui.divider(a), Ui.lpm(-1, 1, 0, 10, 0, 6)); }
 
   long dailyLimit = 0; try { dailyLimit = Long.parseLong(db.pref("dailyLimit", "0")); } catch (Exception e) {}
@@ -67,10 +70,10 @@ final class HomePage {
   { AiPill ai = new AiPill(a, L.t("Hisab AI"), L.t("Ask about your money. Runs on this phone.")); Ui.tap(ai, () -> ChatPage.open(a)); c.addView(ai, Ui.lpm(-1, -2, 0, 10, 0, 0)); }
   LinearLayout kinds = Ui.row(a); kinds.setPadding(0, Ui.dp(12), 0, 0);
   String[][] ks = {{"expense", "up", "Spent"}, {"income", "download", "Income"}, {"lent", "lent", "Lent"}, {"borrowed", "borrowed", "Borrowed"}, {"transfer", "swap", "Move"}};
-  for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, Ui.muted, true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
+  for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, overBg(), true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
   if (HomeCustom.on(db, "kinds")) c.addView(kinds);
 
-  List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && LocalDate.parse(r.next).isBefore(today.plusDays(8))) due.add(r);
+  List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && Fmt.dateOr(r.next, today.plusYears(20)).isBefore(today.plusDays(8))) due.add(r);
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {
    c.addView(Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a)));
    final List<Store.Rec> dueF = due; c.addView(Speech.button(a, "Read out", () -> Speech.say(a, Speech.dueLine(dueF, today))), Ui.lpm(-1, -2, 0, 0, 0, 10));
@@ -86,7 +89,7 @@ final class HomePage {
   HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); long total = 0;
   for (Store.Acc x : db.accounts()) { long bal = db.balance(x); total += bal; LinearLayout card = Ui.col(a); { android.graphics.drawable.Drawable d = Ui.card(22); card.setBackground(d); } card.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(18), Ui.dp(14)); card.addView(Ui.badge(a, x.kind.equals("cash") ? "cash" : x.kind.equals("bank") ? "bank" : x.kind.equals("card") ? "card" : "wallet", 36, Ui.surface2, Ui.ink)); TextView n = Ui.text(a, x.name, 13, Ui.muted, true); n.setPadding(0, Ui.dp(12), 0, Ui.dp(4)); card.addView(n); card.addView(Ui.big(a, Privacy.amount(db,x,bal), 19, bal < 0 ? Ui.neg : Ui.ink)); String sms=BankSms.display(db,x.id);if(sms!=null)card.addView(Ui.text(a,sms,11,Ui.muted,false),Ui.lpm(-1,-2,0,6,0,0)); row.addView(card, Ui.lpm(Ui.dp(170), -2, 0, 0, 10, 0)); }
   hs.addView(row); c.addView(hs);
-  c.addView(Ui.text(a, L.t("Total across accounts")+"  " + (Privacy.anyHidden(db)?"••••":Fmt.money(total)), 12.5f, Ui.muted, true), Ui.lpm(-2, -2, 2, 12, 0, 0));
+  c.addView(Ui.text(a, L.t("Total across accounts")+"  " + (Privacy.anyHidden(db)?"••••":Fmt.money(total)), 12.5f, overBg(), true), Ui.lpm(-2, -2, 2, 12, 0, 0));
   }
 
   if (!budget.isEmpty() && HomeCustom.on(db, "budgets")) {
@@ -117,7 +120,8 @@ final class HomePage {
    TextView rng = Ui.text(a, Fmt.shortDate(start.toString()) + " - " + Fmt.shortDate(end.toString()) + (back[0] > 0 ? " · swipe left for newer, right for older" : " · swipe right for earlier"), 11.5f, Ui.muted, false); rng.setPadding(0, Ui.dp(3), 0, 0); tt.addView(rng);
    hd.addView(tt, Ui.weight(1)); hd.addView(Ui.text(a, "avg " + Fmt.money(sum / 7 / 100 * 100) + " a day", 12.5f, Ui.muted, true));
    inner.addView(hd);
-   inner.addView(new Charts.Bars(a, v, lb, back[0] == 0 ? 6 : -1, true), Ui.lpm(-1, Ui.dp(150), 0, 12, 0, 0));
+   if (sum == 0) { TextView none = Ui.text(a, "No spending in these 7 days", 13, Ui.muted, false); none.setGravity(Gravity.CENTER); inner.addView(none, Ui.lpm(-1, Ui.dp(72), 0, 6, 0, 6)); }
+   else inner.addView(new Charts.Bars(a, v, lb, back[0] == 0 ? 6 : -1, true), Ui.lpm(-1, Ui.dp(150), 0, 12, 0, 0));
    holder.addView(inner);
    if (Ui.motion(holder) && dir != 0) { inner.setTranslationX(dir * Ui.dp(36)); inner.setAlpha(0f); inner.animate().translationX(0).alpha(1f).setDuration(180).start(); }
   };
@@ -172,25 +176,24 @@ final class HomePage {
   Store db = a.db;
   String name = db.pref("name", "You");
   if (name.equals("You") || name.trim().isEmpty()) {
-   try { com.google.android.gms.auth.api.signin.GoogleSignInAccount acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getLastSignedInAccount(a); if (acc != null && acc.getGivenName() != null && !acc.getGivenName().trim().isEmpty()) name = acc.getGivenName().trim(); } catch (Throwable ignored) {}
+   try { String g = in.aicon.hisab.platform.Platform.backup().givenName(a); if (g != null && !g.trim().isEmpty()) name = g.trim(); } catch (Throwable ignored) {}
   }
   LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(6), 0, Ui.dp(18));
   LinearLayout t = Ui.col(a);
-  t.addView(Ui.text(a, today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, L.locale()) + ", " + Fmt.shortDate(today.toString()), 13, Ui.muted, true));
+  int labelTone = overBg();
+  t.addView(Ui.text(a, today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, L.locale()) + ", " + Fmt.shortDate(today.toString()), 13, labelTone, true));
   TextView h = Ui.big(a, "Hello, " + name, 32, Ui.ink); h.setPadding(0, Ui.dp(5), 0, Ui.dp(3)); t.addView(h);
-  t.addView(Ui.text(a, greet(java.time.LocalTime.now().getHour()), 13.5f, Ui.muted, false));
+  t.addView(Ui.text(a, L.t(greet(java.time.LocalTime.now().getHour())), 13.5f, labelTone, false));
   r.addView(t, Ui.weight(1));
-  r.addView(settingsAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
+  r.addView(profileAvatar(a), Ui.lp(Ui.dp(48), Ui.dp(48)));
   return r;
  }
- /** The round picture with a small gear on it, so it reads as Settings. Swipe up for the next profile, down for the previous one. Tap opens Settings. */
- static View settingsAvatar(MainActivity a) {
-  android.widget.FrameLayout f = new android.widget.FrameLayout(a); f.setTag("settingsAvatar");
+ /** The round picture on Home, with no gear on it. Tap opens the profile list, so switching lives where the face is, and Settings is one row inside that list. Swipe up for the next profile, down for the previous one, as before. */
+ static View profileAvatar(MainActivity a) {
+  android.widget.FrameLayout f = new android.widget.FrameLayout(a); f.setTag("profileAvatar");
   f.addView(Profile.avatar(a, 44), new android.widget.FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), android.view.Gravity.START | android.view.Gravity.TOP));
-  ImageView gear = new ImageView(a); gear.setImageDrawable(new Icons.Draw("settings", Ui.ink)); gear.setBackground(Ui.shape(Ui.surface, 9)); gear.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
-  f.addView(gear, new android.widget.FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), android.view.Gravity.END | android.view.Gravity.BOTTOM));
-  f.setContentDescription(L.t("Settings"));
-  f.setOnClickListener(v -> { a.settingsSection = ""; Settings.open(a); });
+  f.setContentDescription(L.t("Switch profile"));
+  f.setOnClickListener(v -> Profiles.open(a));
   f.setOnTouchListener(avatarTouch(a));
   return f;
  }
@@ -227,12 +230,12 @@ final class HomePage {
   return card;
  }
 
- static View stat(MainActivity a, String k, String v) { LinearLayout l = Ui.col(a); l.addView(Ui.text(a, k, 12, Ui.muted, true)); TextView t = Ui.text(a, v, 14.5f, Ui.ink, true); t.setPadding(0, Ui.dp(4), 0, 0); l.addView(t); return l; }
+ static View stat(MainActivity a, String k, String v) { LinearLayout l = Ui.col(a); l.addView(Ui.text(a, k, 12, overBg(), true)); TextView t = Ui.text(a, v, 14.5f, Ui.ink, true); t.setPadding(0, Ui.dp(4), 0, 0); l.addView(t); return l; }
  static View pill(MainActivity a, String k, String v, int color) { LinearLayout l = Ui.col(a); { android.graphics.drawable.Drawable d = Ui.card(22); l.setBackground(d); } l.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14)); l.addView(Ui.text(a, k, 12.5f, Ui.muted, true)); TextView t = Ui.big(a, v, 21, color); t.setPadding(0, Ui.dp(6), 0, 0); l.addView(t); return l; }
 
  static View dueRow(MainActivity a, Store.Rec r, LocalDate today) {
   LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(9), 0, Ui.dp(9)); row.addView(Ui.badge(a, "repeat", 40, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(40), Ui.dp(40), 0, 0, 12, 0));
-  long days = java.time.temporal.ChronoUnit.DAYS.between(today, LocalDate.parse(r.next)); String when = days < 0 ? "Overdue" : days == 0 ? "Today" : days == 1 ? "Tomorrow" : L.isMl()?days+" ദിവസത്തിൽ":"In " + days + " days";
+  long days = java.time.temporal.ChronoUnit.DAYS.between(today, Fmt.dateOr(r.next, today)); String when = days < 0 ? "Overdue" : days == 0 ? "Today" : days == 1 ? "Tomorrow" : L.isMl()?days+" ദിവസത്തിൽ":"In " + days + " days";
   LinearLayout m = Ui.col(a); m.addView(Ui.text(a, r.title, 15, Ui.ink, true)); TextView s = Ui.text(a, L.t(when) + " · " + Fmt.money(r.amount), 12.5f, days < 0 ? Ui.neg : Ui.muted, false); s.setPadding(0, Ui.dp(3), 0, 0); m.addView(s); row.addView(m, Ui.weight(1));
   TextView add = Ui.text(a, "Add", 13, Ui.onAccent, true); add.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8)); add.setBackground(Ui.solid(18, Ui.accent)); row.addView(add); Ui.tap(add, () -> { a.db.confirm(r); a.refresh(); a.toast(r.title + " added", null); });
   return row;

@@ -26,6 +26,10 @@ public class ShotTest {
   MainActivity a = Robolectric.buildActivity(MainActivity.class, new android.content.Intent().putExtra("noLaunch", true)).setup().get();
   a.db.setPref("appearance", dark ? "Dark" : "Light"); a.applyTheme(); a.topInset = Ui.dp(30); a.bottomInset = Ui.dp(20); a.build(); return a;
  }
+ /** Glass is off by default since 1.0.65; a test that asserts the glass layer has to switch it on and rebuild the dock. */
+ static MainActivity startGlass(boolean dark) throws Exception {
+  MainActivity a = start(dark); a.db.setPref("glassUi", "1"); Glass.ui = true; a.build(); a.restyle(); return a;
+ }
  static void scroll(MainActivity a, int y) { View v = a.tabHost.getChildAt(0); if (v instanceof ScrollView) { v.measure(View.MeasureSpec.makeMeasureSpec(1080, 1073741824), View.MeasureSpec.makeMeasureSpec(2340, 1073741824)); v.layout(0, 0, 1080, 2340); ((ScrollView) v).scrollTo(0, y); } }
 
  @Test public void light() throws Exception {
@@ -93,6 +97,27 @@ public class ShotTest {
   a.db.setPref("language","മലയാളം");a.applyTheme();a.build();snap(a,"63-home-malayalam");Settings.open(a);snap(a,"64-settings-malayalam");
   a.closeAll();a.db.setPref("language","English");a.applyTheme();a.build();Pages.iconPicker(a,CategoryIcons.suggest("Gym"),v->{});snap(a,"65-more-icons");
   a.closeAll();Store.Acc ac=a.db.accounts().get(1);a.db.setPref("smsEnabled","1");a.db.setPref("smsMap:HDFC:1234",""+ac.id);BankSms.apply(a.db,"VM-HDFCBK","A/c XX1234 Avl. Bal is Rs. 1,20,000.00",System.currentTimeMillis());a.db.setPref("hideAll","0");BankSms.open(a);View outer=a.layers.get(0).content;ScrollView sv=(ScrollView)((ViewGroup)outer).getChildAt(1);snap(a,"66-sms-top");sv.scrollTo(0,1050);snap(a,"67-sms-balance");
+ }
+
+ /** 12 December polish pass: the screens it touches, in both modes, plus Malayalam at Large text where clipping shows up first. */
+ @Test public void polish1212() throws Exception {
+  new java.io.File(OUT).mkdirs();
+  MainActivity a = start(false);
+  snap(a, "90-home-polish");
+  a.openEntry("expense", null); snap(a, "91-entry-polish");
+  a.closeAll(); a.layers.clear(); a.build();
+  a.showTab(1, false); snap(a, "92-ledger-polish");
+  a.showTab(3, false); snap(a, "93-insights-polish");
+  a.showTab(4, false); snap(a, "94-people-polish");
+  a.db.setPref("language", "മലയാളം"); a.db.setPref("textScale", "Large"); a.applyTheme(); a.build();
+  a.showTab(0, false); snap(a, "95-home-ml-large");
+  a.openEntry("expense", null); snap(a, "96-entry-ml-large");
+  a.closeAll(); a.layers.clear(); a.build();
+  a.showTab(1, false); snap(a, "97-ledger-ml-large");
+  a.db.setPref("language", "English"); a.db.setPref("textScale", "Standard"); a.db.setPref("appearance", "Dark"); a.applyTheme(); a.build();
+  a.showTab(3, false); scroll(a, 1750); snap(a, "98-insights-dark-calendar");
+  a.showTab(1, false); a.ledgerCalendar = true; a.refresh(); snap(a, "99-ledger-dark-calendar");
+  a.openEntry("expense", null); snap(a, "9a-entry-dark");
  }
 
 }

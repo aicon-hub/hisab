@@ -1,1 +1,1 @@
-Local-first money ledger with debt tracking and a calm Android interface
+On-device money ledger. No account, no server, no ads, no tracking.

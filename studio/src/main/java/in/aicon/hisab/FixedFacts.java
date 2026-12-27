@@ -12,15 +12,20 @@ final class FixedFacts {
  static String answer(MainActivity a, String text) {
   String q = text.toLowerCase(Locale.US).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
   if (q.isEmpty()) return null;
-  boolean mine = has(q, "hisab", "this app", "the app", "you ");
+  boolean mine = has(q, "hisab", "this app", "the app", "you", "your", " app");
+  if (q.matches("^(hi|hii|hello|hey|hai|namaskaram|good (morning|afternoon|evening))( there)?[!. ]*$")) return greeting();
   if (mine && has(q, "creator", "creater", "who made", "who created", "who built", "who developed", "developer", "who owns", "owner", "author", "made by", "built by", "company", "behind")) return creator();
   if (has(q, "licence", "license", "open source", "opensource", "gpl", "is hisab free", "is it free", "source code")) return licence();
   if (has(q, "your duty", "your role", "your job", "your purpose", "why are you here")) return capabilities(a);
   if (q.matches("why( not| cant you| can t you| is that| so)?")) return why();
-  if (has(q, "your capabilit", "what can you do", "what do you do", "what can hisab do", "what all can you", "capabilities", "your features", "what are your features", "how can you help", "what can i ask", "what can i do here")) return capabilities(a);
+  if (has(q, "your capabilit", "what can you do", "what you can do", "what do you do", "what hisab can do", "what can hisab", "what all can you", "capabilities", "your features", "what are your features", "how can you help", "help me", "what else can you", "what can i ask", "what can i do here")) return capabilities(a);
   if (has(q, "who are you", "what are you", "tell me about yourself", "introduce yourself", "what is hisab", "about hisab")) return about(a);
   if (has(q, "where is my data", "where are my entries", "is my data safe", "do you upload", "send my data", "my data private", "privacy")) return privacy(a);
   return null;
+ }
+
+ static String greeting() {
+  return "Hello. I am the AI chat inside Hisab. Ask me about your spending, or ask anything else - a small model runs on this phone, so general answers can be simpler than a big online one.";
  }
 
  static String bulkDelete() {

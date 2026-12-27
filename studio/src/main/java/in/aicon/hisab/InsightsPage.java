@@ -32,21 +32,6 @@ final class InsightsPage {
   Store.Tx dummy = null; LinearLayout pr = Ui.row(a); pr.setPadding(0, Ui.dp(16), 0, 0); pr.addView(HomePage.pill(a, "Income", Fmt.money(in), Ui.pos), Ui.weight(1)); ((LinearLayout.LayoutParams) pr.getChildAt(0).getLayoutParams()).rightMargin = Ui.dp(6); pr.addView(HomePage.pill(a, "Spent", Fmt.money(out), Ui.ink), Ui.weight(1)); ((LinearLayout.LayoutParams) pr.getChildAt(1).getLayoutParams()).leftMargin = Ui.dp(6);
   for (int i = 0; i < 2; i++) pr.getChildAt(i).setBackground(Ui.shape(Ui.surface2, 20)); top.addView(pr); c.addView(top, Ui.lpm(-1, -2, 0, 14, 0, 0));
 
-  LinearLayout more = Ui.card(a); more.setPadding(Ui.dp(18), Ui.dp(2), Ui.dp(18), Ui.dp(2));
-  more.addView(Settings.item(a, "chart", "Year report", "Months, totals, compare", () -> YearReport.open(a))); more.addView(Ui.divider(a));
-  more.addView(Settings.item(a, "wallet", "Net worth", "Accounts and dues", () -> NetWorth.open(a))); more.addView(Ui.divider(a));
-  more.addView(Settings.item(a, "repeat", "Subscriptions", "Repeating charges", () -> Subscriptions.open(a))); more.addView(Ui.divider(a));
-  more.addView(Settings.item(a, "upload", "Share month summary", null, () -> {
-   android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, summary(db, ym));
-   a.launchExternal(android.content.Intent.createChooser(i, "Share month summary"));
-  }));
-  more.addView(Ui.divider(a)); more.addView(Settings.item(a, "bell", "Ask Hisab AI", "Ask about your money, add entries by chat", () -> ChatPage.open(a)));
-  c.addView(more, Ui.lpm(-1, -2, 0, 22, 0, 14));
-  if (RoundUp.step(db) > 0) { LinearLayout ru = Ui.card(a); ru.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
-   LinearLayout rr = Ui.row(a); rr.addView(Ui.text(a, "Round-up pot", 13, Ui.muted, true), Ui.weight(1)); rr.addView(Ui.big(a, Fmt.money(RoundUp.pot(db)), 20, Ui.ink)); ru.addView(rr);
-   ru.addView(Ui.text(a, "Spare change if every expense rounded up - counted, not moved.", 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
-   c.addView(ru, Ui.lpm(-1, -2, 0, 0, 0, 10)); }
-
   // by category
   final int[] pal = PieColors.load(db);
   c.addView(Kit.sectionHead(a, "By category", null, null));
@@ -63,10 +48,10 @@ final class InsightsPage {
   if (es.isEmpty()) cc.addView(Kit.empty(a, "chart", "No spending", "Nothing noted in this month.", "Add an entry", () -> a.openEntry(Store.KINDS[0], null)));
   else {
    int n = Math.min(es.size(), 6); long[] vals = new long[n + (es.size() > n ? 1 : 0)]; int[] cols = new int[vals.length]; long rest = 0;
-   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = pal[i % pal.length]; } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF94A3B8; }
+   for (int i = 0; i < es.size(); i++) { if (i < n) { vals[i] = es.get(i).getValue(); cols[i] = pal[i % pal.length]; } else rest += es.get(i).getValue(); } if (rest > 0) { vals[n] = rest; cols[n] = 0xFF64748B; }
    final List<Map.Entry<Long, Long>> esF = es; final int nF = n; Charts.Donut d = new Charts.Donut(a, vals, cols, Fmt.compact(pieOut), pieAll ? "all time" : pieYear ? String.valueOf(ym.getYear()) : Fmt.monthShort(ym) + " " + ym.getYear()); d.pick = idx -> categoryEntries(a, esF, nF, idx, pFrom, pTo); cc.addView(d, Ui.lpm(Ui.dp(190), Ui.dp(190), 0, 4, 0, 14)); ((LinearLayout.LayoutParams) d.getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
    for (int i = 0; i < Math.min(es.size(), 7); i++) { Store.Cat ct = cats.get(es.get(i).getKey()); long v = es.get(i).getValue(); int pct = pieOut > 0 ? (int) Math.round(100.0 * v / pieOut) : 0;
-    LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(8), 0, Ui.dp(8)); row.addView(Ui.badge(a, ct == null ? "other" : ct.icon, 34, pal[i % pal.length], 0xFFFFFFFF), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
+    LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(8), 0, Ui.dp(8)); row.addView(Ui.badge(a, ct == null ? "other" : ct.icon, 34, pal[i % pal.length], PieColors.inkOn(pal[i % pal.length])), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
     LinearLayout m = Ui.col(a); LinearLayout h = Ui.row(a); h.addView(Ui.text(a, ct == null ? "Other" : ct.name, 14.5f, Ui.ink, true), Ui.weight(1)); h.addView(Ui.text(a, Fmt.money(v) + "  " + pct + "%", 13, Ui.muted, true)); m.addView(h);
     Charts.Pace bar = new Charts.Pace(a, v / (float) es.get(0).getValue(), -1, pal[i % pal.length], Ui.surface2); m.addView(bar, Ui.lp(-1, Ui.dp(16))); row.addView(m, Ui.weight(1)); final int ri = i; Ui.tap(row, () -> categoryEntries(a, esF, nF, ri, pFrom, pTo)); cc.addView(row); }
   }
@@ -79,6 +64,21 @@ final class InsightsPage {
   for (int i = 0; i < 6; i++) ml[i] = Fmt.monthShort(first.plusMonths(i));
   LinearLayout tc = Ui.card(a); LinearLayout lg = Ui.row(a); lg.addView(dot(a, Ui.dark ? 0xFF3A3E49 : 0xFFD9D2C2), Ui.lp(Ui.dp(10), Ui.dp(10))); lg.addView(Ui.text(a, "  Income      ", 12, Ui.muted, true)); lg.addView(dot(a, Ui.dark ? Ui.accent : Ui.ink), Ui.lp(Ui.dp(10), Ui.dp(10))); lg.addView(Ui.text(a, "  Spent", 12, Ui.muted, true)); tc.addView(lg);
   tc.addView(new Charts.Pairs(a, mi, mo, ml), Ui.lpm(-1, Ui.dp(170), 0, 12, 0, 0)); c.addView(tc);
+
+  LinearLayout more = Ui.card(a); more.setPadding(Ui.dp(18), Ui.dp(2), Ui.dp(18), Ui.dp(2));
+  more.addView(Settings.item(a, "chart", "Year report", "Months, totals, compare", () -> YearReport.open(a))); more.addView(Ui.divider(a));
+  more.addView(Settings.item(a, "wallet", "Net worth", "Accounts and dues", () -> NetWorth.open(a))); more.addView(Ui.divider(a));
+  more.addView(Settings.item(a, "repeat", "Subscriptions", "Repeating charges", () -> Subscriptions.open(a))); more.addView(Ui.divider(a));
+  more.addView(Settings.item(a, "upload", "Share month summary", null, () -> {
+   android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, summary(db, ym));
+   a.launchExternal(android.content.Intent.createChooser(i, "Share month summary"));
+  }));
+  more.addView(Ui.divider(a)); more.addView(Settings.item(a, "spark", "Ask Hisab AI", "Ask about your money, add entries by chat", () -> ChatPage.open(a)));
+  c.addView(more, Ui.lpm(-1, -2, 0, 22, 0, 14));
+  if (RoundUp.step(db) > 0) { LinearLayout ru = Ui.card(a); ru.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
+   LinearLayout rr = Ui.row(a); rr.addView(Ui.text(a, "Round-up pot", 13, Ui.muted, true), Ui.weight(1)); rr.addView(Ui.big(a, Fmt.money(RoundUp.pot(db)), 20, Ui.ink)); ru.addView(rr);
+   ru.addView(Ui.text(a, "Spare change if every expense rounded up - counted, not moved.", 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
+   c.addView(ru, Ui.lpm(-1, -2, 0, 0, 0, 10)); }
 
   // compare with last month
   YearMonth pm = ym.minusMonths(1); Map<Long, Long> prev = db.expenseByCat(Fmt.from(pm), Fmt.to(pm));
@@ -108,7 +108,7 @@ final class InsightsPage {
      if (v > 0) cell.setBackground(Ui.shape((alpha << 24) | (Ui.accent & 0xFFFFFF), 10)); day++; }
     gRow.addView(cell, Ui.weight(1)); cell.getLayoutParams().height = Ui.dp(34); }
    hc.addView(gRow); }
-  if (maxDay > 0) hc.addView(Ui.text(a, "Days shaded darker had more spending. Deepest: " + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
+  if (maxDay > 0) hc.addView(Ui.text(a, (Ui.dark ? "Brighter days had more spending. Highest: " : "Darker days had more spending. Highest: ") + Fmt.money(maxDay) + " in one day.", 12.5f, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
   c.addView(hc);
 
   // cash vs digital split
@@ -117,9 +117,9 @@ final class InsightsPage {
   if (out > 0) { c.addView(Kit.sectionHead(a, "Cash or digital", null, null)); LinearLayout kc = Ui.card(a);
    LinearLayout kr = Ui.row(a); kr.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
    LinearLayout k1 = Ui.col(a); k1.addView(Ui.text(a, "Cash", 13, Ui.muted, true)); k1.addView(Ui.big(a, Fmt.money(cashOut), 20, Ui.ink)); kr.addView(k1, Ui.weight(1));
-   LinearLayout k2 = Ui.col(a); k2.addView(Ui.text(a, "Digital (bank, card, wallet)", 13, Ui.muted, true)); k2.addView(Ui.big(a, Fmt.money(digOut), 20, Ui.ink)); kr.addView(k2, Ui.weight(1)); kc.addView(kr);
+   LinearLayout k2 = Ui.col(a); k2.addView(Ui.text(a, "Digital", 13, Ui.muted, true)); k2.addView(Ui.big(a, Fmt.money(digOut), 20, Ui.ink)); kr.addView(k2, Ui.weight(1)); kc.addView(kr);
    kc.addView(new Charts.Pace(a, out > 0 ? cashOut / (float) out : 0, -1, Ui.accent, Ui.surface2), Ui.lpm(-1, Ui.dp(16), 0, 4, 0, 0));
-   kc.addView(Ui.text(a, "Read from the account each entry uses - UPI itself is not tracked.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
+   kc.addView(Ui.text(a, "Digital covers bank, card and wallet. Read from the account each entry uses - UPI itself is not tracked.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 8, 0, 0));
    c.addView(kc); }
 
   // frequent

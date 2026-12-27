@@ -40,7 +40,7 @@ final class Trips {
     LinearLayout card = Ui.card(a); card.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
     LinearLayout h = Ui.row(a); h.addView(Ui.text(a, t.name, 16, Ui.ink, true), Ui.weight(1)); h.addView(Ui.big(a, Fmt.money(tot[0]), 20, Ui.ink)); card.addView(h);
     StringBuilder sub = new StringBuilder(); sub.append(tot[1]).append(tot[1] == 1 ? " entry" : " entries");
-    if (!t.from.isEmpty()) { sub.append(" - ").append(Fmt.dayLabel(t.from)); if (!t.to.isEmpty()) { sub.append(" to ").append(Fmt.dayLabel(t.to)); long days = Math.max(1, ChronoUnit.DAYS.between(LocalDate.parse(t.from), LocalDate.parse(t.to)) + 1); sub.append(" - ").append(Fmt.money(tot[0] / days)).append(" a day"); } }
+    if (!t.from.isEmpty()) { sub.append(" - ").append(Fmt.dayLabel(t.from)); if (!t.to.isEmpty()) { sub.append(" to ").append(Fmt.dayLabel(t.to)); long days = Math.max(1, ChronoUnit.DAYS.between(Fmt.dateOr(t.from, LocalDate.now()), Fmt.dateOr(t.to, LocalDate.now())) + 1); sub.append(" - ").append(Fmt.money(tot[0] / days)).append(" a day"); } }
     card.addView(Ui.text(a, sub.toString(), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
     card.addView(Ui.text(a, "Tap the tag trip:" + t.name.toLowerCase(Locale.US) + " when adding an entry", 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
     card.addView(Speech.button(a, "Read out", () -> Speech.say(a, Speech.tripLine(t.name, tot[0], tot[1]))), Ui.lpm(-1, -2, 0, 8, 0, 0));

@@ -12,6 +12,11 @@ final class Settings {
  static final String UPDATE_HELP = "Back up, uninstall once, install the new build, restore. This happens once because the signing key changed. Your data stays safe only if you make a backup first.";
  private Settings() {}
 
+ static String bgValue(MainActivity a) {
+  if (Bg.isDefault(a.db)) return L.t("Default");
+  if (Bg.isPhoto(a.db)) return L.t("My photo");
+  return L.t(Bg.name(Bg.id(a.db)));
+ }
  static View item(MainActivity a, String icon, String title, String value, Runnable tap) { return item(a, icon, title, value, null, tap); }
  /** Settings row: icon, title with the value as a small line under it (so long values never squeeze the title), and a chevron. */
  static View item(MainActivity a, String icon, String title, String value, String info, Runnable tap) {
@@ -127,7 +132,7 @@ final class Settings {
      if (si > 0) hub.addView(Ui.divider(a));
      hub.addView(item(a, secs[si][0], secs[si][1], secs[si][2], () -> { a.settingsSection = id; open(a); a.settingsSection = ""; }));
     }
-    hub.addView(Ui.divider(a)); View coffee = item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
+    hub.addView(Ui.divider(a)); View coffee = item(a, "gift", L.t("Buy the developer a coffee"), L.t("Optional. Scan a UPI QR code"), () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
     c.addView(hub);
     return;
    }
@@ -135,7 +140,7 @@ final class Settings {
 
    if (sec.equals("look")) {
    LinearLayout look = Ui.card(a); look.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
-   look.addView(item(a, "moon", "Appearance", db.pref("appearance", "System"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
+   look.addView(item(a, "moon", "Appearance", db.pref("appearance", "Light"), () -> choose(a, "Appearance", "appearance", new String[]{"System", "Light", "Dark"}, db.pref("appearance", "System"), true)));
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Colour theme", db.pref("palette", Palettes.DEFAULT), () -> choose(a, "Colour theme", "palette", Palettes.choices(), db.pref("palette", Palettes.DEFAULT), true)));
    look.addView(paletteSwatches(a));
@@ -185,19 +190,23 @@ final class Settings {
    look.addView(Ui.divider(a));
    look.addView(item(a, "spark", "Custom accent colour", db.pref("accent", "Lime").equals("Custom") ? db.pref("accentHex", "#C7F23A") : "Off", () -> customAccent(a)));
    look.addView(Ui.divider(a));
+   look.addView(item(a, "camera", "Background", bgValue(a), () -> BgPicker.open(a)));
+   look.addView(Ui.divider(a));
+   look.addView(item(a, "glasses", "Glass", db.flag("glassUi", false) ? "On" : "Off", () -> BgPicker.glass(a)));
+   look.addView(Ui.divider(a));
    look.addView(item(a, "home", "Customise Home screen", null, () -> HomeCustom.open(a))); c.addView(look);
    }
 
    if (sec.equals("ai")) {
    LinearLayout ai = Ui.card(a); ai.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(6));
-   ai.addView(item(a,"bell","Ask Hisab AI","Chat with a model on this phone",()->ChatPage.open(a))); ai.addView(Ui.divider(a));
+   ai.addView(item(a,"spark","Ask Hisab AI","Chat with a model on this phone",()->ChatPage.open(a))); ai.addView(Ui.divider(a));
    ai.addView(item(a,"download","AI models","Download, delete, phone check",()->ModelsPage.open(a))); ai.addView(Ui.divider(a));
-   Privacy.toggle(a,ai,"Read my Hisab data","chatRead",false,()->{});
+   Privacy.toggle(a,ai,"Read my Hisab data","chatRead",true,()->{});
    ai.addView(Ui.text(a,"The model sees your numbers. Hisab works them out exactly; the model only words them. Off: the model never sees your data.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
-   Privacy.toggle(a,ai,"Write to my Hisab data","chatWrite",false,()->{});
+   Privacy.toggle(a,ai,"Write to my Hisab data","chatWrite",true,()->{});
    ai.addView(Ui.text(a,"Chat can add, edit or delete entries, always with a Confirm card first.",12,Ui.muted,false),Ui.lpm(-1,-2,0,0,0,8));
    Privacy.toggle(a,ai,"Hisab brain (offline helper for chat)","brainOn",true,null);
-   Privacy.toggle(a,ai,"Store chat history on this phone","chatSave",false,()->{ a.db.setPref("chatAsked","1"); if(!a.db.flag("chatSave",false)) a.db.setPref("chatLog",""); });
+   Privacy.toggle(a,ai,"Keep chat memory on this phone","chatSave",true,()->{ a.db.setPref("chatAsked","1"); if(!a.db.flag("chatSave",false)) a.db.setPref("chatLog",""); });
    ai.addView(Ui.divider(a)); ai.addView(item(a,"settings","Speed and threads","Engine details, threads, speed test",()->ChatPage.settings(a)));
    c.addView(ai);
    }
@@ -256,7 +265,7 @@ final class Settings {
    mo.addView(item(a, "calendar", "Date format", dateStyleName(db.pref("dateStyle", "DMY")), () -> { List<String> labels = Arrays.asList("24 Nov", "Nov 24", "24.11.2026"), codes = Arrays.asList("DMY", "MDY", "NUM"); Sheets.pick(a, "Date format", labels, null, codes.indexOf(db.pref("dateStyle", "DMY")), i -> { db.setPref("dateStyle", codes.get(i)); a.restyle(); }); }));
    mo.addView(Ui.divider(a));
    mo.addView(item(a,"sms","Bank SMS balances","Experimental",()->BankSms.open(a)));
-   mo.addView(Ui.divider(a)); View upi=item(a,"bell","UPI payment alerts","Optional. Off until you switch it on",()->UpiPage.open(a)); upi.setTag("upiItem"); mo.addView(upi); c.addView(mo);
+   mo.addView(Ui.divider(a)); View upi=item(a,"bell",L.t("UPI payment alerts"),"Optional. Off until you switch it on",()->UpiPage.open(a)); upi.setTag("upiItem"); mo.addView(upi); c.addView(mo);
    }
 
    if (sec.equals("remind")) {
@@ -271,7 +280,8 @@ final class Settings {
    rs.setOnCheckedChangeListener((v, on) -> { db.setPref("remind", on ? "1" : "0"); if (on && Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5); Reminders.schedule(a, db); });
    rm.addView(rr);
    rm.addView(Ui.divider(a));
-   int mins = Integer.parseInt(db.pref("remindAt", "1230"));
+   int minsRaw = 1230; try { minsRaw = Integer.parseInt(db.pref("remindAt", "1230")); } catch (Exception ignored) { }
+   final int mins = minsRaw < 0 || minsRaw > 1439 ? 1230 : minsRaw;
    rm.addView(item(a, "calendar", "Time", String.format(Locale.US, "%d:%02d %s", (mins / 60 + 11) % 12 + 1, mins % 60, mins / 60 >= 12 ? "PM" : "AM"), () -> new android.app.TimePickerDialog(a, (v, h, mi) -> { db.setPref("remindAt", "" + (h * 60 + mi)); Reminders.schedule(a, db); a.refresh(); }, mins / 60, mins % 60, false).show()));
    rm.addView(Ui.divider(a));
    rm.addView(item(a, "people", "Money due reminders", db.flag("autoRemind", false) ? "On" : "Off", () -> AutoRemind.open(a)));
@@ -298,25 +308,29 @@ final class Settings {
    da.addView(item(a,"ledger","Trash bin",null,()->Trash.open(a)));da.addView(Ui.divider(a));
    da.addView(item(a,"lock","Encrypted backup",null,()->Backup.password(a,true)));da.addView(Ui.divider(a));
    da.addView(item(a,"download","Restore encrypted backup",null,()->Backup.password(a,false)));da.addView(Ui.divider(a));
+   da.addView(item(a, "spark", "On-device reader", OcrSettings.value(a), "Hisab reads bill photos and screenshots on this phone with PP-OCRv6 small, a free and open-source reader. The two model files are downloaded once and checked against their published SHA-256. Nothing is uploaded.", () -> OcrSettings.open(a)));da.addView(Ui.divider(a));
    if (Undo.available(a, System.currentTimeMillis())) { da.addView(item(a, "download", "Undo last import, clear or restore", null, "Brings back your entries, people and settings as they were before. Available for 24 hours.", () -> Sheets.confirm(a, "Undo last import, clear or restore", L.t("Brings back your entries, people and settings as they were before. Available for 24 hours."), "Undo", () -> Undo.undoNow(a)))); da.addView(Ui.divider(a)); }
-   da.addView(item(a, "google", "Google Drive backup", DriveBackup.toggleValue(DriveBackup.enabled(db), DriveBackup.account(db)), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> DriveBackup.toggle(a)));
+   in.aicon.hisab.platform.CloudBackupProvider cb = in.aicon.hisab.platform.Platform.backup();
+   if (cb.available(a)) {
+   da.addView(item(a, "google", "Google Drive backup", cb.toggleValue(db), "Keeps a copy of everything in the hidden app-data folder of your own Google Drive. After every change you make, the copy is updated to match this phone exactly, including deletions. Only you can see it.", () -> cb.toggle(a)));
    da.addView(Ui.divider(a));
+   }
     da.addView(item(a, "bell", "Touch and motion", "Vibration and reduce motion", () -> touchAndMotion(a)));
     da.addView(Ui.divider(a));
     da.addView(item(a, "user", "Profiles", "Active: " + Profiles.name(a, Profiles.active(a)), () -> Profiles.open(a)));
     da.addView(Ui.divider(a));
     da.addView(item(a, "chart", "Pie colours", "Choose the colour of each slice", () -> PieColors.open(a)));
     da.addView(Ui.divider(a));
-   if (DriveBackup.enabled(db)) {
-    da.addView(item(a, "upload", "Back up to Google Drive now", DriveBackup.backupNowValue(DriveBackup.lastBackupAt(db), DriveBackup.errorAt(db)), "Uploads a fresh copy of all your entries, accounts and attached bills to your own Google Drive right now. Backups also happen on their own after every change.", () -> DriveBackup.backupNow(a, false)));
+   if (cb.available(a) && cb.enabled(db)) {
+    da.addView(item(a, "upload", "Back up to Google Drive now", cb.backupNowValue(db), "Uploads a fresh copy of all your entries, accounts and attached bills to your own Google Drive right now. Backups also happen on their own after every change.", () -> cb.backupNow(a, false)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "download", "Restore from Google Drive", "Replaces everything on this phone", "Puts the Google Drive copy back on this phone. Everything currently on this phone, including attached photos, is replaced by the backup.", () -> DriveBackup.restoreNow(a)));
+    da.addView(item(a, "download", "Restore from Google Drive", "Replaces everything on this phone", "Puts the Google Drive copy back on this phone. Everything currently on this phone, including attached photos, is replaced by the backup.", () -> cb.restoreNow(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "upload", "Backup limits", "Wi-Fi only, gap between uploads, daily cap", () -> Kit.page(a, "Backup limits", null, null, vc -> { Privacy.toggle(a, vc, "Upload on Wi-Fi only", "driveWifiOnly", false, () -> { }); vc.addView(Ui.text(a, "Automatic uploads wait at least " + DrivePolicy.gapMin(db) + " minutes between each other and stop after " + DrivePolicy.cap(db) + " a day. Anything blocked goes up the next time Hisab opens or closes. Back up now is never limited.", 13, Ui.muted, false)); })));
+    da.addView(item(a, "upload", "Backup limits", "Wi-Fi only, gap between uploads, daily cap", () -> cb.openLimits(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "upload", "Include photos and PDFs", DriveBackup.images(db) ? "On" : "Off", "Attached bill photos and PDFs go into the Drive copy too. Turn off to keep the backup small.", () -> DriveBackup.imagesSwitch(a)));
+    da.addView(item(a, "upload", "Include photos and PDFs", cb.images(db) ? "On" : "Off", "Attached bill photos and PDFs go into the Drive copy too. Turn off to keep the backup small.", () -> cb.imagesSwitch(a)));
     da.addView(Ui.divider(a));
-    da.addView(item(a, "lock", "Encrypt my backup with a password", DriveBackup.encrypted(db) ? "On" : "Off", "Off: restoring needs only your Google sign-in. On: the Drive copy is scrambled with your password, which Hisab keeps only on this phone and cannot recover for you.", () -> DriveBackup.encryptSwitch(a)));
+    da.addView(item(a, "lock", "Encrypt my backup with a password", cb.encrypted(db) ? "On" : "Off", "Off: restoring needs only your Google sign-in. On: the Drive copy is scrambled with your password, which Hisab keeps only on this phone and cannot recover for you.", () -> cb.encryptSwitch(a)));
     da.addView(Ui.divider(a));
    }
    da.addView(item(a, "share", "Export entries as CSV", "A spreadsheet of your entries to share or save", "Sends all your entries as a CSV file that spreadsheet apps like Excel and Google Sheets can open. Nothing is uploaded anywhere; you choose where it goes.", () -> exportCsv(a)));
@@ -354,13 +368,14 @@ final class Settings {
    ab.addView(vt);
    vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n);  });
    String st = a.db.pref("startOpenMs", ""); if (!st.isEmpty()) ab.addView(Ui.text(a, "Last start: opened in " + st + " ms, first screen in " + a.db.pref("startScreenMs", "?") + " ms", 12, Ui.muted, false));
+   if (in.aicon.hisab.platform.Platform.update().canUpdate()) { ab.addView(item(a, "download", "Check for updates", "From Hisab's GitHub releases", "Asks GitHub for the newest release. If it is newer than this build, Hisab downloads it, checks its SHA-256 and hands it to Android's installer.", () -> in.aicon.hisab.platform.Platform.update().checkAndOffer(a))); ab.addView(Ui.divider(a)); }
    ab.addView(item(a, "info", "Install says a different certificate?", "Steps for the one-time update after the signing key changed", () -> Sheets.confirm(a, "Install says a different certificate?", UPDATE_HELP, "Got it", () -> { })));
    ab.addView(item(a, "bell", "Last problem", "Shows what went wrong if the app closed. Stays on this phone", () -> CrashLog.show(a)));
    ab.addView(Ui.divider(a), Ui.lpm(-1, -2, 0, 14, 0, 0));
    ab.addView(item(a, "share", "Share Hisab with a friend", "Recommend the app and how to install it", () -> shareHisab(a)));
    ShareBloom bloom = new ShareBloom(a, "Share", () -> shareHisab(a));
    ab.addView(bloom, Ui.lpm(-2, Ui.dp(44), 0, 4, 0, 10));
-   ab.addView(item(a, "gift", "Buy the developer a coffee", "Optional. Scan a UPI QR code", () -> Brand.supportPage(a)));
+   ab.addView(item(a, "gift", L.t("Buy the developer a coffee"), L.t("Optional. Scan a UPI QR code"), () -> Brand.supportPage(a)));
    ab.addView(item(a, "info", "Section guides", "Short explanations, shown once per section · tap to see them again", () -> { a.db.getWritableDatabase().delete("prefs", "k LIKE 'infoSeen_%'", null); a.toast("Guides will show again when you open each section", null); a.refresh(); }));
    c.addView(ab);
    LinearLayout note=Ui.card(a);

@@ -61,7 +61,8 @@ final class LedgerPage {
 
   // search + calendar toggle
   LinearLayout sr = Ui.row(a);
-  LiveSearch ls = new LiveSearch(a, "Search notes, tags, amounts", a.ledgerQuery, q -> { a.ledgerQuery = q; a.tabHost.removeAllViews(); View v = LedgerPage.build(a); a.tabHost.addView(v); EditText ne = v.findViewWithTag("q"); if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); } });
+  LiveSearch ls = new LiveSearch(a, "Search entries...", a.ledgerQuery, q -> { a.ledgerQuery = q; a.tabHost.removeAllViews(); View v = LedgerPage.build(a); a.tabHost.addView(v); EditText ne = v.findViewWithTag("q"); if (ne != null) { ne.requestFocus(); ne.setSelection(ne.getText().length()); } });
+  ls.startOpen();
   sr.addView(ls, Ui.weight(1));
   FrameLayout cal = Ui.badge(a, "calendar", 44, a.ledgerCalendar ? Ui.accent : Ui.surface2, a.ledgerCalendar ? Ui.onAccent : Ui.ink); sr.addView(cal, Ui.lp(Ui.dp(44), Ui.dp(44))); cal.setContentDescription(L.t("Calendar view")); Ui.tap(cal, () -> { a.ledgerCalendar = !a.ledgerCalendar; a.refresh(); });
   FrameLayout fb = Ui.badge(a, "filter", 44, filtersOn(a) ? Ui.accent : Ui.surface2, filtersOn(a) ? Ui.onAccent : Ui.ink); sr.addView(fb, Ui.lp(Ui.dp(44), Ui.dp(44))); fb.setContentDescription(L.t("More filters")); fb.setTag("filterBtn"); Ui.tap(fb, () -> filterSheet(a));
@@ -70,7 +71,7 @@ final class LedgerPage {
   for (String[] f : FILTERS) { TextView p = Ui.pill(a, f[1], a.ledgerFilter.equals(f[0])); pr.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(p, () -> { a.ledgerFilter = f[0]; a.refresh(); }); }
   hs.addView(pr); c.addView(hs);
 
-  if (a.ledgerCalendar) { LinearLayout cc = Ui.card(a); Charts.Heat h = new Charts.Heat(a, ym, spend, a.ledgerDay, d -> { a.ledgerDay = a.ledgerDay == d ? 0 : d; a.refresh(); }); cc.addView(h, new LinearLayout.LayoutParams(-1, -2)); cc.addView(Ui.text(a, a.ledgerDay > 0 ? "Showing day " + a.ledgerDay + ". Tap it again to clear." : "Darker days are where you spent more. Tap a day.", 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0)); c.addView(cc, Ui.lpm(-1, -2, 0, 14, 0, 0)); }
+  if (a.ledgerCalendar) { LinearLayout cc = Ui.card(a); Charts.Heat h = new Charts.Heat(a, ym, spend, a.ledgerDay, d -> { a.ledgerDay = a.ledgerDay == d ? 0 : d; a.refresh(); }); cc.addView(h, new LinearLayout.LayoutParams(-1, -2)); cc.addView(Ui.text(a, a.ledgerDay > 0 ? "Showing day " + a.ledgerDay + ". Tap it again to clear." : (Ui.dark ? "Brighter days are where you spent more. Tap a day." : "Darker days are where you spent more. Tap a day."), 12, Ui.muted, false), Ui.lpm(-2, -2, 0, 10, 0, 0)); c.addView(cc, Ui.lpm(-1, -2, 0, 14, 0, 0)); }
 
   Map<Long, Store.Cat> cats = db.categoryMap(); Map<Long, Store.Acc> accs = Kit.accMap(db); Map<Long, Store.Person> people = Kit.peopleMap(db);
   String q = a.ledgerQuery.trim().toLowerCase(Locale.ROOT); long amt = amountQuery(q); syncPaging(a, q);
@@ -166,9 +167,9 @@ final class LedgerPage {
    Sheets.pick(a, "Category", labels, icons, sel, i -> { a.ledgerCat = i == 0 ? 0 : all.get(i - 1).id; a.swap(() -> filterSheet(a)); });
   });
   TextView from = Ui.button(a, a.ledgerFrom.isEmpty() ? "From any date" : "From " + a.ledgerFrom, false); c.addView(from, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(from, () -> DateSheet.show(a, a.ledgerFrom.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerFrom), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
+  Ui.tap(from, () -> DateSheet.show(a, Fmt.dateOr(a.ledgerFrom, LocalDate.now()), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
   TextView to = Ui.button(a, a.ledgerTo.isEmpty() ? "To any date" : "To " + a.ledgerTo, false); c.addView(to, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(to, () -> DateSheet.show(a, a.ledgerTo.isEmpty() ? LocalDate.now() : LocalDate.parse(a.ledgerTo), d -> { a.ledgerTo = d.toString(); a.swap(() -> filterSheet(a)); }));
+  Ui.tap(to, () -> DateSheet.show(a, Fmt.dateOr(a.ledgerTo, LocalDate.now()), d -> { a.ledgerTo = d.toString(); a.swap(() -> filterSheet(a)); }));
   EditText min = Sheets.field(a, "At least (amount, optional)", a.ledgerMin > 0 ? "" + (a.ledgerMin / 100.0) : "", Sheets.NUMBER); c.addView(min, Ui.lpm(-1, -2, 0, 8, 0, 0));
   EditText max = Sheets.field(a, "At most (amount, optional)", a.ledgerMax > 0 ? "" + (a.ledgerMax / 100.0) : "", Sheets.NUMBER); c.addView(max, Ui.lpm(-1, -2, 0, 8, 0, 0));
   TextView apply = Ui.button(a, "Apply", true); c.addView(apply, Ui.lpm(-1, -2, 0, 12, 0, 0));

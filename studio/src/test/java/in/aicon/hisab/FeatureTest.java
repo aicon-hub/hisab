@@ -16,8 +16,9 @@ public class FeatureTest {
   byte[] source=Backup.snapshot(a.db);byte[] encrypted=Backup.crypt(source,"test-only-passphrase".toCharArray(),true);assertFalse(new String(encrypted,StandardCharsets.UTF_8).contains("Salary"));
   byte[] decrypted=Backup.crypt(encrypted,"test-only-passphrase".toCharArray(),false);assertArrayEquals(source,decrypted);
   a.db.wipe();a.db.seedBasics();Backup.restore(a.db,decrypted);assertTrue(a.db.hasData());assertEquals("0",a.db.pref("smsEnabled",""));
-  try{Backup.crypt(encrypted,"wrong-password".toCharArray(),false);fail();}catch(javax.crypto.AEADBadTagException expected){}
-  encrypted[40]^=1;try{Backup.crypt(encrypted,"test-only-passphrase".toCharArray(),false);fail();}catch(javax.crypto.AEADBadTagException expected){}
+  /* A wrong password and a changed byte both fail. The app turns the crypto exception into an IOException with a message it can show, so that is what the callers see. */
+  try{Backup.crypt(encrypted,"wrong-password".toCharArray(),false);fail();}catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Wrong password"));}
+  encrypted[40]^=1;try{Backup.crypt(encrypted,"test-only-passphrase".toCharArray(),false);fail();}catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Wrong password"));}
  }
  @Test public void failedRestoreRollsBackAllTables() throws Exception {
   byte[] before=Backup.snapshot(a.db);org.json.JSONObject bad=new org.json.JSONObject(new String(before,StandardCharsets.UTF_8));bad.getJSONArray("tx").getJSONObject(0).put("day","not-a-date");

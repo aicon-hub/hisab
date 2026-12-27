@@ -10,7 +10,7 @@ import java.util.*;
 final class EntrySheet {
  private EntrySheet() {}
 
- static final class S { String kind; StringBuilder expr = new StringBuilder(); long account, dest, cat, person; LocalDate day = LocalDate.now(); String note = ""; String tags = ""; long id; }
+ static final class S { String kind; StringBuilder expr = new StringBuilder(); long account, dest, cat, person; LocalDate day = LocalDate.now(); String note = ""; String tags = ""; long id; String fxCode = "", fxRate = "", fxDay = "", fxSrc = ""; }
 
  /** Whole-number digits one amount may hold. Ledger.parse refuses more than 10, so typing stops there instead of failing later with a wrong message. */
  static final int MAX_INT_DIGITS = 10;
@@ -27,7 +27,7 @@ final class EntrySheet {
  static void open(MainActivity a, String kind, Store.Tx edit) {
   S s = new S(); Store db = a.db; List<Store.Acc> accs = db.accounts(); if (accs.isEmpty()) { a.toast("Add an account first", null); return; }
   s.kind = kind; s.account = accs.get(0).id; long last = Long.parseLong(db.pref("lastAcc", "0")); for (Store.Acc x : accs) if (x.id == last) s.account = x.id;
-  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = LocalDate.parse(edit.day); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; }
+  if (edit != null) { s.id = edit.id; s.kind = edit.kind; s.expr.append(Ledger_plain(edit.amount)); s.account = edit.account; s.dest = edit.dest; s.cat = edit.cat; s.person = edit.person; s.day = LocalDate.parse(edit.day); s.note = edit.note; s.tags = edit.tags == null ? "" : edit.tags; s.fxCode = edit.fxCode; s.fxRate = edit.fxRate; s.fxDay = edit.fxDay; s.fxSrc = edit.fxSrc; }
   else if (accs.size() > 1) s.dest = accs.get(1).id == s.account ? accs.get(0).id : accs.get(1).id;
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null;
@@ -43,11 +43,19 @@ final class EntrySheet {
   LinearLayout meta = Ui.col(a), cats = Ui.col(a); TextView[] amountTv = new TextView[1], subTv = new TextView[1]; EditText note;
   Runnable[] renderAll = new Runnable[1];
   // type pills
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pills = Ui.row(a);
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pills = Ui.row(a); pills.setPadding(0, 0, Ui.dp(2), 0);
   String[][] ks = {{"expense", "Spent"}, {"income", "Income"}, {"transfer", "Move"}, {"lent", "Lent"}, {"borrowed", "Borrowed"}};
-  for (String[] k : ks) { TextView p = Ui.pill(a, k[1], s.kind.equals(k[0])); p.setTag(k[0]); pills.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(p, () -> { if (s.id > 0 && (s.kind.startsWith("repay"))) return; s.kind = k[0]; if (s.cat != 0 && db.categoryMap().get(s.cat) != null && !db.categoryMap().get(s.cat).kind.equals(k[0])) s.cat = 0; for (int i = 0; i < pills.getChildCount(); i++) { TextView q = (TextView) pills.getChildAt(i); boolean on = q.getTag().equals(s.kind); q.setTextColor(on ? Ui.onAccent : Ui.ink); q.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); } renderAll[0].run(); }); }
+  for (String[] k : ks) { TextView p = kindPill(a, k[1], s.kind.equals(k[0])); p.setTag(k[0]); pills.addView(p, Ui.lpm(-2, -2, 0, 0, 6, 0)); Ui.tap(p, () -> { if (s.id > 0 && (s.kind.startsWith("repay"))) return; s.kind = k[0]; if (s.cat != 0 && db.categoryMap().get(s.cat) != null && !db.categoryMap().get(s.cat).kind.equals(k[0])) s.cat = 0; for (int i = 0; i < pills.getChildCount(); i++) { TextView q = (TextView) pills.getChildAt(i); boolean on = q.getTag().equals(s.kind); q.setTextColor(on ? Ui.onAccent : Ui.ink); q.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); } renderAll[0].run(); }); }
   if (s.kind.startsWith("repay")) { TextView p = Ui.pill(a, Kit.kindName(s.kind), true); pills.addView(p); }
   hs.addView(pills); c.addView(hs, Ui.lpm(-1, -2, 0, 14, 0, 6));
+  /* A bill photo belongs in Add money, not three taps away in Settings. */
+  LinearLayout scanRow = Ui.row(a); scanRow.setTag("entryScanBill");
+  scanRow.setBackground(Ui.outline(0, Ui.line, 16, 1)); scanRow.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
+  scanRow.addView(Ui.icon(a, "camera", 18, Ui.ink), Ui.lpm(Ui.dp(18), Ui.dp(18), 0, 0, 10, 0));
+  scanRow.addView(Ui.text(a, "Scan a bill photo", 13, Ui.ink, true), Ui.weight(1));
+  scanRow.addView(Ui.text(a, "Items and GST", 11.5f, Ui.muted, false));
+  Ui.tap(scanRow, () -> BillScan.open(a));
+  c.addView(scanRow, Ui.lpm(-1, -2, 0, 2, 0, 0));
   // amount
   LinearLayout ar = Ui.row(a); ar.setPadding(Ui.dp(4), Ui.dp(10), Ui.dp(4), Ui.dp(2));
   TextView sym = Ui.big(a, Fmt.symbol.trim(), 26, Ui.muted); ar.addView(sym, Ui.lpm(-2, -2, 0, 0, 10, 0));
@@ -90,6 +98,9 @@ final class EntrySheet {
  }
  static void okIcon(View key, S s) {}
 
+ /** What the Foreign panel starts from: this entry's own date, and the rate it already carries. */
+ static TravelFx.Seed fxSeed(S s) { TravelFx.Seed seed = new TravelFx.Seed(); seed.entry = s.day; seed.code = s.fxCode; seed.rate = s.fxRate; seed.day = s.fxDay; seed.src = s.fxSrc; return seed; }
+
  static void renderMeta(MainActivity a, S s, LinearLayout meta, MainActivity.Layer[] ref) {
   meta.removeAllViews(); Store db = a.db; List<Store.Acc> accs = db.accounts(); Map<Long, Store.Acc> am = Kit.accMap(db); Map<Long, Store.Person> pm = Kit.peopleMap(db);
   LinearLayout row = Ui.row(a); HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); hs.addView(row);
@@ -97,11 +108,12 @@ final class EntrySheet {
   row.addView(chip(a, "wallet", (transfer ? "From " : "") + (am.get(s.account) == null ? "Account" : am.get(s.account).name), () -> { List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < accs.size(); i++) { n.add(accs.get(i).name + "   " + Privacy.amount(db,accs.get(i),db.balance(accs.get(i)))); ic.add(accs.get(i).kind.equals("cash") ? "cash" : accs.get(i).kind.equals("bank") ? "bank" : accs.get(i).kind.equals("card") ? "card" : "wallet"); if (accs.get(i).id == s.account) sel = i; } Sheets.pick(a, "Account", n, ic, sel, i -> { s.account = accs.get(i).id; renderMeta(a, s, meta, ref); }); }));
   if (transfer) row.addView(chip(a, "right", "To " + (am.get(s.dest) == null ? "Account" : am.get(s.dest).name), () -> { List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < accs.size(); i++) { n.add(accs.get(i).name); ic.add("wallet"); if (accs.get(i).id == s.dest) sel = i; } Sheets.pick(a, "Move to", n, ic, sel, i -> { s.dest = accs.get(i).id; renderMeta(a, s, meta, ref); }); }));
   row.addView(chip(a, "calendar", Fmt.dayLabel(s.day.toString()), () -> DateSheet.show(a, s.day, d -> { s.day = d; renderMeta(a, s, meta, ref); })));
-  if (!transfer && !people) row.addView(chip(a, "globe", "Foreign", () -> TravelFx.ask(a, (home, text) -> {
-   s.expr.setLength(0); s.expr.append(Ledger.plain(home));
-   View root = meta.getRootView(); View tv = root.findViewWithTag("entryAmount"); if (tv instanceof TextView) { ((TextView) tv).setText(Ledger.plain(home)); ((TextView) tv).setTextColor(Ui.ink); }
-   s.note = s.note == null || s.note.isEmpty() ? text : s.note + " " + text;
+  if (!transfer && !people) row.addView(chip(a, "globe", "Foreign", () -> TravelFx.ask(a, db, fxSeed(s), p -> {
+   s.expr.setLength(0); s.expr.append(Ledger.plain(p.home));
+   View root = meta.getRootView(); View tv = root.findViewWithTag("entryAmount"); if (tv instanceof TextView) { ((TextView) tv).setText(Ledger.plain(p.home)); ((TextView) tv).setTextColor(Ui.ink); }
+   s.note = s.note == null || s.note.isEmpty() ? p.note : s.note + " " + p.note;
    View nv = root.findViewWithTag("entryNote"); if (nv instanceof EditText) ((EditText) nv).setText(s.note);
+   s.fxCode = p.code; s.fxRate = p.rate; s.fxDay = p.day; s.fxSrc = p.src;
   })));
   row.addView(infoChip(a));
   if (people) row.addView(chip(a, "user", pm.get(s.person) == null ? "Choose person" : pm.get(s.person).name, () -> { List<Store.Person> ps = db.people(); List<String> n = new ArrayList<>(), ic = new ArrayList<>(); int sel = -1; for (int i = 0; i < ps.size(); i++) { n.add(ps.get(i).name); ic.add("user"); if (ps.get(i).id == s.person) sel = i; } n.add("New from contacts"); ic.add("people"); n.add("New by name"); ic.add("plus"); final int cnt = ps.size();
@@ -111,7 +123,7 @@ final class EntrySheet {
  /** A small hint chip next to the account/date chips: explains what they do, for new users. */
  static View infoChip(MainActivity a) {
   LinearLayout l = Ui.row(a); l.setGravity(Gravity.CENTER); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(11), Ui.dp(9), Ui.dp(11), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44));
-  l.addView(Ui.icon(a, "info", 18, Ui.muted)); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, () -> chipGuide(a)); return l;
+  l.addView(Ui.icon(a, "info", 18, Ui.muted)); l.setContentDescription(L.t("What the chips do")); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, () -> chipGuide(a)); return l;
  }
  static void chipGuide(MainActivity a) {
   LinearLayout c = Sheets.sheetBody(a, "Quick choices");
@@ -132,16 +144,36 @@ final class EntrySheet {
   LinearLayout l = Ui.row(a); l.setBackground(Ui.outline(0, Ui.line, 20, 1)); l.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(14), Ui.dp(9)); l.setMinimumHeight(Ui.dp(44)); l.addView(Ui.icon(a, icon, 18, Ui.ink)); TextView t = Ui.text(a, text, 13.5f, Ui.ink, true); t.setPadding(Ui.dp(7), 0, 0, 0); l.addView(t); l.setLayoutParams(Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(l, r); return l;
  }
 
+ /** Entry-kind pill. Tighter than Ui.pill on purpose: the five kinds have to fit across a 360dp phone, and at the normal pill padding "Borrowed" was clipped to "Borrowe". */
+ static TextView kindPill(MainActivity a, String text, boolean on) {
+  TextView t = Ui.text(a, text, 12.5f, on ? Ui.onAccent : Ui.ink, true);
+  t.setPadding(Ui.dp(10), Ui.dp(9), Ui.dp(10), Ui.dp(9)); t.setGravity(Gravity.CENTER); t.setMinHeight(Ui.dp(44));
+  t.setBackground(on ? Ui.shape(Ui.accent, 20) : Ui.outline(0, Ui.line, 20, 1)); return t;
+ }
+
+ /** A scrolling row with a soft fade on its right edge, so a tile running past the edge reads as "more here" instead of a chopped word. */
+ static View edgeFade(MainActivity a, View scroll) {
+  FrameLayout wrap = new FrameLayout(a);
+  wrap.addView(scroll, new FrameLayout.LayoutParams(-1, -2));
+  View fade = new View(a);
+  fade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Ui.withAlpha(Ui.surface, 0), Ui.surface}));
+  fade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  wrap.addView(fade, new FrameLayout.LayoutParams(Ui.dp(24), -1, Gravity.END));
+  return wrap;
+ }
+
  static void renderCats(MainActivity a, S s, LinearLayout box) {
   box.removeAllViews(); if (!(s.kind.equals("expense") || s.kind.equals("income"))) return; List<Store.Cat> cs = a.db.categories(s.kind);
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); hs.addView(row); row.setPadding(0, Ui.dp(12), 0, 0);
-  for (Store.Cat c : cs) { boolean on = c.id == s.cat; LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
-   FrameLayout b = Ui.badge(a, c.icon, 52, on ? Kit.tone(c.id) : Ui.surface2, on ? 0xFF14151A : Ui.ink); if (on) b.setBackground(Ui.outline(Kit.tone(c.id), Ui.ink, 26, 2)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52))); TextView t = Ui.text(a, c.name, 11f, on ? Ui.ink : Ui.muted, on); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); cell.addView(t, Ui.lp(-1, -2)); row.addView(cell, Ui.lpm(Ui.dp(72), -2, 0, 0, 4, 0)); Ui.tap(cell, () -> { s.cat = c.id; renderCats(a, s, box); }); cell.setOnLongClickListener(v -> { Pages.catMenu(a, c, () -> { if (s.cat == c.id && a.db.categoryMap().get(c.id) == null) s.cat = 0; renderCats(a, s, box); }); return true; }); }
-  { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); hs.addView(row); row.setPadding(0, Ui.dp(12), Ui.dp(18), 0);
+  for (Store.Cat c : cs) { boolean on = c.id == s.cat; LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(3), Ui.dp(2), Ui.dp(3), Ui.dp(2));
+   FrameLayout b = Ui.badge(a, c.icon, 52, on ? Kit.tone(c.id) : Ui.surface2, on ? 0xFF14151A : Ui.ink); if (on) b.setBackground(Ui.outline(Kit.tone(c.id), Ui.accent, 26, 2.5f)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52)));
+   TextView t = Ui.text(a, c.name, 11f, on ? Ui.ink : Ui.muted, on); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); t.setSingleLine(false); t.setMaxLines(2); t.setEllipsize(null); cell.addView(t, Ui.lp(-1, -2));
+   row.addView(cell, Ui.lpm(Ui.dp(68), -2, 0, 0, 3, 0)); Ui.tap(cell, () -> { s.cat = c.id; renderCats(a, s, box); }); cell.setOnLongClickListener(v -> { Pages.catMenu(a, c, () -> { if (s.cat == c.id && a.db.categoryMap().get(c.id) == null) s.cat = 0; renderCats(a, s, box); }); return true; }); }
+  { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.setPadding(Ui.dp(3), Ui.dp(2), Ui.dp(3), Ui.dp(2));
    FrameLayout b = Ui.badge(a, "plus", 52, Ui.surface2, Ui.muted); b.setBackground(Ui.outline(0, Ui.line, 26, 1)); cell.addView(b, Ui.lp(Ui.dp(52), Ui.dp(52)));
    TextView t = Ui.text(a, "New", 11f, Ui.muted, false); t.setPadding(0, Ui.dp(6), 0, 0); t.setGravity(Gravity.CENTER); cell.addView(t, Ui.lp(-1, -2));
-   row.addView(cell, Ui.lpm(Ui.dp(72), -2, 0, 0, 4, 0)); Ui.tap(cell, () -> newCategory(a, s, box)); }
-  box.addView(hs);
+   row.addView(cell, Ui.lpm(Ui.dp(68), -2, 0, 0, 3, 0)); Ui.tap(cell, () -> newCategory(a, s, box)); }
+  box.addView(edgeFade(a, hs));
  }
 
  /** Make your own category: name it, pick an icon from the built-in set, and it joins the row. */
@@ -173,6 +205,7 @@ final class EntrySheet {
   if (people && s.person == 0) { a.toast("Choose a person first", null); return; }
   if (s.kind.equals("transfer") && (s.dest == 0 || s.dest == s.account)) { a.toast("Pick two different accounts", null); return; }
   Store.Tx t = new Store.Tx(); t.id = s.id; t.kind = s.kind; t.amount = v; t.day = s.day.toString(); t.account = s.account; t.dest = s.kind.equals("transfer") ? s.dest : 0; t.person = people ? s.person : 0; t.note = s.note; t.tags = s.tags;
+  t.fxCode = s.fxCode; t.fxRate = s.fxRate; t.fxDay = s.fxDay; t.fxSrc = s.fxSrc;
   if (s.kind.equals("expense") || s.kind.equals("income")) { t.cat = s.cat; if (t.cat == 0) { List<Store.Cat> cs = a.db.categories(s.kind); if (!cs.isEmpty()) t.cat = cs.get(cs.size() - 1).id; } }
   long id = a.db.save(t); a.db.setPref("lastAcc", "" + s.account); if (t.kind.equals("expense")) BudgetAlert.check(a, a.db, t.cat); a.close(ref[0]); a.refresh();
   final boolean fresh = s.id == 0; { Store.Cat sc = a.db.categoryMap().get(s.cat); Speech.saved(a, fresh ? "Added" : "Updated", v, sc == null ? null : sc.name); } a.toast((fresh ? "Added " : "Updated ") + Fmt.money(v), fresh ? () -> { a.db.deleteTx(id); a.refresh(); } : null);

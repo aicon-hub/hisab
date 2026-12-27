@@ -82,12 +82,15 @@ public class ManyProfilesTest {
   v.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, 20, 100 + dy, 0));
  }
 
- @Test public void avatarHasAGearAndSwipesUpForNextAndDownForPrevious() throws Exception {
+ @Test public void avatarOpensTheProfileListAndSwipesUpForNextAndDownForPrevious() throws Exception {
   MainActivity a = ShotTest.start(false); Profiles.prefs(a).edit().clear().commit();
   Profiles.add(a, "Work"); Profiles.add(a, "Org"); Profiles.setActive(a, 1);
-  View av = HomePage.settingsAvatar(a); assertEquals("settingsAvatar", av.getTag());
-  assertEquals(2, ((android.widget.FrameLayout) av).getChildCount());
-  assertTrue(av.getContentDescription().toString().contains("Settings"));
+  View av = HomePage.profileAvatar(a); assertEquals("profileAvatar", av.getTag());
+  assertEquals("no gear badge on the picture any more", 1, ((android.widget.FrameLayout) av).getChildCount());
+  assertTrue(av.getContentDescription().toString().contains("Switch profile"));
+  int before = a.layers.size(); av.performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+  assertTrue("tap opens the profile list", a.layers.size() > before);
+  a.closeAll();
   swipe(av, -300); org.robolectric.shadows.ShadowLooper.idleMainLooper();
   assertEquals("swipe up moves to the next profile", 2, Profiles.active(a));
   swipe(av, 300); org.robolectric.shadows.ShadowLooper.idleMainLooper();
@@ -95,11 +98,12 @@ public class ManyProfilesTest {
   Profiles.setActive(a, 0);
  }
 
- @Test public void aSingleProfileIgnoresTheSwipeAndTapStillOpensSettings() throws Exception {
+ @Test public void aSingleProfileIgnoresTheSwipeAndTapOpensTheList() throws Exception {
   MainActivity a = ShotTest.start(false); Profiles.prefs(a).edit().clear().commit();
-  View av = HomePage.settingsAvatar(a); swipe(av, -300); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+  View av = HomePage.profileAvatar(a); swipe(av, -300); org.robolectric.shadows.ShadowLooper.idleMainLooper();
   assertEquals(0, Profiles.active(a)); assertEquals(1, Profiles.count(a));
   swipe(av, 2); assertEquals("a tap is not a swipe", 0, Profiles.active(a));
-  a.settingsSection = "x"; av.performClick(); assertEquals("a click (accessibility) opens Settings", "", a.settingsSection);
+  int before = a.layers.size(); av.performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper();
+  assertTrue("a click (accessibility) opens the profile list", a.layers.size() > before);
  }
 }

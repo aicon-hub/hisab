@@ -36,6 +36,29 @@ public class BillScanTest {
   assertEquals("FRESH MART SUPERSTORE", b.merchant);
  }
 
+ @Test public void keepsItemsWhoseNamesMentionTax() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"SAMPLE STORE"},
+   {"SN", "Item", "Qty", "Price", "Amt"},
+   {"1", "Almond Pack 5% Tax", "1", "200.00", "210.00"},
+   {"Item"},
+   {"2", "Soap Bar", "2", "50.00", "100.00"},
+   {"3", "Cashew 12% Tax", "1", "150.00", "168.00"},
+   {"Subtotal", "3", "478.00"},
+   {"IGST at 5%", "10.00"},
+   {"TOTAL", "488.00"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertEquals(3, b.items.size());
+  assertEquals("Almond Pack 5% Tax Item", b.items.get(0).title);
+  assertEquals(21000, b.items.get(0).amount);
+  assertEquals("Soap Bar", b.items.get(1).title);
+  assertEquals(10000, b.items.get(1).amount);
+  assertEquals("Cashew 12% Tax", b.items.get(2).title);
+  assertEquals(16800, b.items.get(2).amount);
+  assertEquals(1000, b.gst);
+ }
+
  @Test public void gstSummaryLineWins() {
   List<OcrParse.El> els = bill(new String[][]{
    {"CITY MALL"},
@@ -61,5 +84,77 @@ public class BillScanTest {
   assertEquals(1, b.items.size());
   assertEquals("BREAD", b.items.get(0).title);
   assertEquals("2026-11-23", b.date.toString());
+ }
+
+ /** His case: a score board poster. Amounts on the right, no total, no rupee sign, no date. It must not become a bill. */
+ @Test public void aScoreBoardIsNotABill() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"MUTAWASSITHA INSTITUTIONAL SCORE BOARD"},
+   {"Madeenathunnoor", "35"},
+   {"Ma'deen School of Excellence", "43"},
+   {"Darul Huda Islamic Academy", "28"},
+   {"Madeenathunnoor", "31"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertFalse("a score board has no total, no currency and no shop, so it is not a bill", b.evidence);
+  assertTrue("and it says what it could not find", b.missing().length() > 0);
+ }
+
+ /** A real bill passes the same check. */
+ @Test public void aRealBillPassesTheEvidenceCheck() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"FRESH MART SUPERSTORE"},
+   {"24/11/2026", "18:42"},
+   {"RICE 5KG", "349.00"},
+   {"GRAND TOTAL", "940.80"},
+  });
+  assertTrue(BillScan.parse(els, 1200, TODAY).evidence);
+ }
+
+ /** A name that is an institution is not a product: no category invented from it. */
+ @Test public void anInstitutionNameGetsNoCategory() {
+  org.junit.Assert.assertEquals("Other", OcrImport.guessCategory("Madeenathunnoor", null));
+  org.junit.Assert.assertEquals("Other", OcrImport.guessCategory("Ma'deen School of Excellence", null));
+ }
+
+ /** The five bills made for his scanner test, line for line: each must be accepted and add up. */
+ @Test public void theFiveTestBillsAddUp() {
+  String[][][] bills = {
+   {{"SHRINIDHI SUPER BAZAAR"}, {"MG Road, Kalyan Nagar, Bengaluru"}, {"GSTIN: 29ABCDE1234F1Z5"},
+    {"Bill No: SSB/2026/11842"}, {"Date: 26/12/2026   Time: 18:42"}, {"ITEM", "QTY   RATE    AMOUNT"},
+    {"RICE SONA MASOORI 5KG", "1", "349.00", "349.00"}, {"ATTA WHOLE WHEAT 10KG", "1", "485.00", "485.00"},
+    {"MILK TONED 1L", "2", "31.00", "62.00"}, {"SUBTOTAL", "896.00"}, {"CGST 2.5%", "22.40"},
+    {"SGST 2.5%", "22.40"}, {"ROUND OFF", "0.00"}, {"GRAND TOTAL", "\u20b9 940.80"},
+    {"MRP TOTAL", "\u20b9 1,480.00"}, {"YOU SAVED", "\u20b9 539.20"}, {"CASH", "\u20b9 1,000.00"},
+    {"CHANGE", "\u20b9 59.20"}},
+   {{"KAVERI SPICE HOUSE"}, {"14, Temple Street, Coimbatore"}, {"GSTIN: 33PQRSX5678K1Z2"},
+    {"Bill No: KSH-2291"}, {"Date: 26/12/2026   Time: 13:20"}, {"VEG THALI", "1", "260.00"},
+    {"PANEER BUTTER MASALA", "1", "320.00"}, {"JEERA RICE", "1", "140.00"}, {"LIME SODA", "2", "120.00"},
+    {"SUB TOTAL", "840.00"}, {"SERVICE CHARGE 5%", "42.00"}, {"CGST 2.5%", "21.00"},
+    {"SGST 2.5%", "21.00"}, {"TOTAL", "\u20b9 924.00"}},
+   {{"SUNPETRO FUEL STATION"}, {"NH 44, Devanahalli, Bengaluru"}, {"GSTIN: 29LMNOP9012Q1Z7"},
+    {"Date: 26/12/2026   Time: 07:15"}, {"PETROL   12.45 L @ 106.31 /L"}, {"TOTAL", "\u20b9 1,323.56"},
+    {"UPI", "\u20b9 1,323.56"}},
+   {{"AAROGYA MEDICALS"}, {"Shop 3, Green Park, Pune"}, {"GSTIN: 27UVWXY3456R1Z9"},
+    {"Bill No: AM/26/7741"}, {"Date: 26/12/2026"}, {"PARACETAMOL 650MG 10T", "MRP", "45.00"},
+    {"2", "90.00"}, {"COUGH SYRUP 100ML", "MRP", "165.00"}, {"1", "165.00"},
+    {"VITAMIN D3 60K 4TAB", "MRP", "120.00"}, {"1", "120.00"}, {"GROSS AMOUNT", "375.00"},
+    {"DISCOUNT 10%", "-37.50"}, {"NET AMOUNT", "\u20b9 337.50"}, {"YOU SAVED", "\u20b9 37.50"}},
+   {{"SREE LAKSHMI HARDWARE & STATIONERY"}, {"No 7, Old Market Road, Thrissur"},
+    {"GSTIN: 32ABCDE7890S1Z4"}, {"Date: 26/12/2026"}, {"NAIL 2 INCH", "40"}, {"SCREW 1 INCH", "35.50"},
+    {"HINGE 2 NO", "110"}, {"HACKSAW BLADE", "45"}, {"PVC PIPE 1 INCH", "185.40"},
+    {"INSULATION TAPE", "20"}, {"ADHESIVE 100ML", "30"}, {"SAND PAPER 120 GRIT", "12"},
+    {"WASHER SS", "8"}, {"BOLT 4 INCH", "26"}, {"TOTAL", "\u20b9 511.90"}},
+  };
+  long[] totals = {94080, 92400, 132356, 33750, 51190};
+  int[] counts = {3, 4, 1, 3, 10};
+  for (int i = 0; i < bills.length; i++) {
+   BillScan.Bill b = BillScan.parse(bill(bills[i]), 1200, TODAY);
+   String tag = "bill " + (i + 1);
+   assertTrue(tag + " must be accepted as a bill", b.evidence);
+   assertEquals(tag + " total", totals[i], b.total);
+   assertEquals(tag + " items", counts[i], b.items.size());
+   assertEquals(tag + " must add up", 0L, b.difference());
+  }
  }
 }

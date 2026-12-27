@@ -5,10 +5,7 @@ import android.graphics.*;
 import android.net.Uri;
 import android.view.*;
 import android.widget.*;
-import com.google.android.gms.tasks.Tasks;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.*;
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
@@ -45,7 +42,6 @@ final class OcrImport {
 
  static void process(MainActivity a, List<Uri> uris) {
   a.toast(uris.size() == 1 ? "Reading the file…" : "Reading " + uris.size() + " files…", null);
-  TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
   ExecutorService pool = Executors.newSingleThreadExecutor();
   pool.execute(() -> {
    List<OcrParse.Result> results = new ArrayList<>();
@@ -61,7 +57,7 @@ final class OcrImport {
       int before = 0; for (OcrParse.Result x : results) before += x.count();
       int sizeBefore = results.size();
       List<OcrParse.El> docEls = new ArrayList<>(); final int[] docWidth = {1};
-      boolean ok = readPdf(a, recognizer, u, (els, w) -> {
+      boolean ok = readPdf(a, u, (els, w) -> {
        docEls.addAll(els); if (w > docWidth[0]) docWidth[0] = w;
        OcrParse.Result one = OcrParse.parse(els, w, LocalDate.now());
        if (one.count() > 0) results.add(one);
@@ -74,7 +70,7 @@ final class OcrImport {
      } else {
       Bitmap bmp = decode(a, u);
       if (bmp == null) { failed++; continue; }
-      results.add(OcrParse.parse(ocr(recognizer, bmp), bmp.getWidth(), LocalDate.now()));
+      results.add(OcrParse.parse(ocr(a, bmp), bmp.getWidth(), LocalDate.now()));
      }
     } catch (Exception e) { failed++; if (modelBusy(e)) modelPending[0] = true; }
    }
@@ -113,21 +109,26 @@ final class OcrImport {
   if (total == 0 && then != null) then.run();
  }
 
+ /** True when the on-device reader has not been downloaded yet, so the user gets the right message. */
  static boolean modelBusy(Throwable e) {
   while (e != null) {
-   if (e instanceof com.google.mlkit.common.MlKitException && ((com.google.mlkit.common.MlKitException) e).getErrorCode() == com.google.mlkit.common.MlKitException.UNAVAILABLE) return true;
+   if (e instanceof LocalOcr.Missing) return true;
    e = e.getCause();
   }
   return false;
  }
 
- static List<OcrParse.El> ocr(TextRecognizer recognizer, Bitmap bmp) throws Exception {
-  Text text = Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)));
-  List<OcrParse.El> els = new ArrayList<>();
-  for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) {
-   Rect box = l.getBoundingBox();
-   if (box != null && l.getText() != null) els.add(new OcrParse.El(l.getText(), box.left, box.top, box.right, box.bottom));
+ /** Reads the text on one picture. ML Kit first when this build has it, PP-OCRv6 when it does not or returns nothing. */
+ static List<OcrParse.El> ocr(MainActivity a, Bitmap bmp) throws Exception {
+  OcrEngine.Alt alt = OcrEngine.alt;
+  if (alt != null) {
+   try {
+    List<OcrParse.El> els = alt.read(bmp);
+    if (els != null && !els.isEmpty()) { OcrEngine.lastUsed = alt.name(); return els; }
+   } catch (Throwable ignored) { }
   }
+  List<OcrParse.El> els = LocalOcr.els(a, bmp);
+  OcrEngine.lastUsed = "PP-OCRv6";
   return els;
  }
 
@@ -147,7 +148,7 @@ final class OcrImport {
  }
 
  /** Renders each page, OCRs it, then frees the bitmap before the next page, so a long statement does not run out of memory. */
- static boolean readPdf(MainActivity a, TextRecognizer recognizer, Uri u, PageSink sink) {
+ static boolean readPdf(MainActivity a, Uri u, PageSink sink) {
   try (android.os.ParcelFileDescriptor pfd = a.getContentResolver().openFileDescriptor(u, "r");
        android.graphics.pdf.PdfRenderer renderer = new android.graphics.pdf.PdfRenderer(pfd)) {
    int n = Math.min(renderer.getPageCount(), 30);
@@ -160,7 +161,7 @@ final class OcrImport {
     page.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
     int w = bmp.getWidth();
     page.close();
-    try { sink.onPage(ocr(recognizer, bmp), w); } finally { bmp.recycle(); }
+    try { sink.onPage(ocr(a, bmp), w); } finally { bmp.recycle(); }
    }
    return true;
   } catch (Exception e) {
@@ -169,21 +170,32 @@ final class OcrImport {
   }
  }
 
+ static volatile String lastDecodeError = "";
+
  static Bitmap decode(MainActivity a, Uri u) {
+  lastDecodeError = "";
   try {
    byte[] bytes = Backup.read(a.getContentResolver().openInputStream(u));
+   if (bytes == null || bytes.length == 0) { lastDecodeError = "the file is empty"; return null; }
    BitmapFactory.Options opt = new BitmapFactory.Options(); opt.inJustDecodeBounds = true;
    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
-   if (opt.outWidth <= 0 || opt.outHeight <= 0) return null;
+   if (opt.outWidth <= 0 || opt.outHeight <= 0) { lastDecodeError = "not an image Android can read (" + bytes.length + " bytes)"; return null; }
    opt.inSampleSize = 1;
    while (Math.max(opt.outWidth, opt.outHeight) / opt.inSampleSize > 2400) opt.inSampleSize *= 2;
    opt.inJustDecodeBounds = false;
-   return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
-  } catch (Exception | OutOfMemoryError e) { return null; }
+   Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
+   if (bmp == null) lastDecodeError = "Android decoded nothing from " + bytes.length + " bytes";
+   return bmp;
+  } catch (Exception e) { lastDecodeError = e.getClass().getSimpleName() + ": " + e.getMessage(); return null; }
+  catch (OutOfMemoryError e) { lastDecodeError = "out of memory decoding the photo"; return null; }
  }
 
  /** Guesses a category name from the entry title, matching the app's own suggestion rules. */
  static String guessCategory(String title, Store db) {
+  /* An institution is not a product: "Madeenathunnoor" and "Ma'deen School of Excellence" are not Education spending,
+     and a category invented from a name is a wrong number waiting to be filed. */
+  String low = title.toLowerCase(Locale.ROOT);
+  if (low.matches(".*(school|college|academy|institute|institution|university|madrasa|madeena|madeenath|madheen|masjid|mosque|church|temple|board|society|trust|hospital|clinic|station|council|committee|association|foundation).*")) return "Other";
   String icon = CategoryIcons.suggest(title);
   String name = CategoryIcons.existingCategory(icon);
   if (name == null) name = "Other";
@@ -215,6 +227,12 @@ final class OcrImport {
   if (failed > 0) head += " · " + failed + " unreadable";
   if (r.gst > 0) head += " · GST " + Fmt.money(r.gst) + " on this bill";
   TextView h = Ui.text(a, head, 14, Ui.muted, false); h.setPadding(0, 0, 0, Ui.dp(8)); c.addView(h);
+  /* The bill's own total is compared with the rows read from it. A difference is shown, never corrected. */
+  if (r.billTotalFound && r.billDifference != 0) {
+   long rowsSum = r.billTotal + r.billDifference;
+   TextView warn = Ui.text(a, "The items add up to " + Fmt.money(rowsSum) + " with GST and discounts, but the bill says " + Fmt.money(r.billTotal) + ". Check the rows before saving.", 13, Ui.neg, false);
+   warn.setPadding(0, 0, 0, Ui.dp(10)); c.addView(warn);
+  }
   boolean anyMismatch = false;
   for (DayRows g : groups) if (g.day.mismatch()) anyMismatch = true;
   if (anyMismatch) {
