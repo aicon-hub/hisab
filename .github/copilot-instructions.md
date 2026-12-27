@@ -1,6 +1,6 @@
 # Hisab: instructions for automated agents
 
-Hisab is a single-person money ledger for Android. It is offline first: no server, no account, no analytics, no crash
+Hisab is a personal money ledger for Android. It is offline first: no server, no account, no analytics, no crash
 upload. The code is Java (there is no Kotlin in this repo), licensed GPL-3.0-only (see `COPYING.md` and `LICENSE`).
 Two flavours are built from one source tree: `github` (Google Drive backup, in-app update check, optional AI engine
 and ML Kit reader) and `foss` (no Play Services, no downloaded native code, so F-Droid can build it).
