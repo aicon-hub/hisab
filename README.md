@@ -101,7 +101,7 @@ Said plainly, so nobody is surprised later.
 
 ## Screens
 
-Rendered by the app's own screenshot test with made-up sample entries, not photographs of a phone. They are from an earlier build, so a detail or two may have moved since.
+Rendered by the app's own screenshot test with made-up sample entries, not photographs of a phone.
 
 <table><tr>
 <td align="center"><img src="docs/readme/home-light.png" width="200" alt="Hisab Home, light"><br>Home, light</td>
