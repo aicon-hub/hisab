@@ -154,17 +154,46 @@ final class Backup {
  static void restore(Store db, InputStream in, boolean resetSwitches) throws Exception {
   Db d = db.getWritableDatabase(); d.beginTransaction();
   try {
+   Map<Long, String> before = fingerprints(d);
    readSnapshot(d, in);
    checkRestored(db);
-   /* A backup carries entries, not photos, and a restored entry keeps its id. So an attach row whose tx id is in
-      the restored ledger now points at another ledger's entry, and its photo opens on the wrong row. Those rows go;
-      the files stay on disk, because a restore must never destroy a photo the user took. Rows whose tx id is gone
-      are left alone: ids only ever grow, so they cannot land on a later entry. Undo passes resetSwitches=false and
-      keeps its rows, since it restores this same ledger and those photos are still its own. */
-   if (resetSwitches) d.delete("attach", "tx IN (SELECT id FROM tx)", null);
+   /* A backup carries entries, not photos, and a restored entry keeps its id. So an attach row can end up naming an
+      entry from a different ledger. It is unlinked only when the entry at that id is not the same entry any more:
+      restoring his own backup on the same phone brings back the same rows, so his receipt photos stay attached. The
+      files are never deleted, because a restore must not destroy a photo the user took. Undo passes
+      resetSwitches=false and keeps every row. */
+   if (resetSwitches) unlinkForeignPhotos(d, before);
    if (resetSwitches) { db.setPref("lastBackupAt", "0"); db.setPref("smsEnabled", "0"); db.setPref("remind", "0"); }
    d.setTransactionSuccessful();
   } finally { d.endTransaction(); }
+ }
+
+ /** What each entry looked like before a restore, so a photo row can be told apart from another ledger's photo. */
+ private static Map<Long, String> fingerprints(Db d) {
+  Map<Long, String> m = new HashMap<>();
+  try (Cursor c = d.rawQuery("SELECT id, day, amount, note FROM tx", null)) { while (c.moveToNext()) m.put(c.getLong(0), one(d, c.getLong(0))); }
+  return m;
+ }
+
+ private static String one(Db d, long id) {
+  try (Cursor c = d.rawQuery("SELECT day, amount, note FROM tx WHERE id=?", new String[]{"" + id})) {
+   return c.moveToFirst() ? c.getString(0) + "|" + c.getLong(1) + "|" + c.getString(2) : null;
+  }
+ }
+
+ /** Unlinks a photo row only when the entry it names is not the entry that was there before the restore. */
+ private static void unlinkForeignPhotos(Db d, Map<Long, String> before) {
+  List<Long> drop = new ArrayList<>();
+  try (Cursor c = d.rawQuery("SELECT DISTINCT tx FROM attach", null)) {
+   while (c.moveToNext()) {
+    long tx = c.getLong(0);
+    String now = one(d, tx);
+    if (now == null) continue;                       /* the entry is gone: an orphan row, harmless, ids only grow */
+    String was = before.get(tx);
+    if (was == null || !was.equals(now)) drop.add(tx);   /* another ledger's entry sits on that id now */
+   }
+  }
+  for (long tx : drop) d.delete("attach", "tx=?", new String[]{"" + tx});
  }
 
  private static void readSnapshot(Db d, InputStream in) throws Exception {
