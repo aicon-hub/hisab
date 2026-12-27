@@ -52,8 +52,12 @@ final class BillScan {
   TextView cam = Ui.button(a, "Take a photo", true); c.addView(cam, Ui.lpm(-1, -2, 0, 16, 0, 0));
   TextView pick = Ui.button(a, "Pick from gallery", false); c.addView(pick, Ui.lpm(-1, -2, 0, 10, 0, 0));
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  sweepOldScans(a);
   Ui.tap(cam, () -> {
-   File f = new File(a.getExternalFilesDir("statements"), "scan-" + System.currentTimeMillis() + ".jpg");
+   /* The camera writes into the app's own cache, not into external app storage: a process death during a scan left
+      a plain JPEG where a file manager could browse it, and this file is deleted once it has been read. */
+   File dir = new File(a.getCacheDir(), "scans"); dir.mkdirs();
+   File f = new File(dir, "scan-" + System.currentTimeMillis() + ".jpg");
    Uri out = androidx.core.content.FileProvider.getUriForFile(a, "in.aicon.hisab.pro.fileprovider", f);
    Intent cap = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
    a.request(cap, d -> { a.close(ref[0]); scan(a, Uri.fromFile(f), f); });
@@ -90,6 +94,15 @@ final class BillScan {
   Ui.tap(again, () -> { a.close(ref[0]); open(a); });
   Ui.tap(close, () -> a.close(ref[0]));
   ref[0] = Sheets.show(a, c);
+ }
+
+ /** Removes scan files a killed process left behind. They are only ever a hand-off to the camera. */
+ static void sweepOldScans(MainActivity a) {
+  try {
+   File dir = new File(a.getCacheDir(), "scans"); File[] all = dir.listFiles();
+   long cut = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+   if (all != null) for (File f : all) if (f.isFile() && f.lastModified() < cut) f.delete();
+  } catch (Throwable ignored) { }
  }
 
  static void scan(MainActivity a, Uri u, File temp) { scanAll(a, java.util.Collections.singletonList(u), temp); }

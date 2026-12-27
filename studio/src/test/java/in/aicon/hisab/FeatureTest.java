@@ -15,6 +15,17 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-40: a camera scan waits in the app's own cache, and a killed process leaves nothing behind for long. */
+ @Test public void oldScanFilesAreSweptAndLiveOnesAreKept() throws Exception {
+  java.io.File dir = new java.io.File(a.getCacheDir(), "scans"); dir.mkdirs();
+  java.io.File old = new java.io.File(dir, "scan-old.jpg"); assertTrue(old.createNewFile());
+  assertTrue("the file can be aged", old.setLastModified(System.currentTimeMillis() - 48L * 60 * 60 * 1000));
+  java.io.File fresh = new java.io.File(dir, "scan-fresh.jpg"); assertTrue(fresh.createNewFile());
+  BillScan.sweepOldScans(a);
+  assertFalse("a scan file from two days ago is gone", old.exists());
+  assertTrue("a scan file from a moment ago is kept", fresh.exists());
+ }
+
  /** H-18: the spending calendar draws its numbers into a Canvas, so it has to say them too. */
  @Test public void theSpendingCalendarSaysWhatItShows(){
   java.time.YearMonth m = java.time.YearMonth.of(2026, 5);
