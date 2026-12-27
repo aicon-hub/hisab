@@ -15,6 +15,20 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-18: the spending calendar draws its numbers into a Canvas, so it has to say them too. */
+ @Test public void theSpendingCalendarSaysWhatItShows(){
+  java.time.YearMonth m = java.time.YearMonth.of(2026, 5);
+  java.util.Map<Integer, Long> spend = new java.util.HashMap<>();
+  spend.put(3, 12500L); spend.put(9, 40000L); spend.put(20, 9000L);
+  Charts.Heat h = new Charts.Heat(a, m, spend, -1, d -> { });
+  String said = h.getContentDescription() == null ? "" : h.getContentDescription().toString();
+  assertTrue("the calendar has a description", said.length() > 0);
+  assertTrue("it names the month's total: " + said, said.contains(Fmt.money(61500L)));
+  assertTrue("it names the biggest day: " + said, said.contains("day 9"));
+  Charts.Heat empty = new Charts.Heat(a, m, new java.util.HashMap<>(), -1, d -> { });
+  assertTrue("an empty month says so", empty.getContentDescription().toString().contains("No spending"));
+ }
+
  /** H-11: the screen shown when the ledger will not open must offer a way out, and must never delete the old file. */
  @Test public void theFailureScreenOffersRestoreAndStartOverAndKeepsTheOldFile() throws Exception {
   java.io.File db = a.getDatabasePath(Profiles.dbName(a));

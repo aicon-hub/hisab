@@ -116,7 +116,22 @@ final class Charts {
  /** Month calendar coloured by spending. */
  static final class Heat extends View {
   final java.time.YearMonth month; final Map<Integer, Long> spend; final int selected; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG); final java.util.function.IntConsumer pick;
-  Heat(Context c, java.time.YearMonth month, Map<Integer, Long> spend, int selected, java.util.function.IntConsumer pick) { super(c); this.month = month; this.spend = spend; this.selected = selected; this.pick = pick; tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(Ui.bodyBold); }
+  Heat(Context c, java.time.YearMonth month, Map<Integer, Long> spend, int selected, java.util.function.IntConsumer pick) {
+   super(c); this.month = month; this.spend = spend; this.selected = selected; this.pick = pick;
+   tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(Ui.bodyBold);
+   /* The calendar is drawn into a Canvas, so the month's own figures exist only as pixels unless they are said. */
+   setContentDescription(describe());
+  }
+
+  /** What the calendar shows, in words: the month's total, and the day it went highest. */
+  String describe() {
+   long total = 0, max = 0; int best = 0;
+   for (Map.Entry<Integer, Long> e : spend.entrySet()) { total += e.getValue(); if (e.getValue() > max) { max = e.getValue(); best = e.getKey(); } }
+   String m = Fmt.month(month);
+   if (max == 0) return L.isMl() ? m + " ചെലവൊന്നുമില്ല" : "No spending in " + m;
+   return L.isMl() ? m + " ആകെ ചെലവ് " + Fmt.money(total) + ", ഏറ്റവും കൂടുതൽ " + best + " ന് " + Fmt.money(max)
+                   : m + ": " + Fmt.money(total) + " in total, most on day " + best + " (" + Fmt.money(max) + ")";
+  }
   int rows() { int off = month.atDay(1).getDayOfWeek().getValue() - 1; return (off + month.lengthOfMonth() + 6) / 7; }
   @Override protected void onMeasure(int w, int h) { int width = MeasureSpec.getSize(w); setMeasuredDimension(width, (int) (width / 7f * rows())); }
   @Override protected void onDraw(Canvas c) {
