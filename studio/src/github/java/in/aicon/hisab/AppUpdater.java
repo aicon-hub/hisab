@@ -90,7 +90,10 @@ final class AppUpdater implements in.aicon.hisab.platform.AppUpdateProvider {
    if (!name.endsWith(".sha256")) continue;
    if (!name.startsWith(base)) continue;
    r.shaUrl = x.optString("browser_download_url");
-   String line = read(new URL(r.shaUrl).openStream()).trim();
+   /* With timeouts: a checksum fetch that never answers used to leave "Checking for updates" on screen for ever. */
+   HttpURLConnection sh = (HttpURLConnection) new URL(r.shaUrl).openConnection();
+   sh.setConnectTimeout(15000); sh.setReadTimeout(20000);
+   String line = read(sh.getInputStream()).trim();
    int sp = line.indexOf(' ');
    String hex = sp > 0 ? line.substring(0, sp) : line;
    if (hex.matches("[0-9a-fA-F]{64}")) r.sha = hex.toLowerCase(java.util.Locale.ROOT);
