@@ -15,6 +15,25 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-41 and H-42: a failed row count is a failed copy, and every side file goes with the plain ledger. */
+ @Test public void aFailedCountIsNeverAMatch() {
+  assertTrue(Migrate.sameCounts(12, 12));
+  assertFalse(Migrate.sameCounts(12, 11));
+  assertFalse("two failed counts must not compare equal", Migrate.sameCounts(-1, -1));
+  assertFalse(Migrate.sameCounts(-1, 12));
+  assertFalse(Migrate.sameCounts(12, -1));
+ }
+
+ @Test public void everySideFileIsDeletedWithThePlainLedger() throws Exception {
+  java.io.File dir = a.getCacheDir(); dir.mkdirs();
+  java.io.File db = new java.io.File(dir, "plain.db");
+  java.io.File journal = new java.io.File(db.getPath() + "-journal"), wal = new java.io.File(db.getPath() + "-wal"), shm = new java.io.File(db.getPath() + "-shm");
+  assertTrue(db.createNewFile()); assertTrue(journal.createNewFile()); assertTrue(wal.createNewFile()); assertTrue(shm.createNewFile());
+  Migrate.sideFiles(db);
+  assertFalse(journal.exists()); assertFalse(wal.exists()); assertFalse(shm.exists());
+  assertTrue("the database file itself is left for the wipe step", db.exists());
+ }
+
  /** H-40: a camera scan waits in the app's own cache, and a killed process leaves nothing behind for long. */
  @Test public void oldScanFilesAreSweptAndLiveOnesAreKept() throws Exception {
   java.io.File dir = new java.io.File(a.getCacheDir(), "scans"); dir.mkdirs();
