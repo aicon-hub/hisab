@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
 
  /** The rest of start-up. Runs only once the ledger is open, so nothing here can reach a closed Store. */
  private void finishCreate(Bundle b) {
+  restoreUi(b);
   ready = true; sealPhotosInBackground(); Undo.purgeExpired(this, System.currentTimeMillis()); in.aicon.hisab.platform.Platform.backup().clearCache(this); Ui.haptics = db.flag("haptics", true); Ui.reduce = Ui.reduceFrom(db, Ui.lowRam(this)); Glass.ui = db.flag("glassUi", false); Glass.manualSimple = db.pref("glassDetail", "Full").equals("Simple"); Glass.debug = db.flag("glassDebug", false); Ui.initVib(this);
   if (!db.hasData() && db.pref("sample", "").isEmpty()) { Sample.seed(db); }
   if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -606,6 +607,33 @@ public class MainActivity extends Activity {
   int[] codes = new int[pendingKind.size()]; String[] kinds = new String[codes.length]; int i = 0;
   for (java.util.Map.Entry<Integer, String> e : pendingKind.entrySet()) { codes[i] = e.getKey(); kinds[i] = e.getValue(); i++; }
   out.putIntArray("reqCodes", codes); out.putStringArray("reqKinds", kinds);
+  /* Where the user was, what they were looking at, and what they had typed in the filter. Android reclaims the
+     process on a 4 GB phone with a large ledger, and coming back to Home with the month and the search gone is the
+     kind of thing that makes someone stop trusting the app with a half-typed amount. */
+  out.putInt("uiTab", tab);
+  out.putString("uiLedgerMonth", ledgerMonth.toString());
+  out.putString("uiLedgerFilter", ledgerFilter);
+  out.putString("uiLedgerQuery", ledgerQuery);
+  out.putString("uiLedgerFrom", ledgerFrom);
+  out.putString("uiLedgerTo", ledgerTo);
+  out.putInt("uiLedgerShow", ledgerShow);
+  out.putString("uiLedgerKey", ledgerKey);
+  out.putString("uiInsightMonth", insightMonth.toString());
+ }
+
+ /** Puts back what onSaveInstanceState kept. Only values that parse are used, so a stale bundle cannot break a launch. */
+ private void restoreUi(Bundle b) {
+  if (b == null) return;
+  try { if (b.containsKey("uiLedgerMonth")) ledgerMonth = YearMonth.parse(b.getString("uiLedgerMonth")); } catch (Exception ignored) { }
+  try { if (b.containsKey("uiInsightMonth")) insightMonth = YearMonth.parse(b.getString("uiInsightMonth")); } catch (Exception ignored) { }
+  if (b.containsKey("uiLedgerFilter")) ledgerFilter = b.getString("uiLedgerFilter");
+  if (b.containsKey("uiLedgerQuery")) ledgerQuery = b.getString("uiLedgerQuery");
+  if (b.containsKey("uiLedgerFrom")) ledgerFrom = b.getString("uiLedgerFrom");
+  if (b.containsKey("uiLedgerTo")) ledgerTo = b.getString("uiLedgerTo");
+  if (b.containsKey("uiLedgerShow")) ledgerShow = b.getInt("uiLedgerShow", ledgerShow);
+  if (b.containsKey("uiLedgerKey")) ledgerKey = b.getString("uiLedgerKey");
+  int t = b.getInt("uiTab", 0);
+  if (t >= 0 && t <= 4) tab = t;
  }
  /** Finishes a request the app was rebuilt in the middle of. Only the ones whose whole result is a picked file can be. */
  private void finishPending(int code, Intent data) {

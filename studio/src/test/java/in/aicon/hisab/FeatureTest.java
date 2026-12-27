@@ -15,6 +15,18 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-20: after the process is reclaimed, the screen, the month, the filter and the query come back. */
+ @Test public void theScreenAndTheFilterComeBackAfterProcessDeath(){
+  a.tab = 1; a.ledgerMonth = java.time.YearMonth.of(2026, 3); a.ledgerFilter = "expense"; a.ledgerQuery = "tea";
+  android.os.Bundle out = new android.os.Bundle();
+  a.onSaveInstanceState(out);
+  MainActivity again = Robolectric.buildActivity(MainActivity.class, new android.content.Intent().putExtra("noLaunch", true)).create(out).get();
+  assertEquals("the tab", 1, again.tab);
+  assertEquals("the month", java.time.YearMonth.of(2026, 3), again.ledgerMonth);
+  assertEquals("the filter", "expense", again.ledgerFilter);
+  assertEquals("the search text", "tea", again.ledgerQuery);
+ }
+
  /** H-41 and H-42: a failed row count is a failed copy, and every side file goes with the plain ledger. */
  @Test public void aFailedCountIsNeverAMatch() {
   assertTrue(Migrate.sameCounts(12, 12));
