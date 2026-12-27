@@ -9,7 +9,9 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Google's ML Kit text recogniser, github build only. The model is bundled in the APK, so it needs no Play services download at first use. */
+/** Google's ML Kit text recogniser, github build only. The dependency is the Play-services one
+ *  (play-services-mlkit-text-recognition, studio/build.gradle), so the model itself comes down through Google Play
+ *  services on first use and is not in the APK. Without Play services the PP-OCRv6 reader does the work instead. */
 final class MlKitOcr implements OcrEngine.Alt {
  public String name() { return "ML Kit (Google)"; }
 
