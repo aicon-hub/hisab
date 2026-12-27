@@ -21,7 +21,7 @@ final class Subscriptions {
    l.sort((x, y) -> x.day.compareTo(y.day));
    long lo = Long.MAX_VALUE, hi = 0; for (Store.Tx t : l) { lo = Math.min(lo, t.amount); hi = Math.max(hi, t.amount); }
    if (hi > Math.max(100, lo * 1.15)) continue;
-   long[] gaps = new long[l.size() - 1]; for (int i = 1; i < l.size(); i++) gaps[i - 1] = ChronoUnit.DAYS.between(LocalDate.parse(l.get(i - 1).day), LocalDate.parse(l.get(i).day));
+   long[] gaps = new long[l.size() - 1]; for (int i = 1; i < l.size(); i++) gaps[i - 1] = ChronoUnit.DAYS.between(Fmt.dateOr(l.get(i - 1).day, LocalDate.now()), Fmt.dateOr(l.get(i).day, LocalDate.now()));
    Arrays.sort(gaps); long g = gaps[gaps.length / 2]; if (g <= 0) continue;
    String period; if (g >= 5 && g <= 9) period = "weekly"; else if (g >= 25 && g <= 35) period = "monthly"; else if (g >= 350 && g <= 380) period = "yearly"; else continue;
    Store.Tx last = l.get(l.size() - 1); Hit h = new Hit(); h.note = last.note; h.amount = last.amount; h.period = period; h.last = last.day; h.count = l.size();

@@ -12,6 +12,28 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-09: a stored date that does not parse must not take a screen down, and a backup carrying one must be refused. */
+ @Test public void aBadDateNeverTakesAScreenDown(){
+  assertEquals("2026-13-40", Fmt.dayLabel("2026-13-40"));
+  assertEquals("2026-13-40", Fmt.shortDate("2026-13-40"));
+  assertEquals("", Fmt.dayLabel(""));
+  assertEquals(Fmt.today(), Fmt.dateOr("nope", Fmt.today()));
+  assertEquals("Today", Fmt.dayLabel(Fmt.today().toString()));
+ }
+
+ @Test public void aBadDateInATrashedRowIsRefusedAtRestore() throws Exception {
+  Store.Tx t = new Store.Tx(); t.kind = "expense"; t.amount = 1000; t.day = "2026-05-01"; t.account = a.db.accounts().get(0).id; t.note = "invented";
+  a.db.trashTx(a.db.save(t));
+  byte[] before = Backup.snapshot(a.db);
+  org.json.JSONObject bad = new org.json.JSONObject(new String(before, StandardCharsets.UTF_8));
+  org.json.JSONArray rows = bad.getJSONArray("tx"); boolean touched = false;
+  for (int i = 0; i < rows.length(); i++) { org.json.JSONObject o = rows.getJSONObject(i); if (o.optLong("deleted", 0) != 0) { o.put("day", "2026-13-40"); touched = true; } }
+  assertTrue("the trashed row has to be in the snapshot", touched);
+  try { Backup.restore(a.db, bad.toString().getBytes(StandardCharsets.UTF_8)); fail("a bad date in a trashed row must be refused"); }
+  catch (java.io.IOException expected) {}
+  assertArrayEquals("a refused restore leaves the ledger as it was", before, Backup.snapshot(a.db));
+ }
+
  /** H-03: with a PIN set, the ledger must not sit in the recent-apps preview, whatever the separate switch says. */
  @Test public void appLockProtectsTheScreenWithoutTheSeparateSwitch(){
   int flag=WindowManager.LayoutParams.FLAG_SECURE;

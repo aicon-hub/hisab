@@ -219,7 +219,8 @@ final class Backup {
  /** Checks the restored data with queries, so it does not load every entry into memory. */
  private static void checkRestored(Store db) throws Exception {
   Db d = db.getWritableDatabase();
-  try (Cursor c = d.rawQuery("SELECT day FROM tx WHERE deleted=0", null)) { while (c.moveToNext()) java.time.LocalDate.parse(c.getString(0)); }
+  /* Every row, trashed ones included: the Trash screen shows those dates, so a bad one must be refused here, where the restore can still be rolled back. */
+  try (Cursor c = d.rawQuery("SELECT day FROM tx", null)) { while (c.moveToNext()) { try { java.time.LocalDate.parse(c.getString(0)); } catch (Exception e) { throw new IOException("Invalid entry date"); } } }
   String bad = "SELECT COUNT(*) FROM tx WHERE deleted=0 AND (kind NOT IN ('expense','income','transfer','lent','borrowed','repay_in','repay_out') OR amount<=0 OR amount>999999999999 OR account NOT IN (SELECT id FROM account) OR (kind='transfer' AND (dest NOT IN (SELECT id FROM account) OR dest=account)))";
   try (Cursor c = d.rawQuery(bad, null)) { if (c.moveToFirst() && c.getLong(0) > 0) throw new IOException("Invalid entry"); }
    // Validate dates, kinds, amounts and references before committing any replacement.

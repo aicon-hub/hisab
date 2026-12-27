@@ -41,12 +41,14 @@ final class Fmt {
   try { return LocalDate.parse(iso); } catch (Exception e) { return fallback; }
  }
  static String dayLabel(String iso) {
-  LocalDate d = LocalDate.parse(iso), t = today();
+  LocalDate d = dateOr(iso, null), t = today();
+  if (d == null) return iso == null ? "" : iso;   /* a date we cannot read is shown as stored, never guessed */
   if (d.equals(t)) return "Today"; if (d.equals(t.minusDays(1))) return "Yesterday";
   return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, L.locale()) + ", " + d.getDayOfMonth() + " " + d.getMonth().getDisplayName(TextStyle.SHORT, L.locale());
  }
  static String shortDate(String iso) {
-  LocalDate d = LocalDate.parse(iso);
+  LocalDate d = dateOr(iso, null);
+  if (d == null) return iso == null ? "" : iso;
   String mon = d.getMonth().getDisplayName(TextStyle.SHORT, L.locale());
   if (dateStyle.equals("MDY")) return mon + " " + d.getDayOfMonth();
   if (dateStyle.equals("NUM")) return String.format(Locale.US, "%02d.%02d.%d", d.getDayOfMonth(), d.getMonthValue(), d.getYear());
