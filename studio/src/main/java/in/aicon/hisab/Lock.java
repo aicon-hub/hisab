@@ -75,6 +75,17 @@ final class Lock {
   unlocked = true;
  }
 
+ /** PIN checks run on this one worker: PBKDF2 is 120,000 rounds and must never sit on the thread that draws the pad.
+  *  The cost itself is unchanged, so the PIN is no easier to guess. */
+ private static final java.util.concurrent.ExecutorService WORK =
+  java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "pin-check"); t.setDaemon(true); return t; });
+
+ /** Checks the PIN off the drawing thread and hands the answer back on it. */
+ static void verifyAsync(Store db, String pin, java.util.function.Consumer<Boolean> done) {
+  final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+  WORK.execute(() -> { final boolean ok = verify(db, pin); main.post(() -> done.accept(ok)); });
+ }
+
  static boolean verify(Store db, String pin) {
   lastWaitMs = 0;
   if (!enabled(db)) return false;

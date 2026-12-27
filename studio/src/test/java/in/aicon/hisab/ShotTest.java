@@ -33,6 +33,16 @@ public class ShotTest {
  static MainActivity startGlass(boolean dark) throws Exception {
   MainActivity a = start(dark); a.db.setPref("glassUi", "1"); Glass.ui = true; a.build(); a.restyle(); return a;
  }
+ /** The PIN check runs off the drawing thread, so a test has to let the answer come back before the next tap. */
+ static void settleUntil(java.util.function.BooleanSupplier done) {
+  long end = System.currentTimeMillis() + 8000;
+  while (!done.getAsBoolean() && System.currentTimeMillis() < end) {
+   org.robolectric.shadows.ShadowLooper.idleMainLooper();
+   try { Thread.sleep(5); } catch (InterruptedException ignored) { }
+  }
+  org.robolectric.shadows.ShadowLooper.idleMainLooper();
+ }
+
  static void scroll(MainActivity a, int y) { View v = a.tabHost.getChildAt(0); if (v instanceof ScrollView) { v.measure(View.MeasureSpec.makeMeasureSpec(1080, 1073741824), View.MeasureSpec.makeMeasureSpec(2340, 1073741824)); v.layout(0, 0, 1080, 2340); ((ScrollView) v).scrollTo(0, y); } }
 
  @Test public void light() throws Exception {

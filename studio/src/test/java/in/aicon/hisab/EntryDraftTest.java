@@ -61,6 +61,7 @@ public class EntryDraftTest {
   /* The pad tries the PIN itself once it has the whole length, so the gate can be gone before the last tap lands. */
   for (String k : new String[]{"4", "7", "1", "2"}) { if (r.lockLayer == null) break; r.lockLayer.findViewWithTag("pinKey" + k).performClick(); }
   if (r.lockLayer != null) r.lockLayer.findViewWithTag("pinKeyOk").performClick();
+  ShotTest.settleUntil(() -> r.lockLayer == null);
   assertNull("the PIN is accepted", r.lockLayer);
 
   MainActivity.Layer back = draftSheet(r);

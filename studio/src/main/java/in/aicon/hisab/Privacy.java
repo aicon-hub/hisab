@@ -36,10 +36,10 @@ final class Privacy {
     done.accept(true);
    });
   });
-  if (needsCurrent) PinPad.ask(a, title, "Enter your current PIN", cur -> {
-   if (!Lock.verify(a.db, cur)) { a.toast("Current PIN is wrong", null); done.accept(false); return; }
+  if (needsCurrent) PinPad.ask(a, title, "Enter your current PIN", cur -> Lock.verifyAsync(a.db, cur, ok -> {
+   if (!ok) { a.toast("Current PIN is wrong", null); done.accept(false); return; }
    askNew[0].run();
-  });
+  }));
   else askNew[0].run();
  }
  static void open(MainActivity a){Kit.page(a,"Privacy",null,null,c->{
@@ -55,10 +55,10 @@ final class Privacy {
    r.addView(off, Ui.lpm(0,-2,6,0,0,0)); ((LinearLayout.LayoutParams) off.getLayoutParams()).weight = 1;
    c.addView(r, Ui.lpm(-1,-2,0,0,0,16));
    Ui.tap(ch, () -> pinForm(a, "Change PIN", true, ok -> { if (ok) { a.toast("PIN changed", null); a.refresh(); } }));
-   Ui.tap(off, () -> PinPad.ask(a, "Turn off app lock", "Enter your current PIN", cur -> {
-    if (Lock.verify(a.db, cur)) { Lock.clear(a.db); a.toast("App lock is off", null); } else a.toast("Wrong PIN. App lock stays on", null);
+   Ui.tap(off, () -> PinPad.ask(a, "Turn off app lock", "Enter your current PIN", cur -> Lock.verifyAsync(a.db, cur, ok -> {
+    if (ok) { Lock.clear(a.db); a.toast("App lock is off", null); } else a.toast("Wrong PIN. App lock stays on", null);
     a.refresh();
-   }));
+   })));
    if (Bio.available(a)) {
     toggle(a,c,"Unlock with fingerprint or face","bioUnlock",false,()->{});
     c.addView(Ui.text(a,"Uses the phone's own fingerprint or face screen after the app is locked. Hisab never sees or stores anything from the sensor. The PIN still works.",13,Ui.muted,false));

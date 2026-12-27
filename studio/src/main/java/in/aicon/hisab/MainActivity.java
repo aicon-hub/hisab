@@ -133,11 +133,11 @@ public class MainActivity extends Activity {
   col.addView(Ui.badge(this, "lock", 64, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(64), Ui.dp(64), 0, 0, 0, 0));
   TextView h = Ui.big(this, "Hisab is locked", 24, Ui.ink); h.setPadding(0, Ui.dp(20), 0, Ui.dp(6)); h.setGravity(Gravity.CENTER); col.addView(h, new LinearLayout.LayoutParams(-1, -2));
   TextView sub = Ui.text(this, "Enter your PIN to open your ledger", 13.5f, Ui.muted, false); sub.setGravity(Gravity.CENTER); col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
-  PinPad pad = new PinPad(this, pin -> {
-   if (!Lock.verify(db, pin)) return false;
+  PinPad pad = new PinPad(this, (pin, done) -> Lock.verifyAsync(db, pin, ok -> {
+   if (!ok) { done.accept(false); return; }
    Lock.rememberLength(db, pin);
-   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); return true;
-  }, true);
+   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); done.accept(true);
+  }), true);
   pad.fixed = Lock.length(db); pad.refreshDots();
   col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 18, 0, 0));
   if (!Lock.hint(db).isEmpty()) {
