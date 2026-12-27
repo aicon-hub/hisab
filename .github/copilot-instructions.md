@@ -39,7 +39,8 @@ and ML Kit reader) and `foss` (no Play Services, no downloaded native code, so F
   `BillScan`/`OcrParse`, the model chat in `ChatPage`/`ModelChat`.
 - `studio/src/test/`: unit tests. `studio/src/github/` and `studio/src/foss/`: flavour-only sources.
 - `tools/`: off-device helpers (the tiny model trainer, the PP-OCRv6 reader path).
-- `docs/`: `AUDIT.md` (the standing defect audit), `MALAYALAM-REVIEW.md`, `SIGNING.md`, `STORE_READINESS.md`,
+- `docs/`: `AUDIT.md` (the standing defect audit), `AUDIT-2026-12-27.md` (the 42-finding audit, H-01 to H-42),
+  `MALAYALAM-REVIEW.md`, `SIGNING.md`, `STORE_READINESS.md`,
   `PHONE-TEST-*.md` per build, `privacy.html`, and `docs/readme/` for the README images.
 
 ## Release gate
