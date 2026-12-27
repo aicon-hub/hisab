@@ -31,7 +31,8 @@ final class OcrDiag {
     + " decode=" + decodeW + "x" + decodeH + " detInput=" + detW + "x" + detH + " detMs=" + detMs
     + " probMax=" + probMax + " boxes=" + boxes + " lines=" + lines + " rows=" + rows + " items=" + items
     + " stage=" + stage + (error.isEmpty() ? "" : " error=" + error));
-   for (String s : raw) Log.i(TAG, "line |" + s + "|");
+   /* The bill's own lines are the user's data: they go to logcat only in a debug build, never in a release one. */
+   if (in.aicon.hisab.BuildConfig.DEBUG) for (String s : raw) Log.i(TAG, "line |" + s + "|");
   }
  }
 
