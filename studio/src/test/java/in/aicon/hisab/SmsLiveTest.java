@@ -35,6 +35,20 @@ public class SmsLiveTest {
   Store.Acc x=acc("HDFC ••1234");assertEquals(1,a.db.accounts().stream().filter(y->y.name.equals("HDFC ••1234")).count());
   assertEquals(2,all().size());assertEquals(430000L,a.db.balance(x));assertEquals(0L,(long)BankSms.mismatch(a.db,x.id));
  }
+ /** H-15: two real payments of the same amount to the same payee on the same day are two entries, not one. */
+ @Test public void twoIdenticalPaymentsOnOneDayAreBothRecorded(){
+  String first = "Rs.50.00 debited from A/c XX1234 to VPA tea@okhdfc. Avl bal INR 4,500.00";
+  String second = "Rs.50.00 debited from A/c XX1234 to VPA tea@okhdfc. Avl bal INR 4,450.00";
+  SmsAuto.Out one = SmsAuto.handle(a.db, "VM-HDFCBK", first, now - 3600000L);
+  SmsAuto.Out two = SmsAuto.handle(a.db, "VM-HDFCBK", second, now);
+  assertTrue("the first payment is recorded", one.expense);
+  assertTrue("the second payment is recorded too", two.expense);
+  assertEquals(2, all().size());
+  SmsAuto.Out again = SmsAuto.handle(a.db, "VM-HDFCBK", second, now);
+  assertFalse("a repeated delivery of one message adds nothing", again.expense);
+  assertEquals(2, all().size());
+ }
+
  @Test public void duplicateSmsDoesNotDouble(){
   String m="Rs.500.00 debited from A/c XX1234 to VPA shop@okhdfc. Avl bal INR 4,500.00";
   SmsAuto.handle(a.db,"VM-HDFCBK",m,now);SmsAuto.Out o=SmsAuto.handle(a.db,"AX-HDFCBK",m,now+1000);

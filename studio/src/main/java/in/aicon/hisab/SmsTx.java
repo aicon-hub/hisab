@@ -93,11 +93,20 @@ final class SmsTx {
   String day = Instant.ofEpochMilli(when).atZone(ZoneId.systemDefault()).toLocalDate().toString();
   String pair = pairKey(account, day, t.amount, t.who);
   if (!t.utr.isEmpty() && !db.pref("smsTxUtr:" + t.utr, "").isEmpty()) return false;
-  if (!db.pref("smsTx:" + pair, "").isEmpty()) return false; // seen, or imported then deleted: never re-add
+  /* The old key had no time in it, so two real payments of the same amount to the same payee on the same day were
+     one key and the second was dropped. It is still honoured, so a message recorded before this change is not added
+     twice; from here the key carries the message's own timestamp. */
+  if (!db.pref("smsTx:" + pair, "").isEmpty()) return false;
+  String timed = pair + ":" + when;
+  if (!db.pref("smsTx:" + timed, "").isEmpty()) return false;
+  /* The same alert delivered twice arrives within seconds; two real payments of the same amount to the same payee
+     are minutes or hours apart. Only the close pair is treated as one message. */
+  long last = 0; try { last = Long.parseLong(db.pref("smsTxAt:" + pair, "0")); } catch (Exception ignored) { }
+  if (last > 0 && Math.abs(when - last) <= 5 * 60 * 1000L) return false;
   if (!UpiNotif.claim(db, "sms", t.amount, when)) return false; // the same payment was already added from a UPI alert
   Store.Tx x = new Store.Tx(); x.kind = "expense"; x.amount = t.amount; x.day = day; x.account = account; x.cat = categoryFor(db, t); x.note = (t.who.isEmpty() ? "Bank SMS expense" : pretty(t.who)) + (balance == null ? "" : " · bal " + BankSms.inr(balance));
   long id = db.save(x);
-  db.setPref("smsTx:" + pair, "" + id);
+  db.setPref("smsTx:" + timed, "" + id); db.setPref("smsTxAt:" + pair, "" + when);
   if (!t.utr.isEmpty()) db.setPref("smsTxUtr:" + t.utr, "" + id);
   return true;
  }
