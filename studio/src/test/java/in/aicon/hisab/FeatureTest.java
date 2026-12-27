@@ -12,6 +12,18 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-03: with a PIN set, the ledger must not sit in the recent-apps preview, whatever the separate switch says. */
+ @Test public void appLockProtectsTheScreenWithoutTheSeparateSwitch(){
+  int flag=WindowManager.LayoutParams.FLAG_SECURE;
+  a.db.setPref("secureScreen","0"); Lock.clear(a.db);
+  Privacy.apply(a); assertEquals("no PIN and no switch means no protection",0,a.getWindow().getAttributes().flags & flag);
+  Lock.set(a.db,"1234");
+  Privacy.apply(a); assertTrue("a PIN alone must protect the screen",(a.getWindow().getAttributes().flags & flag)!=0);
+  Lock.clear(a.db); a.db.setPref("secureScreen","1");
+  Privacy.apply(a); assertTrue("the switch still protects the screen on its own",(a.getWindow().getAttributes().flags & flag)!=0);
+  a.db.setPref("secureScreen","0"); Privacy.apply(a); assertEquals("and off with neither",0,a.getWindow().getAttributes().flags & flag);
+ }
+
  @Test public void encryptedRoundTripAndAuthentication() throws Exception {
   byte[] source=Backup.snapshot(a.db);byte[] encrypted=Backup.crypt(source,"test-only-passphrase".toCharArray(),true);assertFalse(new String(encrypted,StandardCharsets.UTF_8).contains("Salary"));
   byte[] decrypted=Backup.crypt(encrypted,"test-only-passphrase".toCharArray(),false);assertArrayEquals(source,decrypted);
