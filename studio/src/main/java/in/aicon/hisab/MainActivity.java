@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
  final Map<Integer, Runnable> cancels = new HashMap<>();
  View toastView; boolean launching; volatile boolean ready; View splashView; long splashAt;
 
- static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; }
+ static final class Layer { float[] morph; FrameLayout holder; FrameLayout panel; Supplier<View> build; boolean sheet; Runnable onClose; View content; Glass.FrostView frost; EntrySheet.S draft; }
 
  @Override protected void onCreate(Bundle b) {
   super.onCreate(b); in.aicon.hisab.Flavors.install(); CrashLog.install(this);
@@ -89,7 +89,9 @@ public class MainActivity extends Activity {
   QuickAddNotif.apply(this, db);
   db.normalisePhones();
   BankSms.autoCatchUp(this);
+  if (b != null) pendingDraft = b.getString("uiEntryDraft");
   Trash.purge(this); if (Lock.enabled(db) && !Lock.unlocked) showLock();
+  root.post(this::openPendingDraft);
   Onboard.maybeShow(this);
   handleQuick(getIntent());
  }
@@ -112,6 +114,16 @@ public class MainActivity extends Activity {
  private boolean lockOnReturn;
  /** How many activities this app has sent him to. While one is open, leaving Hisab is not him walking away from it. */
  int awayDepth;
+ /** A half-typed entry the system took away with the activity, kept until the PIN is open. Never saved on its own. */
+ String pendingDraft;
+
+ /** Opens the entry the system interrupted, once the ledger is unlocked. Without a PIN it opens straight away. */
+ void openPendingDraft() {
+  if (pendingDraft == null || db == null || root == null) return;
+  if (Lock.enabled(db) && !Lock.unlocked) return;
+  String d = pendingDraft; pendingDraft = null;
+  EntrySheet.resume(this, d);
+ }
 
  /** Full-screen PIN gate. Nothing behind it can be reached until unlocked. */
  void showLock() {
@@ -124,7 +136,7 @@ public class MainActivity extends Activity {
   PinPad pad = new PinPad(this, pin -> {
    if (!Lock.verify(db, pin)) return false;
    Lock.rememberLength(db, pin);
-   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); return true;
+   Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); return true;
   }, true);
   pad.fixed = Lock.length(db); pad.refreshDots();
   col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 18, 0, 0));
@@ -143,7 +155,7 @@ public class MainActivity extends Activity {
   }
   lockLayer.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
   root.addView(lockLayer, new FrameLayout.LayoutParams(-1, -1));
-  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); } }); }, 300);
+  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); } }); }, 300);
  }
 
  float textScale() { String s = db.pref("textScale", "Standard"); return s.equals("Compact") ? 0.9f : s.equals("Large") ? 1.14f : 1f; }
@@ -619,6 +631,10 @@ public class MainActivity extends Activity {
   out.putInt("uiLedgerShow", ledgerShow);
   out.putString("uiLedgerKey", ledgerKey);
   out.putString("uiInsightMonth", insightMonth.toString());
+  /* An open entry sheet with something typed in it and nothing saved: the system can reclaim the process here, and
+     coming back to an empty ledger is how a half-typed amount gets lost. The sheet comes back as he left it, behind
+     the PIN when one is set, and it is still only his own tap that saves it. */
+  for (Layer l : layers) if (l.draft != null) { String d = EntrySheet.toJson(l.draft); if (!d.isEmpty()) { out.putString("uiEntryDraft", d); break; } }
  }
 
  /** Puts back what onSaveInstanceState kept. Only values that parse are used, so a stale bundle cannot break a launch. */
