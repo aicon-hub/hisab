@@ -170,6 +170,29 @@ final class OcrImport {
   }
  }
 
+ /** The camera stores a portrait photo as landscape pixels plus an EXIF tag, and BitmapFactory ignores the tag.
+  *  Without this a bill photographed in portrait and picked from the gallery reached the reader sideways, and the
+  *  reader answered "this does not look like a bill" because a bill read as columns has no rows. */
+ static int orientationOf(byte[] bytes) {
+  try {
+   android.media.ExifInterface ex = new android.media.ExifInterface(new java.io.ByteArrayInputStream(bytes));
+   return ex.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL);
+  } catch (Throwable e) { return android.media.ExifInterface.ORIENTATION_NORMAL; }
+ }
+
+ /** Turns the decoded pixels the right way up for the orientation tag, so the reader sees the page as printed. */
+ static Bitmap upright(Bitmap bmp, int o) {
+  int deg = o == 6 ? 90 : o == 3 ? 180 : o == 8 ? 270 : 0;
+  boolean flip = o == 2 || o == 4 || o == 5 || o == 7;
+  if (deg == 0 && !flip) return bmp;
+  android.graphics.Matrix m = new android.graphics.Matrix();
+  if (deg != 0) m.postRotate(deg);
+  if (flip) m.postScale(-1, 1);
+  Bitmap out = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+  if (out != bmp) bmp.recycle();
+  return out;
+ }
+
  static volatile String lastDecodeError = "";
 
  static Bitmap decode(MainActivity a, Uri u) {
@@ -184,8 +207,8 @@ final class OcrImport {
    while (Math.max(opt.outWidth, opt.outHeight) / opt.inSampleSize > 2400) opt.inSampleSize *= 2;
    opt.inJustDecodeBounds = false;
    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
-   if (bmp == null) lastDecodeError = "Android decoded nothing from " + bytes.length + " bytes";
-   return bmp;
+   if (bmp == null) { lastDecodeError = "Android decoded nothing from " + bytes.length + " bytes"; return null; }
+   return upright(bmp, orientationOf(bytes));
   } catch (Exception e) { lastDecodeError = e.getClass().getSimpleName() + ": " + e.getMessage(); return null; }
   catch (OutOfMemoryError e) { lastDecodeError = "out of memory decoding the photo"; return null; }
  }

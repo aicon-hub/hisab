@@ -12,6 +12,18 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-05: a portrait photo picked from the gallery must reach the reader upright, not as a sideways page. */
+ @Test public void aPortraitPhotoIsTurnedUprightBeforeTheReaderSeesIt(){
+  android.graphics.Bitmap wide = android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888);
+  assertEquals("no tag means no change", wide, OcrImport.upright(wide, android.media.ExifInterface.ORIENTATION_NORMAL));
+  android.graphics.Bitmap turned = OcrImport.upright(wide, android.media.ExifInterface.ORIENTATION_ROTATE_90);
+  assertEquals(20, turned.getWidth()); assertEquals(40, turned.getHeight());
+  android.graphics.Bitmap half = OcrImport.upright(android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888), android.media.ExifInterface.ORIENTATION_ROTATE_180);
+  assertEquals(40, half.getWidth()); assertEquals(20, half.getHeight());
+  android.graphics.Bitmap other = OcrImport.upright(android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888), android.media.ExifInterface.ORIENTATION_ROTATE_270);
+  assertEquals(20, other.getWidth()); assertEquals(40, other.getHeight());
+ }
+
  /** H-04: two connections open this file, so the ledger waits for a lock instead of failing at once. */
  @Test public void theLedgerWaitsForALockInsteadOfFailingAtOnce(){
   try (android.database.Cursor c = a.db.getWritableDatabase().rawQuery("PRAGMA busy_timeout", null)) {
