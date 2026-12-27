@@ -110,7 +110,6 @@ public class MainActivity extends Activity {
  /** Full-screen PIN gate. Nothing behind it can be reached until unlocked. */
  void showLock() {
   if (lockLayer != null) return;
-  if (lockLayer != null) return;
   lockLayer = new FrameLayout(this); lockLayer.setBackgroundColor(Ui.bg); lockLayer.setElevation(Ui.dp(96));
   LinearLayout col = Ui.col(this); col.setGravity(Gravity.CENTER_HORIZONTAL); col.setPadding(Ui.dp(32), 0, Ui.dp(32), 0);
   col.addView(Ui.badge(this, "lock", 64, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(64), Ui.dp(64), 0, 0, 0, 0));
