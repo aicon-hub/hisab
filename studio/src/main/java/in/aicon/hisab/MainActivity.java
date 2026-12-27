@@ -615,7 +615,21 @@ public class MainActivity extends Activity {
   if (kind.equals("bill-photo")) BillScan.scan(this, uri, null);
   else if (kind.equals("chat-photo")) ChatPage.readPhoto(this, uri);
  }
- @Override protected void onDestroy() { ChatPage.release(); ModelChat.release(); ModelsPage.release(); super.onDestroy(); }
+ @Override protected void onDestroy() {
+  ChatPage.release(); ModelChat.release(); ModelsPage.release();
+  /* This activity holds its own connection to the encrypted file. A profile switch or a recreate opened another one
+     and left this one open with its page cache; every other holder in the app closes its own. */
+  ready = false;
+  try { if (db != null) db.close(); } catch (Throwable ignored) { }
+  super.onDestroy();
+ }
+
+ /** The system asking for memory: the page-sized glass buffers are the first thing to give back, since the next tick
+  *  rebuilds them. */
+ @Override public void onTrimMemory(int level) {
+  super.onTrimMemory(level);
+  if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Glass.freeBuffers();
+ }
  @Override protected void onStop() {
   super.onStop();
   /* He walked away from the app: the PIN goes back up, unless the app itself sent him out to a picker or a prompt. */

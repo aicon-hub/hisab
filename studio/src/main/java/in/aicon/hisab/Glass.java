@@ -242,6 +242,14 @@ final class Glass {
  static int sampleFails; static long snapAt; static int lastTickMs = -1; static long lastSnapSum = -1;
  static android.graphics.Bitmap snapBuf, blurBuf; static int[] pxBuf;
 
+ /** Gives back the page-sized bitmaps and the pixel buffer when the system asks for memory. They are rebuilt on
+  *  the next tick, so nothing else has to know. */
+ static void freeBuffers() {
+  try { if (snapBuf != null && !snapBuf.isRecycled()) snapBuf.recycle(); } catch (Throwable ignored) { }
+  try { if (blurBuf != null && !blurBuf.isRecycled()) blurBuf.recycle(); } catch (Throwable ignored) { }
+  snapBuf = null; blurBuf = null; pxBuf = null; pageSnap = null;
+ }
+
  static boolean samplingOn() { return ui && !manualSimple && !degradedAuto; }
  static boolean liveNow() { return samplingOn() && pageSnap != null && android.os.SystemClock.uptimeMillis() - snapAt < 500; }
 
