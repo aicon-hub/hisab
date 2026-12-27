@@ -594,7 +594,8 @@ public class MainActivity extends Activity {
   while (results.containsKey(nextRequestCode)) nextRequestCode = nextRequestCode >= 65000 ? 100 : nextRequestCode + 1;
   int code = nextRequestCode++; results.put(code, cb); cancels.put(code, onCancel); if (kind != null) pendingKind.put(code, kind);
   try { awayDepth++; startActivityForResult(i, code); }
-  catch (android.content.ActivityNotFoundException | SecurityException e) { results.remove(code); cancels.remove(code); pendingKind.remove(code); toast("Not available on this phone", null); }
+  /* The counter has to come back down even when nothing opened: left up, onStop never re-arms the PIN again. */
+  catch (android.content.ActivityNotFoundException | SecurityException e) { awayDepth = Math.max(0, awayDepth - 1); results.remove(code); cancels.remove(code); pendingKind.remove(code); toast("Not available on this phone", null); }
  }
  @Override protected void onSaveInstanceState(android.os.Bundle out) {
   super.onSaveInstanceState(out);
