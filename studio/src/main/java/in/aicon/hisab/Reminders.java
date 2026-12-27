@@ -22,6 +22,7 @@ public final class Reminders extends BroadcastReceiver {
  static PendingIntent pending(Context c) { return PendingIntent.getBroadcast(c, 7, new Intent(c, Reminders.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); }
  @Override public void onReceive(Context c, Intent i) {
   Store db = new Store(c);
+  try {
   if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) { schedule(c, db); QuickAddNotif.apply(c, db); return; }
   if (!db.flag("remind", false)) return;
   NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -33,5 +34,7 @@ public final class Reminders extends BroadcastReceiver {
   Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
   b.setSmallIcon(R.drawable.notification_hisab).setContentTitle("Anything to note today?").setContentText("Add what you spent or received in a few seconds.").setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 8, open, PendingIntent.FLAG_IMMUTABLE));
   nm.notify(8, b.build()); schedule(c, db);
+  } catch (Throwable t) { CrashLog.note(c, "Reminders.onReceive", t); }
+  finally { db.close(); }
  }
 }

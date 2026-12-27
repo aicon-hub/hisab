@@ -53,7 +53,8 @@ public final class AutoRemind extends BroadcastReceiver {
   try {
    if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) { schedule(c, db); return; }
    run(c, db); schedule(c, db);
-  } finally { db.close(); }
+  } catch (Throwable t) { CrashLog.note(c, "AutoRemind.onReceive", t); }
+  finally { db.close(); }
  }
 
  static void run(Context c, Store db) {

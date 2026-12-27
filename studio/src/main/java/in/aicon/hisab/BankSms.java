@@ -99,6 +99,9 @@ public final class BankSms extends BroadcastReceiver {
    long when=messages[0].getTimestampMillis();
    SmsAuto.Out o=SmsAuto.handle(db,sender,body,when);
    SmsAuto.notifyOut(c,db,o);
+  }catch(Throwable t){
+   /* A bank SMS must never take the process down: the user is usually typing when it arrives. */
+   CrashLog.note(c,"BankSms.onReceive",t);
   }finally{
    db.close();
   }

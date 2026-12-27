@@ -26,7 +26,7 @@ abstract class Sql {
     @Override public void onCreate(android.database.sqlite.SQLiteDatabase d) { Sql.this.onCreate(plain(d)); }
     @Override public void onUpgrade(android.database.sqlite.SQLiteDatabase d, int a, int b) { Sql.this.onUpgrade(plain(d), a, b); }
    };
-   helper = h; return db = plain(h.getWritableDatabase());
+   helper = h; return db = waitOnLock(plain(h.getWritableDatabase()));
   }
   try {
    System.loadLibrary("sqlcipher");
@@ -37,11 +37,15 @@ abstract class Sql {
     @Override public void onCreate(net.zetetic.database.sqlcipher.SQLiteDatabase d) { Sql.this.onCreate(cipher(d)); }
     @Override public void onUpgrade(net.zetetic.database.sqlcipher.SQLiteDatabase d, int a, int b) { Sql.this.onUpgrade(cipher(d), a, b); }
    };
-   helper = h; Db r = cipher(h.getWritableDatabase());
+   helper = h; Db r = waitOnLock(cipher(h.getWritableDatabase()));
    Migrate.finishCleanup(ctx, f);
    return db = r;
   } catch (RuntimeException e) { throw e; } catch (Exception e) { throw new IllegalStateException("Cannot open the encrypted ledger: " + e, e); }
  }
+
+ /** The activity and a broadcast receiver open this file separately, and SQLite's default is to fail at once when
+  *  the other connection holds the write lock. Five seconds of waiting turns a lost entry into a short pause. */
+ static Db waitOnLock(Db d) { try { d.execSQL("PRAGMA busy_timeout=5000"); } catch (Exception e) { CrashLog.note(null, "Sql busy_timeout", e); } return d; }
 
  static Db plain(final android.database.sqlite.SQLiteDatabase d) {
   return new Db() {

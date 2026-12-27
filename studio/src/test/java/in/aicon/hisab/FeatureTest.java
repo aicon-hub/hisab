@@ -12,6 +12,13 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-04: two connections open this file, so the ledger waits for a lock instead of failing at once. */
+ @Test public void theLedgerWaitsForALockInsteadOfFailingAtOnce(){
+  try (android.database.Cursor c = a.db.getWritableDatabase().rawQuery("PRAGMA busy_timeout", null)) {
+   assertTrue(c.moveToFirst()); assertEquals(5000, c.getLong(0));
+  }
+ }
+
  /** H-12: a hard delete takes the photo row and the file with it, and never a file something else still uses. */
  @Test public void deletingAnEntryRemovesItsPhotoRowAndFile() throws Exception {
   Store.Tx t = new Store.Tx(); t.kind = "expense"; t.amount = 500; t.day = "2026-05-02"; t.account = a.db.accounts().get(0).id; t.note = "with a photo";
