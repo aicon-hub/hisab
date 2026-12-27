@@ -12,6 +12,30 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-12: a hard delete takes the photo row and the file with it, and never a file something else still uses. */
+ @Test public void deletingAnEntryRemovesItsPhotoRowAndFile() throws Exception {
+  Store.Tx t = new Store.Tx(); t.kind = "expense"; t.amount = 500; t.day = "2026-05-02"; t.account = a.db.accounts().get(0).id; t.note = "with a photo";
+  long id = a.db.save(t);
+  java.io.File f = new java.io.File(a.getFilesDir(), "att-test-" + id + ".jpg"); assertTrue(f.createNewFile());
+  a.db.addAttach(id, f.getAbsolutePath());
+  assertEquals(1, a.db.attachments(id).size());
+  a.db.deleteTx(id);
+  assertEquals("the photo row goes with the entry", 0, a.db.attachments(id).size());
+  assertFalse("the file goes with the entry", f.exists());
+ }
+
+ @Test public void deletingAnEntryKeepsAPhotoAnotherEntryStillUses() throws Exception {
+  long acc = a.db.accounts().get(0).id;
+  Store.Tx one = new Store.Tx(); one.kind = "expense"; one.amount = 700; one.day = "2026-05-03"; one.account = acc; one.note = "first";
+  Store.Tx two = new Store.Tx(); two.kind = "expense"; two.amount = 800; two.day = "2026-05-03"; two.account = acc; two.note = "second";
+  long idOne = a.db.save(one), idTwo = a.db.save(two);
+  java.io.File f = new java.io.File(a.getFilesDir(), "att-test-shared.jpg"); assertTrue(f.createNewFile());
+  a.db.addAttach(idOne, f.getAbsolutePath()); a.db.addAttach(idTwo, f.getAbsolutePath());
+  a.db.deleteTx(idOne);
+  assertTrue("a file another entry still points at stays", f.exists());
+  assertEquals(1, a.db.attachments(idTwo).size());
+ }
+
  /** H-09: a stored date that does not parse must not take a screen down, and a backup carrying one must be refused. */
  @Test public void aBadDateNeverTakesAScreenDown(){
   assertEquals("2026-13-40", Fmt.dayLabel("2026-13-40"));

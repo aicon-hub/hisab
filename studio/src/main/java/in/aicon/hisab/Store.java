@@ -293,7 +293,23 @@ public final class Store extends Sql {
   changed();
   return id;
  }
- void deleteTx(long id) { getWritableDatabase().delete("tx", "id=?", new String[]{"" + id}); changed(); }
+ /** Removes an entry with its photo rows, and deletes a photo file only when nothing else still points at it.
+  *  A trashed entry keeps its own rows and files, so the Trash and Undo still have what they need. */
+ void deleteTx(long id) {
+  Db d = getWritableDatabase();
+  List<String> paths = new ArrayList<>();
+  try (Cursor c = d.rawQuery("SELECT path FROM attach WHERE tx=?", new String[]{"" + id})) { while (c.moveToNext()) paths.add(c.getString(0)); }
+  d.delete("attach", "tx=?", new String[]{"" + id});
+  d.delete("tx", "id=?", new String[]{"" + id});
+  for (String p : paths) {
+   if (p == null || p.isEmpty()) continue;
+   boolean used = false;
+   try (Cursor c = d.rawQuery("SELECT COUNT(*) FROM attach WHERE path=?", new String[]{p})) { used = c.moveToFirst() && c.getLong(0) > 0; }
+   if (used) continue;
+   try { new java.io.File(p).delete(); } catch (Exception ignored) {}
+  }
+  changed();
+ }
  /** Sets the category of many entries in one pass: each pair is {entry id, category id}. */
  void applyCategories(List<long[]> pairs) { batch(() -> { Db d = getWritableDatabase(); for (long[] p : pairs) d.update("tx", cv("cat", p[1]), "id=?", new String[]{"" + p[0]}); }); }
  void trashTx(long id) { getWritableDatabase().update("tx", cv("deleted", System.currentTimeMillis()), "id=?", new String[]{"" + id}); changed(); }
