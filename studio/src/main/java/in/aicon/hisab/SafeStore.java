@@ -20,6 +20,11 @@ final class SafeStore {
   if (!Sql.PHONE) return "x'" + "ab".repeat(32) + "'";
   SharedPreferences sp = c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
   String stored = sp.getString(ENTRY, null);
+  /* A ledger file with no key preference is not a first install: the key that opens that file lived only in this
+     entry, so making a new one here would wrap it over a ledger nothing can open again. Stop instead, keep the file,
+     and let the failure screen offer a restore. */
+  if (stored == null && c.getApplicationContext().getDatabasePath(Profiles.dbName(c.getApplicationContext())).exists())
+   throw new IOException("the ledger file is still here but its key is missing from this phone. Nothing was changed. Restore a backup to open Hisab again.");
   SecretKey wrap = wrapKey(stored == null);
   if (stored != null) {
    byte[] all = Base64.decode(stored, Base64.NO_WRAP);
