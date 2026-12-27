@@ -9,7 +9,7 @@
 
 Hisab is one person's ledger on one phone. You write down what you spend, what you earn, what you move between your own accounts, and what you lend or borrow. It turns that into budgets, a forecast for the month, and a list of who owes you. It works with no account and no internet.
 
-- **Nothing leaves the phone on its own.** There is no Hisab server. The only network calls are a model download you ask for, and a Google Drive backup if you turn it on.
+- **Nothing leaves the phone on its own.** There is no Hisab server. Four things can use the internet, and each one is started by you: a model or reader download you tap; a Google Drive backup if you turn it on; an exchange-rate lookup when you turn it on in the foreign-amount panel, which sends the currency code and the date and nothing else; and Check for updates in the github build, which tells GitHub which version is asking. If you sign in with Google for Drive backup, Google's profile photo is fetched from Google.
 - **The database is encrypted.** The key that opens it is held by the Android keystore, which does not leave the phone. Photos and PDFs you attach are encrypted with AES-256-GCM.
 - **Money is stored in paise, as whole numbers.** Never a decimal number, so totals and splits do not drift by a paisa.
 - **It is a ledger, not a bank app.** No bank login, no loan or interest features, no ads, no analytics, no referral codes.
@@ -93,7 +93,7 @@ They share one versionCode and one signing key, so either one installs over the 
 Said plainly, so nobody is surprised later.
 
 - Categories are a flat list. There are no subcategories.
-- No live exchange rates. For a foreign currency you type the rate yourself.
+- No live exchange rates by default. The lookup is off until you turn it on in the foreign-amount panel; until then you type the rate yourself.
 - No bank login and no automatic sync. Bank messages and UPI alerts depend on Android permissions and on message formats that were written from examples, so a new format can slip through.
 - Models are big optional downloads. Ask Hisab answers questions about your money without one, but in its own words only with one.
 - The tiny experimental model is English only where a figure is involved.
@@ -115,7 +115,7 @@ Rendered by the app's own screenshot test with made-up sample entries, not photo
 
 ## Privacy
 
-No analytics, no crash upload, no advertising, no bank connection, and no reading of your notifications except the two features you switch on yourself. The only network calls are a model or reader download you start, and the Google Drive backup if you enable it. The privacy page is at [aicon-hub.github.io/hisab/privacy.html](https://aicon-hub.github.io/hisab/privacy.html).
+No analytics, no crash upload, no advertising, no bank connection, and no reading of your notifications except the two features you switch on yourself. The network calls are the ones you start: a model or reader download, a Google Drive backup if you enable it, an exchange-rate lookup if you turn it on (currency code and date only), and Check for updates in the github build. Signing in with Google for Drive also fetches your Google profile photo. The privacy page is at [aicon-hub.github.io/hisab/privacy.html](https://aicon-hub.github.io/hisab/privacy.html).
 
 ## Build
 
