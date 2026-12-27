@@ -7,7 +7,9 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
 
 /** Opens the ledger off the main thread. The first open can unlock the key, move an old file into the encrypted one and add indexes, which takes a while on a big ledger. The AiCoN launch screen shows meanwhile and no screen is built until the Store is ready. */
 final class StoreStart {
@@ -44,11 +46,37 @@ final class StoreStart {
  /** Everything that must happen before the first screen: open, key, upgrade, first categories and accounts. */
  static void warm(Store db) { db.getWritableDatabase(); db.seedBasics(); }
 
- /** Shown when the ledger would not open. Nothing was changed. Both languages, because the language setting lives in the ledger itself. */
+ /** Shown when the ledger would not open. Nothing was changed, and there are two ways out: restore a backup, or
+  *  start over. Starting over keeps the old file on the phone, renamed, so a bad day is not a deletion. Both
+  *  languages, because the language setting lives in the ledger itself. */
  static android.view.View failure(Activity a) {
-  String en = "Hisab could not open your ledger. Your data was not changed. Close the app and try again.";
+  String en = "Hisab could not open your ledger. Your data was not changed.";
   String ml = L.ML.get(en);
-  TextView t = new TextView(a); t.setText(ml == null ? en : en + "\n\n" + ml); t.setTextSize(16); t.setPadding(48, 48, 48, 48); t.setGravity(Gravity.CENTER); t.setTag("openFailed");
-  return t;
+  LinearLayout col = Ui.col(a); col.setPadding(Ui.dp(28), Ui.dp(28), Ui.dp(28), Ui.dp(28)); col.setGravity(Gravity.CENTER);
+  TextView t = new TextView(a); t.setText(ml == null ? en : en + "\n\n" + ml); t.setTextSize(16); t.setTextColor(Ui.ink); t.setGravity(Gravity.CENTER); t.setTag("openFailed");
+  col.addView(t);
+  TextView restore = Ui.button(a, both("Restore a backup"), true);
+  col.addView(restore, Ui.lpm(-1, -2, 0, 24, 0, 0));
+  TextView fresh = Ui.button(a, both("Start over with an empty ledger"), false);
+  col.addView(fresh, Ui.lpm(-1, -2, 0, 12, 0, 0));
+  TextView note = new TextView(a); note.setText(both("Starting over keeps the old file on this phone, renamed, in case it can be opened later. Restoring a backup replaces what is in the app now.").replace(" · ", "\n")); note.setTextSize(13); note.setTextColor(Ui.muted); note.setPadding(0, Ui.dp(18), 0, 0);
+  col.addView(note);
+  Ui.tap(restore, () -> { if (!keepOldAndReset(a)) return; if (a instanceof MainActivity) { MainActivity m = (MainActivity) a; m.getIntent().putExtra("openRestore", true); m.recreate(); } });
+  Ui.tap(fresh, () -> { if (keepOldAndReset(a)) a.recreate(); });
+  return col;
+ }
+
+ /** English and Malayalam together: the language setting lives inside the ledger that would not open. */
+ static String both(String en) { String ml = L.ML.get(en); return ml == null ? en : en + " · " + ml; }
+
+ /** Moves a ledger that cannot be opened out of the way and forgets the key that cannot open it. The file itself is
+  *  never deleted, and the key is only cleared once the rename has actually happened. */
+ static boolean keepOldAndReset(Context c) {
+  File f = c.getDatabasePath(Profiles.dbName(c));
+  boolean moved = !f.exists() || f.renameTo(new File(f.getPath() + ".unreadable-" + System.currentTimeMillis()));
+  if (!moved) { CrashLog.note(c, "StoreStart.keepOldAndReset", new java.io.IOException("could not move " + f)); return false; }
+  for (String s : new String[]{"-wal", "-shm", "-journal"}) { File side = new File(f.getPath() + s); if (side.exists()) side.delete(); }
+  c.getSharedPreferences("hisab_dbkey", Context.MODE_PRIVATE).edit().remove("k1").commit();
+  return true;
  }
 }

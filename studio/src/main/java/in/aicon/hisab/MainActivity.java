@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
   applyTheme();
   root = new FrameLayout(this);
   setContentView(root);
+  /* The failure screen's Restore button comes back through here, once there is a ledger to restore into. */
+  if (getIntent().getBooleanExtra("openRestore", false)) { getIntent().removeExtra("openRestore"); root.post(() -> Backup.password(this, false)); }
   root.getViewTreeObserver().addOnPreDrawListener(() -> { frostTick(); return true; });
   root.setOnApplyWindowInsetsListener((v, ins) -> {
    if (Build.VERSION.SDK_INT >= 30) {

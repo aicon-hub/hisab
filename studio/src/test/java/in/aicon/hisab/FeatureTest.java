@@ -12,6 +12,27 @@ import static org.junit.Assert.*;
 public class FeatureTest {
  MainActivity a;
  @Before public void start(){a=Robolectric.buildActivity(MainActivity.class,new android.content.Intent().putExtra("noLaunch",true)).setup().get();}
+ /** H-11: the screen shown when the ledger will not open must offer a way out, and must never delete the old file. */
+ @Test public void theFailureScreenOffersRestoreAndStartOverAndKeepsTheOldFile() throws Exception {
+  java.io.File db = a.getDatabasePath(Profiles.dbName(a));
+  db.getParentFile().mkdirs();
+  try (java.io.FileOutputStream o = new java.io.FileOutputStream(db)) { o.write(new byte[]{1, 2, 3}); }
+  android.view.View v = StoreStart.failure(a);
+  assertNotNull("Restore is on the failure screen", label(v, "Restore a backup"));
+  assertNotNull("Start over is on the failure screen", label(v, "Start over with an empty ledger"));
+  assertTrue(StoreStart.keepOldAndReset(a));
+  assertFalse("the ledger file is moved, not deleted", db.exists());
+  boolean kept = false; java.io.File[] sib = db.getParentFile().listFiles();
+  if (sib != null) for (java.io.File f : sib) if (f.getName().startsWith(db.getName() + ".unreadable-")) kept = true;
+  assertTrue("the old file is still on the phone", kept);
+ }
+
+ static android.view.View label(android.view.View v, String text) {
+  if (v instanceof TextView && ((TextView) v).getText().toString().startsWith(text)) return v;
+  if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) { android.view.View r = label(g.getChildAt(i), text); if (r != null) return r; } }
+  return null;
+ }
+
  /** H-05: a portrait photo picked from the gallery must reach the reader upright, not as a sideways page. */
  @Test public void aPortraitPhotoIsTurnedUprightBeforeTheReaderSeesIt(){
   android.graphics.Bitmap wide = android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888);

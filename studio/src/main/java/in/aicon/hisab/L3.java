@@ -397,6 +397,9 @@ final class L3 {
 
   L.add("Check for updates", "അപ്ഡേറ്റുകൾ പരിശോധിക്കുക");
   L.add("numbers not checked", "അക്കങ്ങൾ പരിശോധിച്ചിട്ടില്ല");
+  L.add("Restore a backup", "ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക");
+  L.add("Start over with an empty ledger", "ശൂന്യമായ കണക്കിൽ പുതുതായി തുടങ്ങുക");
+  L.add("Starting over keeps the old file on this phone, renamed, in case it can be opened later. Restoring a backup replaces what is in the app now.", "പുതുതായി തുടങ്ങുമ്പോൾ പഴയ ഫയൽ ഈ ഫോണിൽ മറ്റൊരു പേരിൽ സൂക്ഷിക്കും, പിന്നീട് തുറക്കാൻ കഴിഞ്ഞേക്കും. ബാക്കപ്പ് പുനഃസ്ഥാപിച്ചാൽ ഇപ്പോൾ ഉള്ളത് മാറ്റപ്പെടും.");
   L.add("From Hisab's GitHub releases", "ഹിസാബിന്റെ GitHub റിലീസുകളിൽ നിന്ന്");
   L.add("You spend the most on Wednesdays.", "ഏറ്റവും കൂടുതൽ ചെലവ് ബുധനാഴ്ചകളിലാണ്.");
   L.add("This build does not download the AI engine, because it runs native code Hisab would fetch from the internet. Hisab's built-in quick answers still work, and the full model chat is in the github build.", "ഈ ബിൽഡ് AI എൻജിൻ ഡൗൺലോഡ് ചെയ്യുന്നില്ല, കാരണം അത് ഹിസാബ് ഇന്റർനെറ്റിൽ നിന്ന് എടുക്കുന്ന നേറ്റീവ് കോഡ് പ്രവർത്തിപ്പിക്കുന്നു. ഹിസാബിന്റെ വേഗത്തിലുള്ള ഉത്തരങ്ങൾ ഇപ്പോഴും പ്രവർത്തിക്കും, പൂർണ്ണ മോഡൽ ചാറ്റ് github ബിൽഡിൽ ഉണ്ട്."); }
