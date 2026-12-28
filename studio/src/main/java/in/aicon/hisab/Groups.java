@@ -102,7 +102,7 @@ final class Groups {
  /** The palette he already has, plus no colour at all. */
  static final String[] COLOURS = {"", "Lime", "Sky", "Lilac", "Mint", "Rose", "Sand", "Teal", "Coral", "Lavender", "Sage"};
 
- private static View dot(MainActivity a, String colour) {
+ static View dot(MainActivity a, String colour) {
   View v = new View(a);
   v.setBackground(Ui.shape(colour == null || colour.isEmpty() ? Ui.line : Ui.accentFor(a, colour), 13));
   return v;

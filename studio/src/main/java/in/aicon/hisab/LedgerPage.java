@@ -70,6 +70,30 @@ final class LedgerPage {
   FrameLayout cal = Ui.badge(a, "calendar", 44, a.ledgerCalendar ? Ui.accent : Ui.surface2, a.ledgerCalendar ? Ui.onAccent : Ui.ink); sr.addView(cal, Ui.lp(Ui.dp(44), Ui.dp(44))); cal.setContentDescription(L.t("Calendar view")); Ui.tap(cal, () -> { a.ledgerCalendar = !a.ledgerCalendar; a.refresh(); });
   FrameLayout fb = Ui.badge(a, "filter", 44, filtersOn(a) ? Ui.accent : Ui.surface2, filtersOn(a) ? Ui.onAccent : Ui.ink); sr.addView(fb, Ui.lp(Ui.dp(44), Ui.dp(44))); fb.setContentDescription(L.t("More filters")); fb.setTag("filterBtn"); Ui.tap(fb, () -> filterSheet(a));
   c.addView(sr, Ui.lpm(-1, -2, 0, 14, 0, 0));
+  /* A search that matches a group name finds the group itself, not only its entries. */
+  String qq = a.ledgerQuery.trim().toLowerCase(Locale.ROOT);
+  if (!qq.isEmpty()) {
+   List<Store.Grp> hits = new ArrayList<>();
+   for (Store.Grp g : db.groups()) if (g.name.toLowerCase(Locale.ROOT).contains(qq)) hits.add(g);
+   if (!hits.isEmpty()) {
+    LinearLayout card = Ui.card(a); card.setTag("groupHits");
+    for (int i = 0; i < hits.size(); i++) {
+     final Store.Grp g = hits.get(i);
+     if (i > 0) card.addView(Ui.divider(a));
+     LinearLayout hit = Ui.row(a); hit.setGravity(Gravity.CENTER_VERTICAL); hit.setPadding(0, Ui.dp(12), 0, Ui.dp(12));
+     hit.addView(Groups.dot(a, g.colour), Ui.lpm(Ui.dp(26), Ui.dp(26), 0, 0, 14, 0));
+     LinearLayout hm = Ui.col(a);
+     hm.addView(Ui.text(a, g.name, 15, Ui.ink, true));
+     hm.addView(Ui.text(a, db.groupCount(g.id) + " " + L.t("entries in this group"), 12.5f, Ui.muted, false));
+     hit.addView(hm, Ui.weight(1));
+     hit.addView(Ui.icon(a, "right", 18, Ui.muted));
+     hit.setTag("groupHit" + g.id);
+     Ui.tap(hit, () -> Groups.open(a, g.id));
+     card.addView(hit);
+    }
+    c.addView(card, Ui.lpm(-1, -2, 0, 14, 0, 0));
+   }
+  }
   HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout pr = Ui.row(a); pr.setPadding(0, Ui.dp(12), 0, 0);
   for (String[] f : FILTERS) { TextView p = Ui.pill(a, f[1], a.ledgerFilter.equals(f[0])); pr.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); Ui.tap(p, () -> { a.ledgerFilter = f[0]; a.refresh(); }); }
   hs.addView(pr); c.addView(hs);
@@ -112,7 +136,7 @@ final class LedgerPage {
  }
  /** Starts again at one page when the month, filter or search changes. */
  static void syncPaging(MainActivity a, String q) {
-  String key = a.ledgerMonth + "|" + a.ledgerFilter + "|" + a.ledgerCat + "|" + a.ledgerMin + "|" + a.ledgerMax + "|" + a.ledgerDay + "|" + q + "|" + a.ledgerFrom + "|" + a.ledgerTo;
+  String key = a.ledgerMonth + "|" + a.ledgerFilter + "|" + a.ledgerCat + "|" + a.ledgerGrp + "|" + a.ledgerMin + "|" + a.ledgerMax + "|" + a.ledgerDay + "|" + q + "|" + a.ledgerFrom + "|" + a.ledgerTo;
   if (!key.equals(a.ledgerKey)) { a.ledgerKey = key; a.ledgerShow = PAGE; }
  }
 
@@ -127,6 +151,7 @@ final class LedgerPage {
    default: f.and("kind=?", a.ledgerFilter);
   }
   if (a.ledgerCat != 0) f.and("cat=?", "" + a.ledgerCat);
+  if (a.ledgerGrp != 0) f.and("grp=?", "" + a.ledgerGrp);
   if (a.ledgerMin > 0) f.and("amount>=?", "" + a.ledgerMin);
   if (a.ledgerMax > 0) f.and("amount<=?", "" + a.ledgerMax);
   if (a.ledgerDay > 0) f.and("CAST(substr(day,9,2) AS INTEGER)=?", "" + a.ledgerDay);
@@ -137,6 +162,7 @@ final class LedgerPage {
  private static void searchClause(Store.Filter f, String q, long amt, Map<Long, Store.Cat> cats, Map<Long, Store.Person> people) {
   List<String> parts = new ArrayList<>(); List<String> args = new ArrayList<>();
   parts.add("instr(lower(note || ' ' || tags), ?) > 0"); args.add(q);
+  parts.add("grp IN (SELECT id FROM grp WHERE instr(lower(name), ?) > 0)"); args.add(q);
   String catIds = ids(cats.values(), q, c -> c.name, c -> c.id); if (!catIds.isEmpty()) parts.add("cat IN (" + catIds + ")");
   String personIds = ids(people.values(), q, p -> p.name, p -> p.id); if (!personIds.isEmpty()) parts.add("person IN (" + personIds + ")");
   StringBuilder kinds = new StringBuilder();
@@ -158,7 +184,7 @@ final class LedgerPage {
   try { return Math.round(Double.parseDouble(x) * 100); } catch (Exception e) { return -1; }
  }
 
- static boolean filtersOn(MainActivity a) { return a.ledgerCat != 0 || a.ledgerMin > 0 || a.ledgerMax > 0 || !a.ledgerFrom.isEmpty() || !a.ledgerTo.isEmpty(); }
+ static boolean filtersOn(MainActivity a) { return a.ledgerCat != 0 || a.ledgerGrp != 0 || a.ledgerMin > 0 || a.ledgerMax > 0 || !a.ledgerFrom.isEmpty() || !a.ledgerTo.isEmpty(); }
 
  static void filterSheet(MainActivity a) {
   LinearLayout c = Sheets.sheetBody(a, "Filter entries");
@@ -170,6 +196,17 @@ final class LedgerPage {
    for (Store.Cat x : all) { labels.add(x.name); icons.add(x.icon); }
    int sel = 0; for (int i = 0; i < all.size(); i++) if (all.get(i).id == a.ledgerCat) sel = i + 1;
    Sheets.pick(a, "Category", labels, icons, sel, i -> { a.ledgerCat = i == 0 ? 0 : all.get(i - 1).id; a.swap(() -> filterSheet(a)); });
+  });
+  final List<Store.Grp> gs = a.db.groups();
+  String gname = "Any group";
+  for (Store.Grp g : gs) if (g.id == a.ledgerGrp) gname = g.name;
+  TextView grpBtn = Ui.button(a, gname, false); grpBtn.setTag("filterGroup"); c.addView(grpBtn, Ui.lpm(-1, -2, 0, 8, 0, 0));
+  Ui.tap(grpBtn, () -> {
+   List<String> labels = new ArrayList<>(), icons = new ArrayList<>();
+   labels.add("Any group"); icons.add("other");
+   int sel = 0;
+   for (int i = 0; i < gs.size(); i++) { labels.add(gs.get(i).name); icons.add("people"); if (gs.get(i).id == a.ledgerGrp) sel = i + 1; }
+   Sheets.pick(a, "Group", labels, icons, sel, i -> { a.ledgerGrp = i == 0 ? 0 : gs.get(i - 1).id; a.swap(() -> filterSheet(a)); });
   });
   TextView from = Ui.button(a, a.ledgerFrom.isEmpty() ? "From any date" : "From " + a.ledgerFrom, false); c.addView(from, Ui.lpm(-1, -2, 0, 8, 0, 0));
   Ui.tap(from, () -> DateSheet.show(a, Fmt.dateOr(a.ledgerFrom, LocalDate.now()), d -> { a.ledgerFrom = d.toString(); a.swap(() -> filterSheet(a)); }));
@@ -184,7 +221,7 @@ final class LedgerPage {
    a.closeAll(); a.refresh();
   });
   TextView clear = Ui.button(a, "Clear all filters", false); c.addView(clear, Ui.lpm(-1, -2, 0, 8, 0, 0));
-  Ui.tap(clear, () -> { a.ledgerCat = 0; a.ledgerMin = 0; a.ledgerMax = 0; a.ledgerFrom = ""; a.ledgerTo = ""; a.closeAll(); a.refresh(); });
+  Ui.tap(clear, () -> { a.ledgerCat = 0; a.ledgerGrp = 0; a.ledgerMin = 0; a.ledgerMax = 0; a.ledgerFrom = ""; a.ledgerTo = ""; a.closeAll(); a.refresh(); });
   Sheets.show(a, c);
  }
 

@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
  /** What to run once the microphone permission is granted (the mic tap that asked for it). */
  Runnable afterMic;
- String ledgerFilter = "all", ledgerQuery = "", ledgerFrom = "", ledgerTo = ""; int ledgerDay = 0; long ledgerCat = 0, ledgerMin = 0, ledgerMax = 0; boolean ledgerCalendar = false; String settingsSection = ""; int reportYear = java.time.Year.now().getValue();
+ String ledgerFilter = "all", ledgerQuery = "", ledgerFrom = "", ledgerTo = ""; int ledgerDay = 0; long ledgerCat = 0, ledgerMin = 0, ledgerMax = 0, ledgerGrp = 0; boolean ledgerCalendar = false; String settingsSection = ""; int reportYear = java.time.Year.now().getValue();
  final List<Layer> layers = new ArrayList<>();
  final Map<Integer, Consumer<Intent>> results = new HashMap<>();
  final Map<Integer, Runnable> cancels = new HashMap<>();
