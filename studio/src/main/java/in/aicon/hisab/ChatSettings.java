@@ -61,7 +61,7 @@ final class ChatSettings {
   if (any(low, "reduce motion")) return flag("reduceMotion", "Reduce motion", "ചലനം കുറയ്ക്കുക", on);
   if (any(low, "animation")) return flag("reduceMotion", "Reduce motion", "ചലനം കുറയ്ക്കുക", !on);
   if (any(low, "wifi only", "wi-fi only", "wifi-only")) return flag("driveWifiOnly", "Upload on Wi-Fi only", "വൈഫൈയിൽ മാത്രം അപ്‌ലോഡ്", on);
-  if (any(low, "screenshot", "screen recording")) return flag("secureScreen", "Block screenshots and screen recording", "സ്ക്രീൻഷോട്ടും റെക്കോർഡിംഗും തടയുക", on);
+  if (any(low, "screenshot", "screen recording")) return flag("shots", "Allow screenshots", "സ്ക്രീൻഷോട്ടുകൾ അനുവദിക്കുക", on);
   if (any(low, "hide all balances", "hide balances", "hide my balances")) return flag("hideAll", "Hide all balances", "എല്ലാ ബാലൻസും മറയ്ക്കുക", on);
   if (any(low, "backup nudge", "backup reminder")) return flag("backupNudge", "Weekly backup nudge on Home", "ഹോമിലെ ആഴ്ചതോറും ബാക്കപ്പ് ഓർമ്മപ്പെടുത്തൽ", on);
   return null;

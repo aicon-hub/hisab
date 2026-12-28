@@ -12,12 +12,13 @@ final class Privacy {
  static boolean hidden(Store db, Store.Acc a) {return db.flag("hideAll",false)||db.flag("hide:"+a.kind,false);}
  static String amount(Store db,Store.Acc a,long balance){return hidden(db,a)?"••••":Fmt.money(balance);}
  static boolean anyHidden(Store db){for(Store.Acc a:db.accounts())if(hidden(db,a))return true;return false;}
- /* The app lock is a promise that the ledger sits behind a PIN, and Android keeps a snapshot of the last screen for
-  * the recent-apps preview and the screenshot gesture. So the screen is protected whenever a PIN is set, whatever the
-  * separate switch says; that switch is what protects the screen for people who do not use a PIN. */
+ /* Screenshots are allowed unless he turns them off. Android keeps a snapshot of the last screen for the recent-apps
+  * preview and the screenshot gesture; blocking it is his switch to set, not something the PIN decides for him. A
+  * phone that had the older "block screenshots" switch on stays blocked until he allows them, so nothing becomes
+  * more exposed by this change. */
  static void apply(MainActivity a){
-  boolean on = a.db.flag("secureScreen",false) || Lock.enabled(a.db);
-  if(on)a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  boolean allow = a.db.flag("shots", !a.db.flag("secureScreen",false));
+  if(allow)a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);else a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
  }
  static boolean backupDue(Store db){if(!db.flag("backupNudge",true)||db.flag("sample",false)||!db.hasData())return false;try{return System.currentTimeMillis()-Long.parseLong(db.pref("lastBackupAt","0"))>7L*24*60*60*1000;}catch(Exception e){return true;}}
  static void toggle(MainActivity a,LinearLayout c,String label,String key,boolean def,Runnable after){
@@ -73,8 +74,8 @@ final class Privacy {
   toggle(a,c,"Hide wallet balances","hide:wallet",false,()->a.refresh());
   toggle(a,c,"Hide card balances","hide:card",false,()->a.refresh());
   c.addView(Ui.divider(a));
-  toggle(a,c,"Block screenshots and screen recording","secureScreen",false,()->apply(a));
-  c.addView(Ui.text(a,"Uses Android screen protection, including the recent-app preview where supported. Some devices may behave differently. Turn it off before taking a screenshot for support. While the app lock is on, Hisab keeps this protection on whatever this switch says, because the ledger would otherwise be readable from the recent-app preview.",13,Ui.muted,false));
+  toggle(a,c,"Allow screenshots","shots",!a.db.flag("secureScreen",false),()->apply(a));
+  c.addView(Ui.text(a,"On by default: screenshots, screen recording and the recent-app preview work as they do in any app. Turn it off to block them with Android screen protection. Phones that had the older block switched on start blocked until this is turned on.",13,Ui.muted,false));
   toggle(a,c,"Weekly backup nudge on Home","backupNudge",true,()->a.refresh());
   c.addView(Ui.text(a,"A local reminder only. No backup runs automatically. The nudge disappears for seven days after a successful encrypted export.",13,Ui.muted,false));
  });}

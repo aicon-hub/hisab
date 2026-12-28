@@ -484,7 +484,7 @@ final class ChatPage {
  /** Writes one setting, then rebuilds the screens when it changes the look. */
  private static void applySetting(MainActivity a, ChatSettings.Change c) {
   a.db.setPref(c.key, c.value);
-  if (c.key.equals("secureScreen")) Privacy.apply(a);
+  if (c.key.equals("secureScreen") || c.key.equals("shots")) Privacy.apply(a);
   if (c.theme) a.restyle(); else a.refresh();
   LOG.add(new String[]{"hisab", L.isMl() ? "ശരി, ചെയ്തു. " + c.ml : "Done. " + c.en, ""});
   save(a); refresh(a);
