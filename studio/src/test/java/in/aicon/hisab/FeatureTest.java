@@ -157,15 +157,18 @@ public class FeatureTest {
   assertArrayEquals("a refused restore leaves the ledger as it was", before, Backup.snapshot(a.db));
  }
 
- /** H-03: with a PIN set, the ledger must not sit in the recent-apps preview, whatever the separate switch says. */
- @Test public void appLockProtectsTheScreenWithoutTheSeparateSwitch(){
+ /** H-03 said a PIN alone must protect the screen. On 28 Dec he changed that rule: screenshots are allowed unless he
+  *  turns them off, and the switch is his to set. The claim below is the new one, and the block is still asserted. */
+ @Test public void screenshotsAreHisSwitchNotThePins(){
   int flag=WindowManager.LayoutParams.FLAG_SECURE;
   a.db.setPref("secureScreen","0"); Lock.clear(a.db);
   Privacy.apply(a); assertEquals("no PIN and no switch means no protection",0,a.getWindow().getAttributes().flags & flag);
   Lock.set(a.db,"1234");
-  Privacy.apply(a); assertTrue("a PIN alone must protect the screen",(a.getWindow().getAttributes().flags & flag)!=0);
-  Lock.clear(a.db); a.db.setPref("secureScreen","1");
-  Privacy.apply(a); assertTrue("the switch still protects the screen on its own",(a.getWindow().getAttributes().flags & flag)!=0);
+  Privacy.apply(a); assertEquals("a PIN alone no longer blocks screenshots",0,a.getWindow().getAttributes().flags & flag);
+  a.db.setPref("shots","0");
+  Privacy.apply(a); assertTrue("turning screenshots off blocks them, PIN or not",(a.getWindow().getAttributes().flags & flag)!=0);
+  Lock.clear(a.db); a.db.setPref("secureScreen","1"); a.db.getWritableDatabase().delete("prefs","k='shots'",null);
+  Privacy.apply(a); assertTrue("the older switch still protects the screen on its own",(a.getWindow().getAttributes().flags & flag)!=0);
   a.db.setPref("secureScreen","0"); Privacy.apply(a); assertEquals("and off with neither",0,a.getWindow().getAttributes().flags & flag);
  }
 
