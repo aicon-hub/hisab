@@ -33,7 +33,7 @@ final class PinPad {
   view = Ui.col(a); view.setGravity(Gravity.CENTER_HORIZONTAL); view.setTag("pinPad");
   dots = Ui.row(a); dots.setGravity(Gravity.CENTER); dots.setTag("pinDots");
   view.addView(dots, Ui.lpm(-1, Ui.dp(30), 0, 6, 0, 0));
-  msg = Ui.text(a, " ", 13, Ui.neg, true); msg.setGravity(Gravity.CENTER); msg.setPadding(0, Ui.dp(8), 0, Ui.dp(10)); msg.setTag("pinMsg"); view.addView(msg);
+  msg = Ui.text(a, " ", 13, Ui.neg, true); msg.setGravity(Gravity.CENTER); msg.setPadding(0, Ui.dp(8), 0, Ui.dp(10)); msg.setTag("pinMsg"); msg.setMinHeight(Ui.dp(34)); view.addView(msg);
   String[][] keys = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"del", "0", "ok"}};
   for (String[] rk : keys) {
    LinearLayout r = Ui.row(a);
@@ -43,7 +43,7 @@ final class PinPad {
     else if (k.equals("ok")) { key = Ui.badge(a, "check", 64, Ui.dark ? Ui.accent : Ui.ink, Ui.dark ? Ui.onAccent : 0xFFFFFFFF); key.setContentDescription(L.t("Confirm PIN")); key.setTag("pinKeyOk"); }
     else { TextView t = Ui.big(a, k, 26, Ui.ink); t.setGravity(Gravity.CENTER); t.setBackground(Ui.shape(Ui.surface2, 32)); t.setContentDescription(L.t(k)); t.setTag("pinKey" + k); key = t; }
     if (k.equals("del") || k.equals("ok")) key.setBackground(Ui.shape(k.equals("ok") ? (Ui.dark ? Ui.accent : Ui.ink) : Ui.surface2, 32));
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(64), 1); lp.setMargins(Ui.dp(7), Ui.dp(6), Ui.dp(7), Ui.dp(6)); r.addView(key, lp);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(72), 1); lp.setMargins(Ui.dp(7), Ui.dp(6), Ui.dp(7), Ui.dp(6)); r.addView(key, lp);
     Ui.tap(key, () -> press(k));
    }
    view.addView(r, new LinearLayout.LayoutParams(-1, -2));
@@ -100,7 +100,7 @@ final class PinPad {
    View d = new View(a); boolean on = i < buf.length();
    d.setBackground(on ? Ui.shape(Ui.dark ? Ui.accent : Ui.ink, 8) : Ui.outline(0, Ui.muted, 8, 1.5f));
    d.setTag(on ? "pinDotOn" : "pinDotOff");
-   LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(16), Ui.dp(16)); lp.setMargins(Ui.dp(7), 0, Ui.dp(7), 0); dots.addView(d, lp);
+   LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)); lp.setMargins(Ui.dp(9), 0, Ui.dp(9), 0); dots.addView(d, lp);
    if (pop && on && i == buf.length() - 1 && Ui.motion(view)) { d.setScaleX(.3f); d.setScaleY(.3f); d.animate().scaleX(1).scaleY(1).setDuration(220).setInterpolator(new OvershootInterpolator(3f)).start(); }
   }
  }

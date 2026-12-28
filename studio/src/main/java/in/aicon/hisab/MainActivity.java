@@ -128,34 +128,51 @@ public class MainActivity extends Activity {
  /** Full-screen PIN gate. Nothing behind it can be reached until unlocked. */
  void showLock() {
   if (lockLayer != null) return;
-  lockLayer = new FrameLayout(this); lockLayer.setBackgroundColor(Ui.bg); lockLayer.setElevation(Ui.dp(96));
-  LinearLayout col = Ui.col(this); col.setGravity(Gravity.CENTER_HORIZONTAL); col.setPadding(Ui.dp(32), 0, Ui.dp(32), 0);
-  col.addView(Ui.badge(this, "lock", 64, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(64), Ui.dp(64), 0, 0, 0, 0));
-  TextView h = Ui.big(this, "Hisab is locked", 24, Ui.ink); h.setPadding(0, Ui.dp(20), 0, Ui.dp(6)); h.setGravity(Gravity.CENTER); col.addView(h, new LinearLayout.LayoutParams(-1, -2));
-  TextView sub = Ui.text(this, "Enter your PIN to open your ledger", 13.5f, Ui.muted, false); sub.setGravity(Gravity.CENTER); col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+  lockLayer = new FrameLayout(this); lockLayer.setBackgroundColor(Ui.bg); lockLayer.setElevation(Ui.dp(96)); lockLayer.setTag("lockLayer");
+  LinearLayout col = Ui.col(this); col.setGravity(Gravity.CENTER_HORIZONTAL); col.setPadding(Ui.dp(26), 0, Ui.dp(26), Ui.dp(22));
+
+  /* The wordmark, the mark, one instruction, the pad, then the quieter ways in. The pad keeps one fixed place, so a
+     wrong PIN changes the line under the dots and never moves the keys under his thumb. */
+  col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));
+  TextView brand = Ui.big(this, "Hisab", 21, Ui.ink); brand.setTag("lockBrand"); brand.setGravity(Gravity.CENTER); col.addView(brand, new LinearLayout.LayoutParams(-1, -2));
+  LinearLayout badgeRow = Ui.row(this); badgeRow.setGravity(Gravity.CENTER);
+  badgeRow.addView(Ui.badge(this, "lock", 62, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(62), Ui.dp(62), 0, 16, 0, 0));
+  col.addView(badgeRow, new LinearLayout.LayoutParams(-1, Ui.dp(78)));
+  TextView h = Ui.big(this, "Hisab is locked", 22, Ui.ink); h.setTag("lockTitle"); h.setGravity(Gravity.CENTER); h.setPadding(0, Ui.dp(14), 0, Ui.dp(3)); col.addView(h, new LinearLayout.LayoutParams(-1, -2));
+  TextView sub = Ui.text(this, "Enter your PIN to open your ledger", 13.5f, Ui.muted, false); sub.setTag("lockSub"); sub.setGravity(Gravity.CENTER); col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+
   PinPad pad = new PinPad(this, (pin, done) -> Lock.verifyAsync(db, pin, ok -> {
    if (!ok) { done.accept(false); return; }
    Lock.rememberLength(db, pin);
    Lock.unlocked = true; Ui.buzzOk(root); root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); done.accept(true);
   }), true);
   pad.fixed = Lock.length(db); pad.refreshDots();
-  col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 18, 0, 0));
+  col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 0.5f));
+  col.addView(pad.view, Ui.lpm(PinPad.width(this), -2, 0, 0, 0, 0));
+
+  /* The fingerprint is a control he taps, not something that fires at him half a second after the screen appears. */
+  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) {
+   TextView finger = Ui.button(this, "Unlock with fingerprint", false); finger.setTag("lockBio");
+   Ui.tap(finger, () -> Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); } }));
+   col.addView(finger, Ui.lpm(-1, -2, 0, 6, 0, 0));
+  }
+
   if (!Lock.hint(db).isEmpty()) {
-   TextView hv = Ui.text(this, "Show my PIN hint", 13.5f, Ui.muted, true); hv.setGravity(Gravity.CENTER); hv.setPadding(0, Ui.dp(16), 0, Ui.dp(4)); hv.setTag("pinHint");
+   TextView hv = Ui.text(this, "Show my PIN hint", 13.5f, Ui.muted, true); hv.setGravity(Gravity.CENTER); hv.setPadding(0, Ui.dp(14), 0, Ui.dp(2)); hv.setTag("pinHint");
    Ui.tap(hv, () -> hv.setText(L.t("Hint: ") + Lock.hint(db)));
    col.addView(hv, new LinearLayout.LayoutParams(-1, -2));
   }
   if (Lock.phoneLockSet(this)) {
-   TextView fg = Ui.text(this, "Forgot PIN? Use your phone lock", 13.5f, Ui.muted, true); fg.setGravity(Gravity.CENTER); fg.setPadding(0, Ui.dp(16), 0, Ui.dp(8)); fg.setTag("forgotPin");
+   TextView fg = Ui.text(this, "Forgot PIN? Use your phone lock", 13.5f, Ui.muted, true); fg.setGravity(Gravity.CENTER); fg.setPadding(0, Ui.dp(14), 0, Ui.dp(6)); fg.setTag("forgotPin");
    Ui.tap(fg, () -> Sheets.confirm(this, "Open with your phone lock?", "Android will ask for your phone's PIN, pattern, password or fingerprint. If it is right, Hisab's app lock is turned off and all your entries stay. Then set a new PIN in Settings.", "Continue", () -> {
     android.content.Intent ci = Lock.phoneLockIntent(this); if (ci == null) { toast("This phone has no screen lock set", null); return; }
     request(ci, d -> { Lock.clear(db); if (lockLayer != null) { root.removeView(lockLayer); lockLayer = null; } refresh(); toast("App lock is off. Set a new PIN in Settings.", null); }, () -> toast("Phone lock was not confirmed. Hisab stays locked.", null));
    }));
    col.addView(fg, new LinearLayout.LayoutParams(-1, -2));
   }
-  lockLayer.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+  col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));
+  lockLayer.addView(col, new FrameLayout.LayoutParams(-1, -1));
   root.addView(lockLayer, new FrameLayout.LayoutParams(-1, -1));
-  if (Build.VERSION.SDK_INT >= 28 && Lock.bio(db) && Bio.available(this)) root.postDelayed(() -> { if (Build.VERSION.SDK_INT >= 28) Bio.unlock(this, () -> { if (lockLayer != null) { Lock.unlocked = true; root.removeView(lockLayer); lockLayer = null; refresh(); openPendingDraft(); } }); }, 300);
  }
 
  float textScale() { String s = db.pref("textScale", "Standard"); return s.equals("Compact") ? 0.9f : s.equals("Large") ? 1.14f : 1f; }

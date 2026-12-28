@@ -161,6 +161,8 @@ final class L3 {
   L.add("Same payment in SMS and in the app", "SMS-ലും ആപ്പിലും ഒരേ പേയ്മെന്റ്");
   L.add("Allow screenshots", "സ്ക്രീൻഷോട്ടുകൾ അനുവദിക്കുക");
   L.add("On by default: screenshots, screen recording and the recent-app preview work as they do in any app. Turn it off to block them with Android screen protection. Phones that had the older block switched on start blocked until this is turned on.", "സ്വതവേ ഓണാണ്: സ്ക്രീൻഷോട്ട്, സ്ക്രീൻ റെക്കോർഡിംഗ്, സമീപകാല ആപ്പ് പ്രിവ്യൂ എന്നിവ മറ്റ് ആപ്പുകളിലെപ്പോലെ പ്രവർത്തിക്കും. തടയാൻ ഇത് ഓഫ് ചെയ്യുക. പഴയ തടയൽ ഓണായിരുന്ന ഫോണുകൾ ഇത് ഓൺ ചെയ്യുന്നതുവരെ തടഞ്ഞിരിക്കും.");
+  L.add("Show my PIN hint", "എന്റെ പിൻ സൂചന കാണിക്കുക");
+  L.add("Unlock with fingerprint", "വിരലടയാളം ഉപയോഗിച്ച് തുറക്കുക");
   L.add("Search settings", "ക്രമീകരണങ്ങൾ തിരയുക");
   L.add("No settings match", "ഒരു ക്രമീകരണവും ഒത്തുപോകുന്നില്ല");
   L.add("Section guides", "വിഭാഗ ഗൈഡുകൾ");
