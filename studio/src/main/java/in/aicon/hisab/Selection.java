@@ -30,8 +30,12 @@ final class Selection {
   card.addView(top);
 
   LinearLayout acts = Ui.row(a); acts.setGravity(Gravity.CENTER_VERTICAL);
+  TextView group = Ui.button(a, L.t("Group"), false);
+  group.setTag("selGroup"); acts.addView(group, Ui.weight(1));
+  Ui.tap(group, () -> Groups.assign(a, ids));
   TextView move = Ui.button(a, L.t("Move"), false);
-  move.setTag("selMove"); acts.addView(move, Ui.weight(1));
+  LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f); mlp.leftMargin = Ui.dp(8);
+  move.setTag("selMove"); acts.addView(move, mlp);
   Ui.tap(move, a::moveSelected);
   /* Deleting several entries is the one action here that cannot be shrugged off, so it keeps the hold. */
   HoldDelete del = new HoldDelete(a, L.t("Delete"), a::deleteSelected);
