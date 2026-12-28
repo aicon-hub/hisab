@@ -4,7 +4,15 @@ Release builds are signed with one key. The key is not in this repo and must nev
 
 ## The key
 - Type: PKCS12 keystore, alias `hisab`.
-- Certificate SHA-1 of the current key: `ab9d4f4acf51c29f3d179c374d3c160733c2dba4`.
+- Certificate SHA-1 of the current key: `6e2ccc62579c56c85a48b8d944af50e62d080b7e`.
+- Certificate SHA-256 of the current key: `72832f17ddb5c5fde1833487e859435f1b0a6be17d6a6fa15407666991fda8ca`.
+- Made 28 December 2026: RSA 4096, alias `hisab`, valid until 15 May 2054.
+
+## Signature changed on 28 December 2026
+
+The key made on 28 November 2026 could not be opened again. Neither the password stored in the vault nor the passphrase for its 2 December encrypted backup opened the keystore or the archive, and every cipher and key-derivation variant was tried. That key is kept, unchanged, in the "Hisab keys" Drive folder as `hisab-release-2026-11-28-unopenable.jks`; its certificate was SHA-1 `ab9d4f4acf51c29f3d179c374d3c160733c2dba4`, SHA-256 `1a2f0b2820e447304881812ab552dbdb0c195124e27a0dbf0f2dcb0a303111be`, and it signed 1.0.76 and everything before it.
+
+Because the signature changed, **every installed copy needs one uninstall and reinstall**, in this order: open Hisab, Settings, Your data, export an encrypted backup; uninstall Hisab; install the new build; restore that backup. Android refuses an update signed with a different key, so the uninstall is not optional. Builds released before this date stay downloadable, but they cannot update over the new one.
 
 ## Make a key (only for a brand new project)
 ```
