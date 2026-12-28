@@ -64,6 +64,13 @@ final class Settings {
   Sheets.pick(a, title, o, null, o.indexOf(current), i -> { a.db.setPref(key, o.get(i)); if (key.equals("accent")) a.db.setPref("palette", Palettes.DEFAULT); if (rebuild) a.restyle(); else a.refresh(); });
  }
 
+ /** Every piece of text inside a settings row, lowercased, so a search matches the title and the subtitle. */
+ static String rowText(View v) {
+  StringBuilder b = new StringBuilder();
+  if (v instanceof TextView) { CharSequence t = ((TextView) v).getText(); if (t != null) b.append(t).append(' '); }
+  if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) b.append(rowText(g.getChildAt(i))); }
+  return b.toString().toLowerCase(java.util.Locale.ROOT);
+ }
  static String titleOf(String s) {
   switch (s) {
    case "look": return "Look";
@@ -136,6 +143,31 @@ final class Settings {
      hub.addView(item(a, secs[si][0], secs[si][1], secs[si][2], () -> { a.settingsSection = id; open(a); a.settingsSection = ""; }));
     }
     hub.addView(Ui.divider(a)); View coffee = item(a, "gift", L.t("Buy the developer a coffee"), L.t("Optional. Scan a UPI QR code"), () -> Brand.supportPage(a)); coffee.setTag("coffeeItem"); hub.addView(coffee);
+    hub.setTag("settingsHub");
+    /* Search: the hub is a short list of rows, so the field filters the rows that are already on the page instead of
+       keeping a second index that could drift from what is shown. A query hides what does not match, hides the
+       dividers while it is active, and says so when nothing matches. */
+    final android.widget.EditText search = Sheets.field(a, "Search settings", "", Sheets.TEXT); search.setTag("settingsSearch"); search.setTextSize(15);
+    final TextView none = Ui.text(a, "No settings match", 14, Ui.muted, false); none.setTag("settingsNone"); none.setVisibility(View.GONE);
+    c.addView(search, Ui.lpm(-1, -2, 0, 12, 0, 0));
+    c.addView(none, Ui.lpm(-1, -2, 0, 10, 0, 0));
+    final java.util.List<View> rows = new java.util.ArrayList<>();
+    for (int i = 0; i < hub.getChildCount(); i++) rows.add(hub.getChildAt(i));
+    search.addTextChangedListener(new android.text.TextWatcher() {
+     public void beforeTextChanged(CharSequence x, int i, int j, int k) { }
+     public void onTextChanged(CharSequence x, int i, int j, int k) {
+      String q = x.toString().trim().toLowerCase(java.util.Locale.ROOT);
+      int shown = 0;
+      for (View r : rows) {
+       if (!(r instanceof android.view.ViewGroup)) { r.setVisibility(q.isEmpty() ? View.VISIBLE : View.GONE); continue; }
+       boolean match = q.isEmpty() || rowText(r).contains(q);
+       r.setVisibility(match ? View.VISIBLE : View.GONE);
+       if (match && !q.isEmpty()) shown++;
+      }
+      none.setVisibility(!q.isEmpty() && shown == 0 ? View.VISIBLE : View.GONE);
+     }
+     public void afterTextChanged(android.text.Editable e) { }
+    });
     c.addView(hub);
     return;
    }
