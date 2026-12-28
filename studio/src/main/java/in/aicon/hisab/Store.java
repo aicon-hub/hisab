@@ -195,6 +195,16 @@ public final class Store extends Sql {
 
  void setGroup(long txId, long grpId) { setGroup(java.util.Collections.singletonList(txId), grpId); }
 
+ /** Puts these entries in another account, in one statement. For a transfer the account is the side the money left. */
+ void moveToAccount(List<Long> ids, long acc) {
+  if (ids == null || ids.isEmpty()) return;
+  batch(() -> {
+   StringBuilder in = new StringBuilder();
+   for (Long id : ids) { if (in.length() > 0) in.append(','); in.append(id); }
+   getWritableDatabase().execSQL("UPDATE tx SET account=" + acc + " WHERE id IN (" + in + ")");
+  });
+ }
+
  int groupCount(long grpId) {
   try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM tx WHERE deleted=0 AND grp=?", new String[]{"" + grpId})) { return c.moveToFirst() ? c.getInt(0) : 0; }
  }

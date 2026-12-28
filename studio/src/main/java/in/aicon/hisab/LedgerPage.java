@@ -98,7 +98,9 @@ final class LedgerPage {
     c.addView(hd);
     card = Ui.card(a); card.setPadding(Ui.dp(16), Ui.dp(4), Ui.dp(16), Ui.dp(4)); c.addView(card);
    } else card.addView(Ui.divider(a));
-   card.addView(Kit.txRow(a, t, cats, accs, people, false));
+   View row = Kit.txRow(a, t, cats, accs, people, false, a.sel.contains(t.id), () -> { if (a.selecting()) a.toggleSelect(t.id); else a.openTx(t); });
+   row.setOnLongClickListener(v -> { a.select(t.id); Ui.buzzTick(v); return true; });
+   card.addView(row);
   }
   if (total > shown.size()) addMore(a, c, total);
  }

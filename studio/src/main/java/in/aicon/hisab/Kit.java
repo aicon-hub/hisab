@@ -49,9 +49,14 @@ final class Kit {
  static String kindName(String k) { switch (k) { case "repay_in": return "Received back"; case "repay_out": return "Paid back"; default: return Fmt.title(k); } }
 
  static View txRow(MainActivity a, Store.Tx t, Map<Long, Store.Cat> cats, Map<Long, Store.Acc> accs, Map<Long, Store.Person> people, boolean showDate) {
-  LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(9), 0, Ui.dp(9));
+  return txRow(a, t, cats, accs, people, showDate, false, null);
+ }
+
+ /** A row that can be ticked, and whose tap can mean something other than opening the entry. */
+ static View txRow(MainActivity a, Store.Tx t, Map<Long, Store.Cat> cats, Map<Long, Store.Acc> accs, Map<Long, Store.Person> people, boolean showDate, boolean ticked, Runnable open) {
+  LinearLayout r = Ui.row(a); r.setPadding(0, Ui.dp(9), 0, Ui.dp(9)); r.setTag("txRow");
   Store.Cat c = cats.get(t.cat); int tone = Ui.surface2;
-  FrameLayout b = Ui.badge(a, iconOf(t, cats), 44, t.kind.equals("expense") || t.kind.equals("income") ? tone : Ui.surface2, Ui.ink);
+  FrameLayout b = ticked ? Ui.badge(a, "check", 44, Ui.accent, Ui.onAccent) : Ui.badge(a, iconOf(t, cats), 44, t.kind.equals("expense") || t.kind.equals("income") ? tone : Ui.surface2, Ui.ink);
   r.addView(b, Ui.lpm(Ui.dp(44), Ui.dp(44), 0, 0, 14, 0));
   LinearLayout m = Ui.col(a); TextView tt = Ui.text(a, titleOf(t, cats, people), 15, Ui.ink, true); tt.setMaxLines(2); tt.setEllipsize(android.text.TextUtils.TruncateAt.END); m.addView(tt);
   Store.Acc ac = accs.get(t.account);
@@ -62,7 +67,7 @@ final class Kit {
   r.addView(m, Ui.weight(1));
   int sign = t.kind.equals("transfer") ? 0 : Store.sign(t.kind); String amt = (sign > 0 ? "+" : sign < 0 ? "-" : "") + Fmt.money(t.amount);
   TextView am = Ui.text(a, amt, 15, sign > 0 ? Ui.pos : Ui.ink, true); am.setPadding(Ui.dp(10), 0, 0, 0); am.setSingleLine(true); r.addView(am);
-  Ui.tap(r, () -> a.openTx(t)); return r;
+  Ui.tap(r, open == null ? () -> a.openTx(t) : open); return r;
  }
 
  static Map<Long, Store.Acc> accMap(Store db) { Map<Long, Store.Acc> m = new HashMap<>(); for (Store.Acc x : db.accounts()) m.put(x.id, x); return m; }

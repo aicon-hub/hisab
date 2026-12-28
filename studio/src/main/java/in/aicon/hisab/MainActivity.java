@@ -23,6 +23,9 @@ public class MainActivity extends Activity {
  FrameLayout dock; Glass.FrostView dockFrost; View dockCap; final android.graphics.Rect capFrom = new android.graphics.Rect();
  /** Fade over the status bar area, so scrolled section headers do not run into the clock. Sits under the dock and any open page. */
  View topScrim;
+ /** Entries ticked in selection mode, in the order they were ticked. Empty means not selecting. */
+ final java.util.LinkedHashSet<Long> sel = new java.util.LinkedHashSet<>();
+ FrameLayout selBar;
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0, lastIme = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -243,6 +246,11 @@ public class MainActivity extends Activity {
   topScrim.setBackground(topFade()); topScrim.setAlpha(0f);
   root.addView(topScrim, new FrameLayout.LayoutParams(-1, topInset));
   buildDock();
+  selBar = new FrameLayout(this); selBar.setTag("selBar"); selBar.setVisibility(View.GONE);
+  selBar.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
+  FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+  slp.bottomMargin = Ui.dp(14) + bottomInset;
+  root.addView(selBar, slp);
   layerHost = new FrameLayout(this); layerHost.setElevation(Ui.dp(24)); root.addView(layerHost, new FrameLayout.LayoutParams(-1, -1));
   for (Layer l : keep) {
    ViewParent parent = l.holder.getParent();
@@ -251,6 +259,7 @@ public class MainActivity extends Activity {
   }
   updateInsets(topInset, bottomInset, keyboardInset + bottomInset);
   showTab(tab, false);
+  if (!sel.isEmpty()) syncSel();
  }
 
  /** Encrypts photos saved by older builds. Runs once per start on a phone and does nothing when all are sealed. */
@@ -280,7 +289,9 @@ public class MainActivity extends Activity {
  /** Space a scroll screen leaves at its bottom so nothing hides under the dock (added to the bottom inset): dock height plus its margin plus a gap, never under 150 dp. */
  int dockClearance() {
   int h = dock == null ? 0 : Math.max(dock.getMeasuredHeight(), dock.getHeight());
-  return Math.max(Ui.dp(150), h + Ui.dp(38));
+  int clear = Math.max(Ui.dp(150), h + Ui.dp(38));
+  /* The selection bar takes the dock's place and is taller than it, so a page leaves room for whichever is there. */
+  return selecting() ? Math.max(clear, Ui.dp(210)) : clear;
  }
 
  private long lastFrost;
@@ -437,6 +448,8 @@ public class MainActivity extends Activity {
 
  void showTab(int i, boolean animate) {
   boolean change = tab != i;
+  /* Ticked entries belong to the page they were ticked on. Another tab starts clean. */
+  if (change && !sel.isEmpty()) { sel.clear(); if (selBar != null) { selBar.removeAllViews(); selBar.setVisibility(View.GONE); } }
   if (change && animate && dock != null && dockCap != null && Ui.motion(root)) {
    FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) dockCap.getLayoutParams();
    if (cp.width > 0) {
@@ -546,6 +559,7 @@ public class MainActivity extends Activity {
 
   if (lockLayer != null) { moveTaskToBack(true); return; }
   if (!layers.isEmpty()) { closeTop(); return; }
+  if (selecting()) { clearSelect(); return; }
   if (tab != 0) { showTab(0, true); return; }
   super.onBackPressed();
  }
@@ -558,6 +572,48 @@ public class MainActivity extends Activity {
  void openEntry(String kind, Store.Tx edit) { EntrySheet.open(this, kind, edit); }
  void openEntryPrefilled(Store.Tx t) { EntrySheet.openPrefilled(this, t); }
  void openTx(Store.Tx t) { Sheets.txDetail(this, t); }
+
+ /* ---- Selection: hold an entry to start, tap to add or remove, then act on all of them at once. ---- */
+
+ boolean selecting() { return !sel.isEmpty(); }
+ void select(long id) { if (sel.add(id)) syncSel(); }
+ void toggleSelect(long id) { if (!sel.remove(id)) sel.add(id); syncSel(); }
+ void clearSelect() { if (sel.isEmpty()) return; sel.clear(); syncSel(); }
+
+ /** Shows or hides the bar and rebuilds the page, so every tick follows the ticked set. */
+ void syncSel() {
+  if (selBar == null) return;
+  selBar.removeAllViews();
+  /* The bar takes the dock's place while entries are ticked: no tab to wander off to mid-selection, and one
+     row of actions at the bottom instead of two. */
+  if (sel.isEmpty()) { selBar.setVisibility(View.GONE); if (dock != null) dock.setVisibility(View.VISIBLE); }
+  else { selBar.addView(Selection.bar(this, sel)); selBar.setVisibility(View.VISIBLE); if (dock != null) dock.setVisibility(View.GONE); }
+  refresh();
+ }
+
+ /** Puts every ticked entry in another account, using the same picker the entry sheet uses. */
+ void moveSelected() {
+  final List<Long> ids = new ArrayList<>(sel);
+  if (ids.isEmpty()) return;
+  final List<Store.Acc> accs = db.accounts();
+  List<String> n = new ArrayList<>(), ic = new ArrayList<>();
+  for (Store.Acc x : accs) { n.add(x.name + "   " + Privacy.amount(db, x, db.balance(x))); ic.add(x.kind.equals("cash") ? "cash" : x.kind.equals("bank") ? "bank" : x.kind.equals("card") ? "card" : "wallet"); }
+  Sheets.pick(this, "Move to account", n, ic, -1, i -> {
+   db.moveToAccount(ids, accs.get(i).id);
+   sel.clear(); syncSel();
+   toast((ids.size() == 1 ? L.t("Moved to") : ids.size() + " " + L.t("entries moved to")) + " " + accs.get(i).name, null);
+  });
+ }
+
+ /** Moves every ticked entry to the Trash, where it can be brought back for thirty days. */
+ void deleteSelected() {
+  final List<Long> ids = new ArrayList<>(sel);
+  if (ids.isEmpty()) return;
+  sel.clear(); syncSel();
+  db.trashMany(ids, n -> { });
+  refresh();
+  toast(ids.size() == 1 ? L.t("Moved to the bin") : ids.size() + " " + L.t("entries moved to the bin"), () -> { for (Long id : ids) db.restoreTx(id); refresh(); });
+ }
 
  void toast(String msg, Runnable undo) { showToast(msg, undo, "Undo", false); }
 
