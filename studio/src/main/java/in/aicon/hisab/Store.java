@@ -18,7 +18,9 @@ public final class Store extends Sql {
   /** The foreign rate this entry was converted with, when it has one: the code, the rate, the day
    *  that rate belongs to, and where it came from (frankfurter, fawazahmed0, or manual). Stored on
    *  the row so an old entry never moves when rates change. */
-  String fxCode = "", fxRate = "", fxDay = "", fxSrc = ""; }
+  String fxCode = "", fxRate = "", fxDay = "", fxSrc = "";
+  /** The group this entry belongs to, or 0. A group is only a name over entries that already exist. */
+  long grp; }
  static final class Goal { long id; String name, icon; long target, saved; }
  static final class Rec { long id; String title, kind, period, next; long amount, account, cat; boolean active; }
  static final class Att { long id; long tx; String path; }
@@ -26,25 +28,29 @@ public final class Store extends Sql {
  static final String[] KINDS = {"expense", "income", "transfer", "lent", "borrowed"};
  final Context ctx;
 
- Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 6); ctx = c.getApplicationContext(); }
+ Store(Context c) { super(c.getApplicationContext(), Profiles.dbName(c), 7); ctx = c.getApplicationContext(); }
 
  @Override void onCreate(Db d) {
   d.execSQL("CREATE TABLE prefs(k TEXT PRIMARY KEY, v TEXT NOT NULL)");
   d.execSQL("CREATE TABLE account(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, opening INTEGER NOT NULL DEFAULT 0)");
   d.execSQL("CREATE TABLE category(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, icon TEXT NOT NULL)");
   d.execSQL("CREATE TABLE person(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '')");
-  d.execSQL("CREATE TABLE tx(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, account INTEGER NOT NULL, dest INTEGER NOT NULL DEFAULT 0, cat INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', person INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '', fx_code TEXT NOT NULL DEFAULT '', fx_rate TEXT NOT NULL DEFAULT '', fx_day TEXT NOT NULL DEFAULT '', fx_src TEXT NOT NULL DEFAULT '')");
+  d.execSQL("CREATE TABLE tx(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, account INTEGER NOT NULL, dest INTEGER NOT NULL DEFAULT 0, cat INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', person INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '', fx_code TEXT NOT NULL DEFAULT '', fx_rate TEXT NOT NULL DEFAULT '', fx_day TEXT NOT NULL DEFAULT '', fx_src TEXT NOT NULL DEFAULT '', grp INTEGER NOT NULL DEFAULT 0)");
   d.execSQL("CREATE INDEX tx_day ON tx(day)");
   d.execSQL("CREATE TABLE budget(cat INTEGER PRIMARY KEY, amount INTEGER NOT NULL)");
   d.execSQL("CREATE TABLE goal(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target INTEGER NOT NULL, saved INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT 'target')");
   d.execSQL("CREATE TABLE recur(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, account INTEGER NOT NULL, cat INTEGER NOT NULL, period TEXT NOT NULL, next TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)");
   d.execSQL("CREATE TABLE attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
+  d.execSQL(GRP_TABLE);
   d.execSQL(FX_TABLE);
   addIndexes(d);
  }
  /** Looked-up exchange rates, so a second entry on the same day costs no network call. day is the
   *  date that was asked for, src_day the date the rate really belongs to. */
  static final String FX_TABLE = "CREATE TABLE IF NOT EXISTS fxrate(code TEXT NOT NULL, day TEXT NOT NULL, rate TEXT NOT NULL, src_day TEXT NOT NULL DEFAULT '', src TEXT NOT NULL DEFAULT '', PRIMARY KEY(code, day))";
+ /** A group is a name attached to entries that already exist. It holds no money of its own: the entries keep
+  *  their month, account and category, and every total stays exactly what it was. */
+ static final String GRP_TABLE = "CREATE TABLE IF NOT EXISTS grp(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, colour TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '')";
  /** Indexes for the screens that filter by account, category, person or the trash flag, and for photo lookup. Safe to run again. */
  /** ALTER TABLE ADD COLUMN is not idempotent. A half-applied upgrade, a second run or an old backup
   *  restored into a newer file must not throw and must not cost the ledger, so check first. */
@@ -55,6 +61,14 @@ public final class Store extends Sql {
   }
   d.execSQL("ALTER TABLE tx ADD COLUMN " + col + " TEXT NOT NULL DEFAULT ''");
  }
+ /** Same check for a column that is a number rather than text. */
+ static void addColInt(Db d, String col) {
+  try (Cursor c = d.rawQuery("PRAGMA table_info(tx)", null)) {
+   int i = c.getColumnIndex("name");
+   while (c.moveToNext()) if (col.equals(c.getString(i))) return;
+  }
+  d.execSQL("ALTER TABLE tx ADD COLUMN " + col + " INTEGER NOT NULL DEFAULT 0");
+ }
  static void addIndexes(Db d) {
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_day ON tx(day)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_account ON tx(account)");
@@ -63,12 +77,14 @@ public final class Store extends Sql {
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_dest ON tx(dest)");
   d.execSQL("CREATE INDEX IF NOT EXISTS tx_live_day ON tx(deleted, day)");
   d.execSQL("CREATE INDEX IF NOT EXISTS attach_tx ON attach(tx)");
+  d.execSQL("CREATE INDEX IF NOT EXISTS tx_grp ON tx(grp)");
  }
 
  @Override void onUpgrade(Db d, int a, int b) {
   if (a < 2) d.execSQL("CREATE TABLE IF NOT EXISTS attach(id INTEGER PRIMARY KEY AUTOINCREMENT, tx INTEGER NOT NULL, path TEXT NOT NULL)");
   if (a < 3) { d.execSQL("ALTER TABLE tx ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0"); d.execSQL("ALTER TABLE tx ADD COLUMN tags TEXT NOT NULL DEFAULT ''"); }
   if (a < 6) { addCol(d, "fx_code"); addCol(d, "fx_rate"); addCol(d, "fx_day"); addCol(d, "fx_src"); d.execSQL(FX_TABLE); }
+  if (a < 7) { d.execSQL(GRP_TABLE); addColInt(d, "grp"); }
   addIndexes(d);
  }
 
@@ -137,6 +153,78 @@ public final class Store extends Sql {
  Map<Long, Cat> categoryMap() { Map<Long, Cat> m = new HashMap<>(); for (Cat c : categories(null)) m.put(c.id, c); return m; }
  private static ContentValues cv(String k, long v) { ContentValues c = new ContentValues(); c.put(k, v); return c; }
 
+ /* ---- Groups: a name over entries that already exist. No money of its own, no second ledger. ---- */
+
+ static final class Grp { long id; String name = "", colour = "", created = ""; }
+
+ /** Every group, newest first. */
+ List<Grp> groups() {
+  List<Grp> l = new ArrayList<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT id,name,colour,created FROM grp ORDER BY id DESC", null)) {
+   while (c.moveToNext()) { Grp g = new Grp(); g.id = c.getLong(0); g.name = c.getString(1); g.colour = c.getString(2); g.created = c.getString(3); l.add(g); }
+  }
+  return l;
+ }
+
+ Grp group(long id) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT id,name,colour,created FROM grp WHERE id=?", new String[]{"" + id})) {
+   if (!c.moveToFirst()) return null;
+   Grp g = new Grp(); g.id = c.getLong(0); g.name = c.getString(1); g.colour = c.getString(2); g.created = c.getString(3); return g;
+  }
+ }
+
+ long addGroup(String name, String colour) {
+  ContentValues v = new ContentValues(); v.put("name", name); v.put("colour", colour == null ? "" : colour); v.put("created", java.time.LocalDate.now().toString());
+  long id = getWritableDatabase().insert("grp", null, v); changed(); return id;
+ }
+
+ void renameGroup(long id, String name) { ContentValues v = new ContentValues(); v.put("name", name); getWritableDatabase().update("grp", v, "id=?", new String[]{"" + id}); changed(); }
+
+ void setGroupColour(long id, String colour) { ContentValues v = new ContentValues(); v.put("colour", colour == null ? "" : colour); getWritableDatabase().update("grp", v, "id=?", new String[]{"" + id}); changed(); }
+
+ /** Puts these entries in a group, or takes them out when grpId is 0. One statement and one change notice. */
+ void setGroup(List<Long> ids, long grpId) {
+  if (ids == null || ids.isEmpty()) return;
+  batch(() -> {
+   Db d = getWritableDatabase();
+   StringBuilder in = new StringBuilder();
+   for (Long id : ids) { if (in.length() > 0) in.append(','); in.append(id); }
+   d.execSQL("UPDATE tx SET grp=" + grpId + " WHERE id IN (" + in + ")");
+  });
+ }
+
+ void setGroup(long txId, long grpId) { setGroup(java.util.Collections.singletonList(txId), grpId); }
+
+ int groupCount(long grpId) {
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM tx WHERE deleted=0 AND grp=?", new String[]{"" + grpId})) { return c.moveToFirst() ? c.getInt(0) : 0; }
+ }
+
+ /** Spending and income inside the group, in paise. Summed by the database; the entries still count in their month. */
+ long[] groupTotals(long grpId) {
+  long spent = 0, got = 0;
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT kind, SUM(amount) FROM tx WHERE deleted=0 AND grp=? GROUP BY kind", new String[]{"" + grpId})) {
+   while (c.moveToNext()) { if ("expense".equals(c.getString(0))) spent = c.getLong(1); else if ("income".equals(c.getString(0))) got = c.getLong(1); }
+  }
+  return new long[]{spent, got};
+ }
+
+ /** The group's entries, newest first. */
+ List<Tx> groupTxs(long grpId) {
+  List<Tx> l = new ArrayList<>();
+  try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted=0 AND grp=? ORDER BY day DESC, id DESC", new String[]{"" + grpId})) { while (c.moveToNext()) l.add(tx(c)); }
+  return l;
+ }
+
+ /** Removes the name and lets its entries go. It never deletes an entry: ungrouping and deleting entries are
+  *  two separate actions, always. */
+ void ungroup(long grpId) {
+  batch(() -> {
+   Db d = getWritableDatabase();
+   d.execSQL("UPDATE tx SET grp=0 WHERE grp=" + grpId);
+   d.delete("grp", "id=?", new String[]{"" + grpId});
+  });
+ }
+
  List<Person> people() {
   List<Person> l = new ArrayList<>();
   try (Cursor c = getReadableDatabase().rawQuery("SELECT id,name,phone FROM person ORDER BY name COLLATE NOCASE", null)) { while (c.moveToNext()) { Person p = new Person(); p.id = c.getLong(0); p.name = c.getString(1); p.phone = c.getString(2); l.add(p); } }
@@ -158,9 +246,9 @@ public final class Store extends Sql {
   return n;
  }
 
- private static Tx tx(Cursor c) { Tx t = new Tx(); t.id = c.getLong(0); t.kind = c.getString(1); t.amount = c.getLong(2); t.day = c.getString(3); t.account = c.getLong(4); t.dest = c.getLong(5); t.cat = c.getLong(6); t.note = c.getString(7); t.person = c.getLong(8); t.deleted = c.getLong(9); t.tags = c.getString(10); t.fxCode = str(c, 11); t.fxRate = str(c, 12); t.fxDay = str(c, 13); t.fxSrc = str(c, 14); return t; }
+ private static Tx tx(Cursor c) { Tx t = new Tx(); t.id = c.getLong(0); t.kind = c.getString(1); t.amount = c.getLong(2); t.day = c.getString(3); t.account = c.getLong(4); t.dest = c.getLong(5); t.cat = c.getLong(6); t.note = c.getString(7); t.person = c.getLong(8); t.deleted = c.getLong(9); t.tags = c.getString(10); t.fxCode = str(c, 11); t.fxRate = str(c, 12); t.fxDay = str(c, 13); t.fxSrc = str(c, 14); t.grp = c.getLong(15); return t; }
  private static String str(Cursor c, int i) { String s = c.getString(i); return s == null ? "" : s; }
- static final String COLS = "id,kind,amount,day,account,dest,cat,note,person,deleted,tags,fx_code,fx_rate,fx_day,fx_src";
+ static final String COLS = "id,kind,amount,day,account,dest,cat,note,person,deleted,tags,fx_code,fx_rate,fx_day,fx_src,grp";
  List<Tx> txs(String from, String to) {
   List<Tx> l = new ArrayList<>();
   try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE deleted=0 AND day>=? AND day<=? ORDER BY day DESC, id DESC", new String[]{from, to})) { while (c.moveToNext()) l.add(tx(c)); }
@@ -289,6 +377,7 @@ public final class Store extends Sql {
  Tx txById(long id) { try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLS + " FROM tx WHERE id=?", new String[]{"" + id})) { return c.moveToFirst() ? tx(c) : null; } }
  long save(Tx t) {
   ContentValues v = new ContentValues(); v.put("kind", t.kind); v.put("amount", t.amount); v.put("day", t.day); v.put("account", t.account); v.put("dest", t.dest); v.put("cat", t.cat); v.put("note", t.note == null ? "" : t.note); v.put("person", t.person); v.put("tags", t.tags == null ? "" : t.tags);
+  v.put("grp", t.grp);
   v.put("fx_code", t.fxCode == null ? "" : t.fxCode); v.put("fx_rate", t.fxRate == null ? "" : t.fxRate); v.put("fx_day", t.fxDay == null ? "" : t.fxDay); v.put("fx_src", t.fxSrc == null ? "" : t.fxSrc);
   long id;
   if (t.id > 0) { getWritableDatabase().update("tx", v, "id=?", new String[]{"" + t.id}); id = t.id; }
@@ -427,7 +516,7 @@ public final class Store extends Sql {
   setPref("phoneFixV1", "1");
  }
 
- void wipe() { Db d = getWritableDatabase(); for (String t : new String[]{"tx", "budget", "goal", "recur", "person", "category", "account"}) d.delete(t, null, null); setPref("sample", "0"); }
+ void wipe() { Db d = getWritableDatabase(); for (String t : new String[]{"tx", "budget", "goal", "recur", "person", "category", "account", "grp"}) d.delete(t, null, null); setPref("sample", "0"); }
  void seedBasics() {
   if (!categories(null).isEmpty()) return;
   batch(this::seedCategoriesAndAccounts);

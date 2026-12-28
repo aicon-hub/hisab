@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 final class Backup {
  static final byte[] MAGIC = {'H','I','S','A','B','2',0,1};
  static final int LIMIT=160*1024*1024, LEGACY_LIMIT=64*1024*1024, ITERATIONS=210000;
- static final String[] TABLES={"prefs","account","category","person","tx","budget","goal","recur"};
+ static final String[] TABLES={"prefs","account","category","person","tx","budget","goal","recur","grp"};
  static byte[] crypt(byte[] input,char[] password,boolean encrypt) throws Exception {
   byte[] salt=new byte[16],nonce=new byte[12]; int off=0,len=input.length;
   if(encrypt){new SecureRandom().nextBytes(salt);new SecureRandom().nextBytes(nonce);}
@@ -43,7 +43,7 @@ final class Backup {
   android.util.JsonWriter w = new android.util.JsonWriter(new OutputStreamWriter(limited, StandardCharsets.UTF_8));
   Db d = db.getReadableDatabase(); d.beginTransaction();
   try {
-   w.beginObject(); w.name("format").value(2);
+   w.beginObject(); w.name("format").value(3);
    for (String table : TABLES) writeTable(d, w, table);
    w.endObject(); w.close();
   } finally { d.endTransaction(); }
@@ -96,7 +96,7 @@ final class Backup {
    else r.skipValue();
   }
   r.endObject();
-  if (format != 2 || !sawTx) throw new IOException("Unsupported backup version");
+  if ((format != 2 && format != 3) || !sawTx) throw new IOException("Unsupported backup version");
   byte[] sink = new byte[8192]; while (plain.read(sink) >= 0) { }
   return p;
  }
@@ -203,32 +203,40 @@ final class Backup {
   while (r.hasNext()) {
    String name = r.nextName();
    if (name.equals("format")) format = r.nextInt();
-   else if (Arrays.asList(TABLES).contains(name)) { readTable(d, r, name); seen.add(name); }
+   else if (Arrays.asList(TABLES).contains(name)) { readTable(d, r, name, format); seen.add(name); }
    else r.skipValue();
   }
   r.endObject();
   byte[] sink = new byte[8192]; while (in.read(sink) >= 0) { }
-  if (format != 2) throw new IOException("Unsupported backup version");
-  if (seen.size() != TABLES.length) throw new IOException("Incomplete backup");
+  if (format != 2 && format != 3) throw new IOException("Unsupported backup version");
+  /* A format-2 backup was written before groups existed, so it carries no grp table and the ledger simply has no
+     groups. Every other table must still be there, and a format-3 backup must carry all of them. */
+  java.util.List<String> required = new java.util.ArrayList<>();
+  for (String t : TABLES) if (!(format == 2 && t.equals("grp"))) required.add(t);
+  if (seen.size() != required.size()) throw new IOException("Incomplete backup");
  }
 
 
  static final int MAX_ROWS = 600000;
 
- private static void readTable(Db d, android.util.JsonReader r, String table) throws Exception {
+ private static void readTable(Db d, android.util.JsonReader r, String table, int format) throws Exception {
   Set<String> cols = new HashSet<>();
   try (Cursor c = d.rawQuery("SELECT * FROM " + table + " LIMIT 0", null)) { Collections.addAll(cols, c.getColumnNames()); }
+  /* A format-2 backup was written before groups existed, so its entries carry no grp column. The column has a
+     default of 0, which is exactly "in no group", so the row is taken as it was saved. */
+  Set<String> optional = new HashSet<>();
+  if (format == 2 && table.equals("tx")) optional.add("grp");
   d.delete(table, null, null);
   int rows = 0; r.beginArray();
   while (r.hasNext()) {
    if (++rows > MAX_ROWS) throw new IOException("Too many entries");
-   ContentValues v = readRow(r, cols);
+   ContentValues v = readRow(r, cols, optional);
    d.insertOrThrow(table, null, v);
   }
   r.endArray();
  }
 
- private static ContentValues readRow(android.util.JsonReader r, Set<String> cols) throws Exception {
+ private static ContentValues readRow(android.util.JsonReader r, Set<String> cols, Set<String> optional) throws Exception {
   ContentValues v = new ContentValues(); int count = 0;
   r.beginObject();
   while (r.hasNext()) {
@@ -240,7 +248,7 @@ final class Backup {
    else throw new IOException("Invalid record");
   }
   r.endObject();
-  if (count != cols.size()) throw new IOException("Incomplete record");
+  if (count != cols.size() - optional.size()) throw new IOException("Incomplete record");
   return v;
  }
 
