@@ -213,6 +213,7 @@ final class Ui {
  static final float PRESSED_ALPHA = 0.6f;
  /** How far a pressed tile shrinks. Big enough to feel, small enough that a row of icons does not jump. */
  static final float PRESS_SCALE = 0.94f;
+ /** How a press shows when motion is off: a dim, no movement, and the view's own alpha is put back after. */
  static void tap(View v, Runnable r) {
   v.setClickable(true); v.setAccessibilityDelegate(SPEAK); TouchPad.ensure(v);
   v.setOnClickListener(x -> r.run());
@@ -224,16 +225,17 @@ final class Ui {
  static void pressable(View v) { press(v, null); }
 
  private static void press(final View v, final Runnable extra) {
+  final float[] base = {1f};
   v.setOnTouchListener((x, e) -> {
    int a = e.getActionMasked();
    if (a == MotionEvent.ACTION_DOWN) {
     buzzTick(x);
     if (motion(x)) x.animate().scaleX(PRESS_SCALE).scaleY(PRESS_SCALE).setDuration(70).start();
-    else { x.setScaleX(PRESS_SCALE); x.setScaleY(PRESS_SCALE); }
+    else { base[0] = x.getAlpha(); x.setAlpha(PRESSED_ALPHA); }   // animations off: a dim, never a shrink
    } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
     if (a == MotionEvent.ACTION_UP) Motion.noteTap(x);
     if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new OvershootInterpolator(2.6f)).start();
-    else { x.setScaleX(1f); x.setScaleY(1f); }
+    else { x.setAlpha(base[0]); x.setScaleX(1f); x.setScaleY(1f); }
    }
    return false;
   });
