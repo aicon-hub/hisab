@@ -211,14 +211,30 @@ final class Ui {
 
  /** With animations off a press still has to look pressed, so the tile dims at once, with no animation, and returns when the finger lifts. */
  static final float PRESSED_ALPHA = 0.6f;
+ /** How far a pressed tile shrinks. Big enough to feel, small enough that a row of icons does not jump. */
+ static final float PRESS_SCALE = 0.94f;
  static void tap(View v, Runnable r) {
   v.setClickable(true); v.setAccessibilityDelegate(SPEAK); TouchPad.ensure(v);
   v.setOnClickListener(x -> r.run());
-  final float[] rest = {1f};
+  press(v, null);
+ }
+
+ /** The same press feel for a view that already has its own click listener: everything under an icon moves when
+  *  it is touched, whether or not the tap goes through Ui.tap. */
+ static void pressable(View v) { press(v, null); }
+
+ private static void press(final View v, final Runnable extra) {
   v.setOnTouchListener((x, e) -> {
    int a = e.getActionMasked();
-   if (a == MotionEvent.ACTION_DOWN) { buzzTick(x); if (motion(x)) x.animate().scaleX(.965f).scaleY(.965f).setDuration(90).start(); else { rest[0] = x.getAlpha(); x.setAlpha(rest[0] * PRESSED_ALPHA); } }
-   else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { if (a == MotionEvent.ACTION_UP) Motion.noteTap(x); if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(2f)).start(); else { x.setScaleX(1f); x.setScaleY(1f); x.setAlpha(rest[0]); } }
+   if (a == MotionEvent.ACTION_DOWN) {
+    buzzTick(x);
+    if (motion(x)) x.animate().scaleX(PRESS_SCALE).scaleY(PRESS_SCALE).setDuration(70).start();
+    else { x.setScaleX(PRESS_SCALE); x.setScaleY(PRESS_SCALE); }
+   } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+    if (a == MotionEvent.ACTION_UP) Motion.noteTap(x);
+    if (motion(x)) x.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new OvershootInterpolator(2.6f)).start();
+    else { x.setScaleX(1f); x.setScaleY(1f); }
+   }
    return false;
   });
  }

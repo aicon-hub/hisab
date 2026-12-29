@@ -197,6 +197,7 @@ final class HomePage {
   f.addView(Profile.avatar(a, 44), new android.widget.FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), android.view.Gravity.START | android.view.Gravity.TOP));
   f.setContentDescription(L.t("Switch profile"));
   f.setOnClickListener(v -> Profiles.open(a));
+  Ui.pressable(f);
   f.setOnTouchListener(avatarTouch(a));
   return f;
  }
