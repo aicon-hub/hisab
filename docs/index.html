@@ -493,7 +493,7 @@ main section h2{margin-bottom:14px!important}
           <div class="inline-flex flex-wrap items-center gap-2 mb-6">
             <span class="section-tag">
               <span class="w-2 h-2 rounded-full" style="background: var(--accent);"></span>
-              <span id="liveVersionBadge">Version 1.0.63 · Open Source GPL-3.0</span>
+              <span id="liveVersionBadge">Version 1.0.77 · Open Source GPL-3.0</span>
             </span>
             <span class="text-xs font-c text-soft px-2.5 py-1 rounded-full border" style="border-color: var(--border);">Android 8.0+ · arm64</span>
           </div>
@@ -508,8 +508,8 @@ main section h2{margin-bottom:14px!important}
           </p>
 
           <div class="flex flex-wrap items-center gap-3 mb-9">
-            <a id="heroApkLink" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk" target="_blank" rel="noopener noreferrer" class="btn-accent px-6 py-3.5 rounded-full text-sm sm:text-base inline-flex items-center gap-2">
-              <span>Download 1.0.63 APK</span>
+            <a id="heroApkLink" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.77-pro-test/Hisab-1.0.77-pro-test-github.apk" target="_blank" rel="noopener noreferrer" class="btn-accent px-6 py-3.5 rounded-full text-sm sm:text-base inline-flex items-center gap-2">
+              <span>Download 1.0.77 APK</span>
               <span aria-hidden="true">↓</span>
             </a>
             <a href="https://github.com/aicon-hub/hisab" target="_blank" rel="noopener noreferrer" class="btn-outline px-6 py-3.5 rounded-full text-sm sm:text-base inline-flex items-center gap-2">
@@ -1026,10 +1026,10 @@ main section h2{margin-bottom:14px!important}
               <h2 class="font-c text-3xl sm:text-4xl font-bold text-main leading-tight mb-3">
                 Ready for Android 8.0+
               </h2>
-              <p class="text-soft text-sm sm:text-base leading-relaxed mb-6">Signed <code class="font-mono text-xs px-1.5 py-0.5 rounded" style="background: var(--surface-soft);">arm64-v8a</code> release APKs, published on GitHub Releases. The same signing key every time, so a new build installs over the one you have and your entries stay.</p>
+              <p class="text-soft text-sm sm:text-base leading-relaxed mb-6">Signed <code class="font-mono text-xs px-1.5 py-0.5 rounded" style="background: var(--surface-soft);">arm64-v8a</code> release APKs, published on GitHub Releases. Builds up to 1.0.63 were signed with the old certificate. 1.0.77 carries a new one, so it cannot install over an existing 1.0.63 copy. Uninstall Hisab first, then install this build. Uninstalling also deletes the app's data from the phone, so export a backup from Settings before you uninstall, and restore it in the new build.</p>
               <div class="flex flex-wrap gap-3">
-                <a id="installApkLink" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.63-pro-test/Hisab-1.0.63-pro-test-releasekey.apk" target="_blank" rel="noopener noreferrer" class="btn-accent px-6 py-3.5 rounded-full text-sm inline-flex items-center gap-2">
-                  <span id="installBtnLabel">Download 1.0.63 APK (GitHub)</span>
+                <a id="installApkLink" href="https://github.com/aicon-hub/hisab/releases/download/v1.0.77-pro-test/Hisab-1.0.77-pro-test-github.apk" target="_blank" rel="noopener noreferrer" class="btn-accent px-6 py-3.5 rounded-full text-sm inline-flex items-center gap-2">
+                  <span id="installBtnLabel">Download 1.0.77 APK (GitHub)</span>
                   <span>↓</span>
                 </a>
                 <a href="https://aicon-hub.github.io/hisab/privacy.html" target="_blank" rel="noopener noreferrer" class="btn-outline px-5 py-3.5 rounded-full text-sm">
@@ -1507,5 +1507,161 @@ main section h2{margin-bottom:14px!important}
 })();
 
 </script>
+
+<style id="hisab-motion-layer">
+/* ===== motion layer v2: added, nothing else changed ===== */
+.fx .reveal{opacity:1!important;transform:none!important;transition:none!important}
+.fx .fx-soft{opacity:0;transition:opacity .32s cubic-bezier(.2,.7,.2,1)}
+.fx .reveal.in .fx-soft{opacity:1}
+.fx .fx-el{opacity:0;transform:translateY(16px);
+  transition:opacity .42s cubic-bezier(.2,.7,.2,1),transform .42s cubic-bezier(.2,.7,.2,1);
+  transition-delay:calc(var(--i,0) * 70ms);will-change:opacity,transform}
+.fx .reveal.in .fx-el{opacity:1;transform:none}
+.fx h2 .wm{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
+.fx h2 .wmi{display:inline-block;transform:translateY(112%);
+  transition:transform .38s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--j,0) * 45ms)}
+.fx .reveal.in h2 .wmi{transform:none}
+/* buttons */
+.fx .press{transform:scale(.97);transition:transform .12s cubic-bezier(.2,.7,.2,1)}
+.fx .release{transform:none;transition:transform .16s cubic-bezier(.2,.7,.2,1)}
+/* touch feedback on tiles and cards */
+.fx .fx-tap{transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.fx .fx-tap.on{transform:scale(.975)!important;transition:transform .1s cubic-bezier(.2,.7,.2,1)!important}
+/* scroll drift: transform only, on the device mockup */
+.fx .device-shell{will-change:transform}
+/* top bar tightening once past the fold */
+.fx .hisab-nav{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.fx .hisab-nav.tight{transform:translateY(-3px) scale(.955)}
+/* segmented control state morph */
+.fx .port-seg button{transition:transform .22s cubic-bezier(.2,.7,.2,1),background-color .22s ease,color .22s ease}
+.fx .port-seg button.pop{transform:scale(1.06)}
+/* FAQ: real height animation + plus rotation */
+.fx .faq-body{max-height:none!important;height:0;overflow:hidden;transition:none!important}
+.fx .faq-item.open .faq-body{height:auto}
+.fx .faq-plus{transition:transform .32s cubic-bezier(.2,.7,.2,1)!important}
+.fx .faq-item.open .faq-plus{transform:rotate(45deg)!important}
+/* reading progress line */
+#fxProg{position:fixed;left:0;top:0;height:2px;width:100%;transform:scaleX(0);transform-origin:0 50%;
+  background:var(--accent);z-index:60;pointer-events:none}
+@media (prefers-reduced-motion: reduce){
+  .fx .fx-soft,.fx .fx-el,.fx h2 .wmi{opacity:1!important;transform:none!important;transition:none!important}
+  .fx .hisab-nav,.fx .fx-tap,.fx .port-seg button{transition:none!important}
+  #fxProg{display:none!important}
+}
+</style>
+
+<script>
+(function(){
+  "use strict";
+  var RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (RM || !("IntersectionObserver" in window)) return;   /* leave his page exactly as it is */
+  var root = document.documentElement;
+  root.classList.add("fx");
+
+  /* 1. section headings -> masked words */
+  [].slice.call(document.querySelectorAll("section.reveal h2")).forEach(function(h){
+    var words = h.textContent.trim().split(/\s+/);
+    h.textContent = "";
+    words.forEach(function(w, i){
+      var o = document.createElement("span"); o.className = "wm";
+      var n = document.createElement("span"); n.className = "wmi";
+      n.textContent = w; n.style.setProperty("--j", Math.min(i, 8));
+      o.appendChild(n); h.appendChild(o);
+      if (i < words.length - 1) h.appendChild(document.createTextNode(" "));
+    });
+  });
+
+  /* 2. sequenced arrival inside each section */
+  [].slice.call(document.querySelectorAll("section.reveal")).forEach(function(sec){
+    var wrap = sec.firstElementChild; if (!wrap) return;
+    var n = 0;
+    [].slice.call(wrap.children).forEach(function(block){
+      if (block.tagName === "H2" || block.querySelector("h2")) block.classList.add("fx-soft");
+      else { block.classList.add("fx-el"); block.style.setProperty("--i", Math.min(n++, 3)); }
+    });
+    [].slice.call(wrap.querySelectorAll(":scope > .grid > *")).forEach(function(card, i){
+      card.classList.add("fx-el"); card.style.setProperty("--i", Math.min(1 + i, 4));
+    });
+  });
+
+  /* 3. press feedback on the real calls to action */
+  [].slice.call(document.querySelectorAll("a.btn-accent, a.btn-outline")).forEach(function(el){
+    el.addEventListener("pointerdown", function(){ el.classList.add("press"); }, {passive:true});
+    ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+      el.addEventListener(ev, function(){ el.classList.remove("press"); el.classList.add("release");
+        setTimeout(function(){ el.classList.remove("release"); }, 180); }, {passive:true});
+    });
+  });
+
+  /* 4. touch feedback on tiles, cards and chips (no colour change) */
+  [].slice.call(document.querySelectorAll(".qb-chip, section.reveal .grid > *, .port-card"))
+    .forEach(function(el){ el.classList.add("fx-tap");
+      el.addEventListener("pointerdown", function(){ el.classList.add("on"); }, {passive:true});
+      ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+        el.addEventListener(ev, function(){ el.classList.remove("on"); }, {passive:true});
+      });
+    });
+
+  /* 5. segmented control: state change eases instead of snapping */
+  [].slice.call(document.querySelectorAll(".port-seg button")).forEach(function(b){
+    b.addEventListener("click", function(){ b.classList.add("pop");
+      setTimeout(function(){ b.classList.remove("pop"); }, 220); }, {passive:true});
+  });
+
+  /* 6. FAQ open / close: measured height on every item, plus rotation */
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest(".faq-trigger") : null;
+    if (!btn) return;
+    var items = [].slice.call(document.querySelectorAll(".faq-item"));
+    var before = items.map(function(it){
+      var b = it.querySelector(".faq-body");
+      return b ? b.getBoundingClientRect().height : 0;
+    });
+    items.forEach(function(it, i){                       /* pin, so the class change cannot jump */
+      var b = it.querySelector(".faq-body"); if (b) b.style.height = before[i] + "px";
+    });
+    requestAnimationFrame(function(){                    /* his handler has run by now */
+      items.forEach(function(it, i){
+        var b = it.querySelector(".faq-body"); if (!b) return;
+        var h1 = it.classList.contains("open") ? b.scrollHeight : 0;
+        if (Math.abs(h1 - before[i]) < 1){ b.style.height = ""; return; }
+        var a = b.animate([{height:before[i] + "px"},{height:h1 + "px"}],
+                          {duration:300, easing:"cubic-bezier(.2,.7,.2,1)"});
+        a.onfinish = function(){ b.style.height = ""; a.cancel(); };
+      });
+    });
+  }, true);
+
+  /* 7. reading progress line */
+  var prog = document.createElement("div"); prog.id = "fxProg"; document.body.appendChild(prog);
+
+  /* 8. one rAF loop for scroll-linked work: progress, top bar, mockup drift */
+  var nav = document.querySelector(".hisab-nav");
+  var drift = [].slice.call(document.querySelectorAll(".device-shell"));
+  var queued = false;
+  function frame(){
+    queued = false;
+    var y = window.scrollY || window.pageYOffset;
+    var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    prog.style.transform = "scaleX(" + Math.min(1, y / max).toFixed(4) + ")";
+    if (nav){
+      if (y > 200 && !nav.classList.contains("tight")) nav.classList.add("tight");
+      else if (y < 120 && nav.classList.contains("tight")) nav.classList.remove("tight");
+    }
+    var vh = window.innerHeight;
+    for (var i = 0; i < drift.length; i++){
+      var r = drift[i].getBoundingClientRect();
+      var p = (r.top + r.height / 2 - vh / 2) / vh;        /* -1 .. 1 through the viewport */
+      p = Math.max(-1, Math.min(1, p));
+      drift[i].style.transform = "translate3d(0," + (-p * 10).toFixed(2) + "px,0)";
+    }
+  }
+  function onScroll(){ if (!queued){ queued = true; requestAnimationFrame(frame); } }
+  addEventListener("scroll", onScroll, {passive:true});
+  addEventListener("resize", onScroll, {passive:true});
+  frame();
+})();
+</script>
+
 </body>
 </html>
