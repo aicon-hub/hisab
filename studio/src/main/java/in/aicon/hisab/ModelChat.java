@@ -92,11 +92,13 @@ final class ModelChat {
   for (AiModels.M x : installed(a)) { TextView p = Ui.pill(a, x.name.replace(" Instruct", ""), x == cur); Ui.tap(p, () -> { if (AiEngine.running || AiEngine.loading) return; a.db.setPref("aiModel", x.id); rebuild.run(); }); pr.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0)); }
   hs.addView(pr); box.addView(hs, Ui.lpm(-1, -2, 0, 0, 0, 4));
   TextView st = Ui.text(a, "", 12, Ui.muted, false); box.addView(st, Ui.lpm(-1, -2, 0, 0, 0, 6));
-  AiEngine.warm(a, cur, () -> a.runOnUiThread(() -> status(a, st)));
-  status(a, st); if (AiEngine.loading) pollStatus(a, st);
+  /* Hisab Tiny is Hisab's own format, not a GGUF: the AI engine cannot open it, so it is never warmed here. */
+  if (cur != AiModels.TINY) { AiEngine.warm(a, cur, () -> a.runOnUiThread(() -> status(a, st))); status(a, st); if (AiEngine.loading) pollStatus(a, st); }
+  else { st.setText(L.t("Hisab Tiny runs on Hisab's own small runtime. It phrases answers Hisab has worked out.")); }
  }
  static void status(MainActivity a, TextView st) {
   AiModels.M cur = current(a); if (cur == null) return;
+  if (cur == AiModels.TINY) { st.setText(L.t("Hisab Tiny runs on Hisab's own small runtime. It phrases answers Hisab has worked out.")); return; }
   if (AiEngine.warmError != null && !AiEngine.loading && !cur.id.equals(AiEngine.loadedId)) st.setText(AiEngine.warmError);
   else if (AiEngine.loading) st.setText("Loading " + cur.name + "... " + (System.currentTimeMillis() - AiEngine.tWarm) / 1000 + " s");
   else if (cur.id.equals(AiEngine.loadedId)) st.setText("Model loaded and ready" + (AiEngine.loadMs > 0 ? " (took " + String.format(java.util.Locale.US, "%.1f", AiEngine.loadMs / 1000.0) + " s)" : "") + ". It frees its memory 5 minutes after the last answer.");

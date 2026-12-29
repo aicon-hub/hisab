@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
  FrameLayout selBar;
  /** The one-line hint that teaches the long press on plus, while it is showing. */
  View hintStrip;
+ /** The plus in the dock, and the ring of four actions it opens on a long press. */
+ View dockPlus; FrameLayout quickWheel;
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0, lastIme = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -243,8 +245,8 @@ public class MainActivity extends Activity {
  void build() {
   List<Layer> keep = new ArrayList<>(layers);
   root.removeAllViews(); root.setBackground(Glass.backdrop());
-  /* The old root took its hint strip with it; the new one gets its own below. */
-  hintStrip = null;
+  /* The old root took its hint strip and any open ring with it; the new one gets its own below. */
+  hintStrip = null; quickWheel = null;
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
   topScrim = new View(this); topScrim.setTag("topScrim"); topScrim.setClickable(false); topScrim.setFocusable(false); topScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   topScrim.setBackground(topFade()); topScrim.setAlpha(0f);
@@ -406,6 +408,7 @@ public class MainActivity extends Activity {
     FrameLayout plus = Ui.badge(this, "plus", 52, Ui.accentOnDark, Ui.onAccentOnDark); LinearLayout.LayoutParams p = Ui.lpm(Ui.dp(52), Ui.dp(52), 6, 0, 6, 0); row.addView(plus, p);
     Ui.tap(plus, () -> openEntry(Store.KINDS[0], null));
     /* Tap adds an entry. The long press is the four ways that are not typing, and the hint says so once. */
+    dockPlus = plus;
     plus.setOnLongClickListener(v -> { Ui.buzzTick(v); QuickActions.open(this); return true; });
     plus.setContentDescription(L.t("Add entry")); continue;
    }
@@ -566,6 +569,7 @@ public class MainActivity extends Activity {
  @Override public void onBackPressed() {
 
   if (lockLayer != null) { moveTaskToBack(true); return; }
+  if (quickWheel != null) { QuickActions.close(this); return; }
   if (!layers.isEmpty()) { closeTop(); return; }
   if (selecting()) { clearSelect(); return; }
   if (tab != 0) { showTab(0, true); return; }

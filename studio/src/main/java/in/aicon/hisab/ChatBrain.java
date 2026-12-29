@@ -280,6 +280,18 @@ final class ChatBrain {
   long num = amountIn(low);
 
   if (has(low, "help", "what can you do", "commands", "examples", "sahayam", "സഹായം") && !has(low, "spent", "spend")) { r.text = help(m); return r; }
+  /* "Hi, how are you," is a greeting, not a money question. Punctuation and a follow-up line are stripped first, so
+     the same words with a comma, a question mark or "how are you" after them still read as a greeting. */
+  String greet = low.replaceAll("[^a-z\\u0D00-\\u0D7F ]", " ").replaceAll("\\s+", " ").trim();
+  boolean greeting = greet.matches("(hi|hello|hey|hai|yo|namaste|namaskaram|ഹായ്|ഹലോ|നമസ്കാരം)( there| hi| hello)?")
+   || greet.matches("(hi|hello|hey|hai)( how are you( doing)?| how s it going| what s up| what s going on)?")
+   || greet.matches("(how are you( doing)?|how s it going|what s up|what s going on|how do you do)")
+   || greet.matches("good (morning|afternoon|evening|night)( to you)?")
+   || greet.matches("(hi|hello|hey) (hisab|hisab ai)");
+  if (greeting) {
+   r.text = t(m, "Hello! I am here. Ask me about your money whenever you like, or type an entry like \"tea 20\".", "ഹലോ! ഞാൻ ഇവിടെയുണ്ട്. പണത്തെക്കുറിച്ച് എപ്പോൾ വേണമെങ്കിലും ചോദിക്കൂ, അല്ലെങ്കിൽ \"ചായ 20\" പോലെ എഴുതൂ.");
+   r.direct = true; return r;
+  }
   if (low.matches("^(hi|hello|hey|hai|namaste|namaskaram|നമസ്കാരം|ഹായ്|ഹലോ)\\W*$")) {
    r.text = t(m, "Hi! Ask me about your money, or type an entry like \"tea 20\". Say \"help\" for examples.", "ഹായ്! നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കൂ, അല്ലെങ്കിൽ \"ചായ 20\" പോലെ എഴുതൂ. ഉദാഹരണങ്ങൾക്ക് \"help\".");
    return r;

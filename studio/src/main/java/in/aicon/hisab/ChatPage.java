@@ -387,13 +387,17 @@ final class ChatPage {
   Sheets.show(a, c);
  }
 
+ /** Said once beside the model chip when an experimental model is chosen. Never added to the transcript. */
+ static String toyNote = "";
+
  static boolean run(MainActivity a, String s) {
   String photo = pendingPhoto; pendingPhoto = null;
   if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
-  /* A tiny model is allowed, but the user is told once, in plain words, what it cannot do. */
+  /* A tiny model is allowed, but what it cannot do is said once, next to the model chip, and never as a chat reply:
+     a notice about the model is not an answer, and dressing it as one buries the real answer underneath it. */
   AiModels.M chosen = ModelChat.current(a);
-  if (chosen != null && AiModels.toy(chosen) && !toyWarned) { toyWarned = true; LOG.add(new String[]{"hisab", "This model cannot reliably answer money questions. Hisab's own answers still work without it.", ""}); }
+  if (chosen != null && AiModels.toy(chosen) && !toyWarned) { toyWarned = true; ChatPage.toyNote = "This model cannot reliably answer money questions. Hisab's own answers still work without it."; }
   /* General mode is picked before anything else, so no entry, bill or setting action can run in it. */
   if (mode(a).equals("general")) return answer(a, s, null, null);
   String fixed = FixedFacts.answer(a, s);
