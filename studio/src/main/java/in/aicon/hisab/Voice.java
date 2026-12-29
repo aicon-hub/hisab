@@ -25,6 +25,9 @@ final class Voice {
   listen(a, cb, active);
  }
 
+ /** True when a sheet is the top layer, which is where a stray voice error must not be shown. */
+ static boolean sheetIsOpen(MainActivity a) { return a != null && !a.layers.isEmpty() && a.layers.get(a.layers.size() - 1).sheet; }
+
  /** The reason a recogniser stopped, in plain words with its Android error code, so a failure can be told apart. */
  static String errorText(int code, boolean ml) {
   String why;
@@ -54,7 +57,10 @@ final class Voice {
    final boolean ml = L.isMl();
    sr.setRecognitionListener(new RecognitionListener() {
     @Override public void onResults(Bundle r) { sr.destroy(); if (active != null) active.accept(false); ArrayList<String> m = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if (m != null && !m.isEmpty()) cb.onText(m.get(0)); else a.toast("Could not hear that", null); }
-    @Override public void onError(int e) { sr.destroy(); if (active != null) active.accept(false); a.toast(errorText(e, ml), null); }
+    @Override public void onError(int e) { sr.destroy(); if (active != null) active.accept(false);
+     /* A recogniser that was started elsewhere can fail after a sheet has opened. Its error is not about the sheet,
+        so it is dropped rather than painted over whatever the person is looking at now. */
+     if (!sheetIsOpen(a)) a.toast(errorText(e, ml), null); }
     @Override public void onReadyForSpeech(Bundle p) { if (active != null) active.accept(true); a.toast("Listening...", null); }
     @Override public void onBeginningOfSpeech() {}
     @Override public void onRmsChanged(float v) {}

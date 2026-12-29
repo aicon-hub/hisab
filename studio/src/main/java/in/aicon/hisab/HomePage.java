@@ -38,11 +38,22 @@ final class HomePage {
   TextView l1 = Ui.text(a, lab, 13, overBg(), true); hero.addView(l1);
   TextView amt = Ui.big(a, Fmt.money(big), 46, Ui.ink); amt.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(amt);
   hero.addView(Ui.text(a, sub, 13.5f, overBg(), false));
+  if (totalBudget > 0 && left >= 0 && daysLeft > 0) hero.addView(Ui.text(a, "About " + Fmt.money(big) + " " + L.t("a day for the rest of the month"), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 8, 0, 0));
   if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0)); hero.addView(Ui.text(a, "Thin mark shows where the month is today", 11.5f, overBg(), false)); }
   LinearLayout stats = Ui.row(a); stats.setPadding(0, Ui.dp(16), 0, 0);
   stats.addView(stat(a, "Income", Fmt.money(income)), Ui.weight(1)); stats.addView(stat(a, "Spent", Fmt.money(spent)), Ui.weight(1)); stats.addView(stat(a, "Net", Fmt.money(income - spent)), Ui.weight(1));
   hero.addView(stats);
   hero.addView(Speech.button(a, "Read out today", () -> Speech.say(a, Speech.todayLine(db, today) + " " + Speech.monthLine(db, ym))), Ui.lpm(-1, -2, 0, 12, 0, 0));
+  /* Last seven days, read-only: what went out, what came in, and what that is a day. */
+  {
+   LocalDate weekAgo = today.minusDays(6);
+   long[] wk = db.kindTotals(weekAgo.toString(), today.toString());
+   long wkSpent = wk[1], wkIncome = wk[0];
+   if (wkSpent > 0 || wkIncome > 0) {
+    String line = L.t("Last 7 days") + ": " + Fmt.money(wkSpent) + " " + L.t("spent") + " · " + Fmt.money(wkSpent / 7) + " " + L.t("a day");
+    hero.addView(Ui.text(a, line, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
+   }
+  }
   long pace = Forecast.monthEnd(db, today);
   if (pace > 0) hero.addView(Ui.text(a, "At this pace, " + Fmt.month(ym) + " ends around " + Fmt.money(pace), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
@@ -80,6 +91,8 @@ final class HomePage {
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {
    c.addView(Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a)));
    final List<Store.Rec> dueF = due; c.addView(Speech.button(a, "Read out", () -> Speech.say(a, Speech.dueLine(dueF, today))), Ui.lpm(-1, -2, 0, 0, 0, 10));
+   long dueSum = 0; for (Store.Rec r : due) dueSum += r.amount;
+   c.addView(Ui.text(a, Fmt.money(dueSum) + " " + L.t("due in the next 7 days"), 13, overBg(), true), Ui.lpm(-2, -2, 2, 0, 0, 8));
    LinearLayout card = Ui.card(a);
    for (int i = 0; i < due.size() && i < 3; i++) { Store.Rec r = due.get(i); if (i > 0) card.addView(Ui.divider(a)); card.addView(dueRow(a, r, today)); }
    c.addView(card);

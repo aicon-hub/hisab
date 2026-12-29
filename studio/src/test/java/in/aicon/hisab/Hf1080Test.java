@@ -1,0 +1,53 @@
+/*
+ * Hisab. Licensed under the GNU General Public License version 3 only (SPDX: GPL-3.0-only). See COPYING.md and LICENSE.
+ */
+package in.aicon.hisab;
+
+import static org.junit.Assert.*;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/** The home lines added in 1.0.80, and the rule that a stray voice error never lands on a sheet. */
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 35)
+public class Hf1080Test {
+ MainActivity a;
+
+ @Before public void start() throws Exception { a = ShotTest.start(false); }
+
+ private static StringBuilder walk(View v, StringBuilder b) {
+  if (v instanceof TextView) b.append(((TextView) v).getText()).append('\n');
+  if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk(((ViewGroup) v).getChildAt(i), b);
+  return b;
+ }
+
+ @Test public void theHomeShowsTheLastSevenDaysAndWhatThatIsADay() throws Exception {
+  Store.Tx t = HomePage.parse(a.db, "tea 40"); assertNotNull(t); a.db.save(t);
+  a.refresh();
+  String text = walk(a.tabHost, new StringBuilder()).toString();
+  assertTrue("the seven-day line is on the home", text.contains("Last 7 days:"));
+  assertTrue("and it says what that is a day", text.contains("a day"));
+ }
+
+ @Test public void aVoiceErrorIsNotShownOverASheet() throws Exception {
+  assertFalse("nothing is open on the home", Voice.sheetIsOpen(a));
+  BillScan.open(a);
+  assertTrue("the bill sheet is a sheet", Voice.sheetIsOpen(a));
+  a.closeTop();
+  assertFalse("and closing it clears the guard", Voice.sheetIsOpen(a));
+ }
+
+ @Test public void theSafeToSpendLineSaysWhatADayComesTo() throws Exception {
+  long food = -1; for (Store.Cat c : a.db.categoryMap().values()) if (c.name.equals("Food")) food = c.id;
+  assertTrue("a Food category exists", food > 0);
+  a.db.setBudget(food, 200000);
+  Store.Tx t = HomePage.parse(a.db, "tea 40"); assertNotNull(t); a.db.save(t);
+  a.refresh();
+  String text = walk(a.tabHost, new StringBuilder()).toString();
+  assertTrue("the per-day line is on the home", text.contains("a day for the rest of the month"));
+ }
+}
