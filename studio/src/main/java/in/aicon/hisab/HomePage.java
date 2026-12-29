@@ -36,12 +36,24 @@ final class HomePage {
    else { lab = "Over budget by"; big = -left; sub = "Budgets total " + Fmt.money(totalBudget) + " this month"; }
   } else { lab = "Spent this month"; big = spent; sub = "Set budgets to see a daily safe amount"; }
   TextView l1 = Ui.text(a, lab, 13, overBg(), true); hero.addView(l1);
-  TextView amt = Ui.big(a, Fmt.money(big), 46, Ui.ink); amt.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); hero.addView(amt);
+  TextView amt = Ui.big(a, Fmt.money(big), 46, Ui.ink); amt.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); amt.setTag("heroAmount");
+  /* Hidden touch: a double tap on the big number hides or shows the amounts, for when someone is looking over
+     your shoulder. No setting to find, nothing moves on the screen until you do it. */
+  final long[] lastTap = {0};
+  amt.setOnClickListener(v -> {
+   long now = System.currentTimeMillis();
+   if (now - lastTap[0] < 400) { lastTap[0] = 0; boolean hid = a.db.flag("hideAll", false);
+    a.db.setPref("hideAll", hid ? "0" : "1"); a.toast(hid ? "Amounts shown" : "Amounts hidden", null); a.refresh(); }
+   else lastTap[0] = now;
+  });
+  hero.addView(amt);
   hero.addView(Ui.text(a, sub, 13.5f, overBg(), false));
   if (totalBudget > 0 && left >= 0 && daysLeft > 0) hero.addView(Ui.text(a, "About " + Fmt.money(big) + " " + L.t("a day for the rest of the month"), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 8, 0, 0));
   if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0)); hero.addView(Ui.text(a, "Thin mark shows where the month is today", 11.5f, overBg(), false)); }
   LinearLayout stats = Ui.row(a); stats.setPadding(0, Ui.dp(16), 0, 0);
-  stats.addView(stat(a, "Income", Fmt.money(income)), Ui.weight(1)); stats.addView(stat(a, "Spent", Fmt.money(spent)), Ui.weight(1)); stats.addView(stat(a, "Net", Fmt.money(income - spent)), Ui.weight(1));
+  View[] st = {stat(a, "Income", Fmt.money(income)), stat(a, "Spent", Fmt.money(spent)), stat(a, "Net", Fmt.money(income - spent))};
+  /* Tapping any of the three opens the month it comes from: the number is the door to the detail behind it. */
+  for (View v : st) { v.setTag("statTap"); Ui.tap(v, () -> { a.tab = 3; a.refresh(); }); stats.addView(v, Ui.weight(1)); }
   hero.addView(stats);
   hero.addView(Speech.button(a, "Read out today", () -> Speech.say(a, Speech.todayLine(db, today) + " " + Speech.monthLine(db, ym))), Ui.lpm(-1, -2, 0, 12, 0, 0));
   /* Last seven days, read-only: what went out, what came in, and what that is a day. */
@@ -51,7 +63,9 @@ final class HomePage {
    long wkSpent = wk[1], wkIncome = wk[0];
    if (wkSpent > 0 || wkIncome > 0) {
     String line = L.t("Last 7 days") + ": " + Fmt.money(wkSpent) + " " + L.t("spent") + " · " + Fmt.money(wkSpent / 7) + " " + L.t("a day");
-    hero.addView(Ui.text(a, line, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
+    TextView wkLine = Ui.text(a, line, 12.5f, overBg(), false); wkLine.setTag("weekLine");
+    Ui.tap(wkLine, () -> { a.tab = 3; a.refresh(); });
+    hero.addView(wkLine, Ui.lpm(-1, -2, 0, 10, 0, 0));
    }
   }
   long pace = Forecast.monthEnd(db, today);
