@@ -35,6 +35,15 @@ final class EntrySheet {
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;
  }
+ /** The entry sheet with what he just said in the note, so he only has to check the amount. */
+ static void openHeard(MainActivity a, String text) {
+  Store db = a.db; List<Store.Acc> accs = db.accounts(); if (accs.isEmpty()) { a.toast("Add an account first", null); return; }
+  S s = new S(); s.kind = "expense"; s.account = accs.get(0).id;
+  long last = Long.parseLong(db.pref("lastAcc", "0")); for (Store.Acc x : accs) if (x.id == last) s.account = x.id;
+  s.note = text == null ? "" : text.trim();
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;
+ }
  static void openPrefilled(MainActivity a, Store.Tx t) {
   S s = new S(); s.kind = t.kind; if (t.amount > 0) s.expr.append(Ledger_plain(t.amount)); s.account = t.account; s.person = t.person; s.day = Fmt.dateOr(t.day, LocalDate.now());
   final MainActivity.Layer[] ref = new MainActivity.Layer[1]; ref[0] = a.open(() -> view(a, s, ref), true); ref[0].build = null; ref[0].draft = s;

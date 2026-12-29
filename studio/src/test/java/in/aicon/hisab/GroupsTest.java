@@ -118,7 +118,38 @@ public class GroupsTest {
   assertEquals("and is in no group", 0, db.txById(ids.get(0)).grp);
  }
 
- /** 6. Taking one entry out of a group leaves the entry, and the rest of the group, alone. */
+ /** 6. The group page offers Ungroup first, because that is the one that keeps everything, and deleting the
+  *  entries sits behind the usual confirm. Deleting sends them to the Trash, where Undo brings them back into
+  *  the group, because trashing keeps the group on the entry. */
+ @Test public void ungroupIsFirstAndDeletingTheEntriesIsUndoable() throws Exception {
+  MainActivity a = ledger(); Store db = a.db;
+  List<Long> ids = ids(db);
+  long g = db.addGroup("Kerala trip", "");
+  db.setGroup(ids.subList(0, 2), g);
+
+  Groups.menu(a, g);
+  List<String> texts = new ArrayList<>();
+  collect(a.root, texts);
+  int ungroup = texts.indexOf(L.t("Ungroup")), del = texts.indexOf(L.t("Delete entries"));
+  assertTrue("both actions are offered", ungroup >= 0 && del >= 0);
+  assertTrue("Ungroup comes first", ungroup < del);
+  a.closeAll();
+
+  /* The delete path itself: the entries go to the Trash, the group keeps its label on them, and Undo returns
+     them to the group rather than to nowhere. */
+  db.trashMany(ids.subList(0, 2), n -> { });
+  assertEquals("the group holds nothing live now", 0, db.groupCount(g));
+  assertEquals("but both entries are in the Trash", 2, db.trashCount());
+  for (Long t : ids.subList(0, 2)) db.restoreTx(t);
+  assertEquals("Undo brings them back into the group", 2, db.groupCount(g));
+ }
+
+ private static void collect(View v, List<String> out) {
+  if (v instanceof android.widget.TextView) { CharSequence t = ((android.widget.TextView) v).getText(); if (t != null && t.length() > 0) out.add(t.toString()); return; }
+  if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), out);
+ }
+
+ /** 7. Taking one entry out of a group leaves the entry, and the rest of the group, alone. */
  @Test public void removingOneEntryLeavesItAndTheGroupAlone() throws Exception {
   Store db = ShotTest.start(false).db; db.wipe(); db.seedBasics();
   Db d = db.getWritableDatabase();

@@ -148,14 +148,35 @@ final class Groups {
  static void menu(MainActivity a, final long id) {
   Store.Grp g = a.db.group(id);
   if (g == null) return;
-  Sheets.pick(a, g.name, Arrays.asList(L.t("Rename"), L.t("Add entries"), L.t("Ungroup")), Arrays.asList("edit", "plus", "trash"), -1, i -> {
-   if (i == 0) Sheets.form(a, "Rename group", new String[]{"Group name"}, new String[]{g.name}, new int[]{Sheets.TEXT}, "Save", v -> {
+  /* Ungroup comes first because it is the one that keeps everything. Deleting the entries is here too, behind
+    the same confirm the rest of the app uses, and its Undo brings them back into the group. */
+  Sheets.pick(a, g.name, Arrays.asList(L.t("Ungroup"), L.t("Rename"), L.t("Add entries"), L.t("Delete entries")), Arrays.asList("other", "edit", "plus", "trash"), 0, i -> {
+   if (i == 0) ungroupConfirm(a, id);
+   else if (i == 1) Sheets.form(a, "Rename group", new String[]{"Group name"}, new String[]{g.name}, new int[]{Sheets.TEXT}, "Save", v -> {
     if (!v[0].trim().isEmpty()) { a.db.renameGroup(id, v[0].trim()); a.refresh(); }
    }, null);
-   else if (i == 1) addEntries(a, id);
-   else Sheets.confirm(a, "Ungroup this group?", "The name goes. Every entry stays in the ledger, exactly as it is.", "Ungroup", () -> {
-    a.db.ungroup(id); a.closeAll(); a.refresh(); a.toast(L.t("Group removed"), null);
-   });
+   else if (i == 2) addEntries(a, id);
+   else deleteEntries(a, id);
+  });
+ }
+
+ static void ungroupConfirm(MainActivity a, final long id) {
+  Sheets.confirm(a, "Ungroup this group?", "The name goes. Every entry stays in the ledger, exactly as it is.", "Ungroup", () -> {
+   a.db.ungroup(id); a.closeAll(); a.refresh(); a.toast(L.t("Group removed"), null);
+  });
+ }
+
+ /** The other action: the group's entries go to the Trash together, where they can be brought back for thirty
+  *  days. Trashing keeps the group on each entry, so Undo brings them back into the group. */
+ static void deleteEntries(MainActivity a, final long id) {
+  final List<Store.Tx> rows = a.db.groupTxs(id);
+  if (rows.isEmpty()) { a.toast(L.t("Nothing in this group yet"), null); return; }
+  final List<Long> ids = new ArrayList<>();
+  for (Store.Tx t : rows) ids.add(t.id);
+  Sheets.confirm(a, L.t("Delete these entries?"), ids.size() + " " + L.t("entries go to the Trash, where they can be brought back for thirty days."), L.t("Delete"), () -> {
+   a.db.trashMany(ids, n -> { });
+   a.closeAll(); a.refresh();
+   a.toast(ids.size() + " " + L.t("entries moved to the bin"), () -> { for (Long t : ids) a.db.restoreTx(t); a.refresh(); });
   });
  }
 

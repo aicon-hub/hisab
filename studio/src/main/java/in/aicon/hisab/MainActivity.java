@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
  /** Entries ticked in selection mode, in the order they were ticked. Empty means not selecting. */
  final java.util.LinkedHashSet<Long> sel = new java.util.LinkedHashSet<>();
  FrameLayout selBar;
+ /** The one-line hint that teaches the long press on plus, while it is showing. */
+ View hintStrip;
  int ledgerShow = LedgerPage.PAGE; String ledgerKey = ""; int tab = 0, topInset = 0, bottomInset = 0, keyboardInset = 0, ownKb = 0, lastIme = 0;
  int nextRequestCode = 100;
  YearMonth ledgerMonth = YearMonth.now(), insightMonth = YearMonth.now();
@@ -241,6 +243,8 @@ public class MainActivity extends Activity {
  void build() {
   List<Layer> keep = new ArrayList<>(layers);
   root.removeAllViews(); root.setBackground(Glass.backdrop());
+  /* The old root took its hint strip with it; the new one gets its own below. */
+  hintStrip = null;
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
   topScrim = new View(this); topScrim.setTag("topScrim"); topScrim.setClickable(false); topScrim.setFocusable(false); topScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   topScrim.setBackground(topFade()); topScrim.setAlpha(0f);
@@ -260,6 +264,7 @@ public class MainActivity extends Activity {
   updateInsets(topInset, bottomInset, keyboardInset + bottomInset);
   showTab(tab, false);
   if (!sel.isEmpty()) syncSel();
+  Hints.showPlus(this);
  }
 
  /** Encrypts photos saved by older builds. Runs once per start on a phone and does nothing when all are sealed. */
@@ -399,7 +404,10 @@ public class MainActivity extends Activity {
    final int idx = i;
    if (i == 2) {
     FrameLayout plus = Ui.badge(this, "plus", 52, Ui.accentOnDark, Ui.onAccentOnDark); LinearLayout.LayoutParams p = Ui.lpm(Ui.dp(52), Ui.dp(52), 6, 0, 6, 0); row.addView(plus, p);
-    Ui.tap(plus, () -> openEntry(Store.KINDS[0], null)); plus.setContentDescription(L.t("Add entry")); continue;
+    Ui.tap(plus, () -> openEntry(Store.KINDS[0], null));
+    /* Tap adds an entry. The long press is the four ways that are not typing, and the hint says so once. */
+    plus.setOnLongClickListener(v -> { Ui.buzzTick(v); QuickActions.open(this); return true; });
+    plus.setContentDescription(L.t("Add entry")); continue;
    }
    LinearLayout item = Ui.row(this); item.setGravity(Gravity.CENTER); boolean on = tab == i;
    item.setPadding(Ui.dp(on ? 14 : 12), Ui.dp(12), Ui.dp(on ? 16 : 12), Ui.dp(12));
