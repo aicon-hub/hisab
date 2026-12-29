@@ -14,8 +14,8 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35)
 public class ToyModelsTest {
  MainActivity a;
- @Before public void start() throws Exception { a = ShotTest.start(false); ChatPage.LOG.clear(); ChatPage.toyWarned = false; }
- @After public void stop() { AiEngine.backend = AiEngine.JNI; AiEngine.loadedId = ""; ChatPage.toyWarned = false; }
+ @Before public void start() throws Exception { a = ShotTest.start(false); ChatPage.LOG.clear(); ChatPage.toyWarned = false; ChatPage.toyNote = ""; }
+ @After public void stop() { AiEngine.backend = AiEngine.JNI; AiEngine.loadedId = ""; ChatPage.toyWarned = false; ChatPage.toyNote = ""; }
 
  @Test public void theTwoTinyModelsAreRealAndCarryTheirFacts() {
   assertEquals(2, AiModels.EXPERIMENTAL.length);
@@ -38,7 +38,14 @@ public class ToyModelsTest {
   a.db.setPref("chatMode", "general");
   assertTrue(ModelChat.current(a) == tiny);
   ChatPage.submit(a, "hello"); ChatPage.submit(a, "hello again");
-  int warned = 0; for (String[] m : ChatPage.LOG) if (m[1].startsWith("This model cannot reliably answer money questions")) warned++;
-  assertEquals(1, warned);
+  /* The warning is a notice next to the model chip, never a chat reply: a notice dressed as an answer buries
+     the real answer. It is still said exactly once, and it is not in the transcript at all. */
+  assertNotNull(ChatPage.toyNote);
+  assertTrue(ChatPage.toyNote.startsWith("This model cannot reliably answer money questions"));
+  int inLog = 0; for (String[] m : ChatPage.LOG) if (m[1].startsWith("This model cannot reliably answer money questions")) inLog++;
+  assertEquals(0, inLog);
+  String first = ChatPage.toyNote;
+  ChatPage.submit(a, "hello a third time");
+  assertEquals("said once, not on every message", first, ChatPage.toyNote);
  }
 }
