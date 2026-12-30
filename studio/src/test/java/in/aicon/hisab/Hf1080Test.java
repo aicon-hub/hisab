@@ -41,13 +41,15 @@ public class Hf1080Test {
   assertFalse("and closing it clears the guard", Voice.sheetIsOpen(a));
  }
 
- @Test public void theSafeToSpendLineSaysWhatADayComesTo() throws Exception {
+ @Test public void theHelperLineIsGoneAsHeAsked() throws Exception {
   long food = -1; for (Store.Cat c : a.db.categoryMap().values()) if (c.name.equals("Food")) food = c.id;
   assertTrue("a Food category exists", food > 0);
   a.db.setBudget(food, 200000);
   Store.Tx t = HomePage.parse(a.db, "tea 40"); assertNotNull(t); a.db.save(t);
   a.refresh();
   String text = walk(a.tabHost, new StringBuilder()).toString();
-  assertTrue("the per-day line is on the home", text.contains("a day for the rest of the month"));
+  /* 30 Dec spec: the verbose helper lines are cut, so the card carries the number and the bar, not a sentence. */
+  assertFalse("no per-day helper line", text.contains("a day for the rest of the month"));
+  assertFalse("no pace caption", text.contains("Thin mark shows where the month is today"));
  }
 }

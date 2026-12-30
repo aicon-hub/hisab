@@ -28,7 +28,8 @@ final class HomePage {
   c.addView(greeting(a, today));
 
   boolean secHero = HomeCustom.on(db, "hero");
-  LinearLayout hero = Ui.col(a); hero.setPadding(Ui.dp(2), Ui.dp(14), Ui.dp(2), Ui.dp(6));
+  LinearLayout hero = Ui.col(a); hero.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+  hero.setBackground(Ui.card(24)); hero.setTag("heroCard");
   int daysLeft = ym.lengthOfMonth() - today.getDayOfMonth() + 1; long left = totalBudget - budgeted;
   String lab; long big; String sub;
   if (totalBudget > 0) {
@@ -48,8 +49,7 @@ final class HomePage {
   });
   hero.addView(amt);
   hero.addView(Ui.text(a, sub, 13.5f, overBg(), false));
-  if (totalBudget > 0 && left >= 0 && daysLeft > 0) hero.addView(Ui.text(a, "About " + Fmt.money(big) + " " + L.t("a day for the rest of the month"), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 8, 0, 0));
-  if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0)); hero.addView(Ui.text(a, "Thin mark shows where the month is today", 11.5f, overBg(), false)); }
+  if (totalBudget > 0) { Charts.Pace p = new Charts.Pace(a, Math.max(0f, budgeted / (float) totalBudget), (today.getDayOfMonth() - 1f) / ym.lengthOfMonth(), Ui.ink, Ui.line); hero.addView(p, Ui.lpm(-1, Ui.dp(26), 0, 12, 0, 0));  }
   LinearLayout stats = Ui.row(a); stats.setPadding(0, Ui.dp(16), 0, 0);
   View[] st = {stat(a, "Income", Fmt.money(income)), stat(a, "Spent", Fmt.money(spent)), stat(a, "Net", Fmt.money(income - spent))};
   /* Tapping any of the three opens the month it comes from: the number is the door to the detail behind it. */
@@ -69,7 +69,7 @@ final class HomePage {
    }
   }
   long pace = Forecast.monthEnd(db, today);
-  if (pace > 0) hero.addView(Ui.text(a, "At this pace, " + Fmt.month(ym) + " ends around " + Fmt.money(pace), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
+  if (pace > 0) hero.addView(Ui.text(a, L.t("Pace") + ": ~" + Fmt.money(pace / 100 * 100) + " " + L.t("by month end"), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a), nxt = Profiles.step(a, 1);
@@ -78,7 +78,8 @@ final class HomePage {
    Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
   }
-  int streak = Habits.streak(db, today); if (streak >= 2) hero.addView(Ui.text(a, streak + "-day entry streak", 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  int streak = Habits.streak(db, today);
+  if (streak >= 2) { TextView sp = Ui.text(a, streak + "d streak", 11.5f, Ui.ink, true); sp.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4)); sp.setBackground(Ui.solid(14, Ui.accent)); sp.setTag("streakPill"); hero.addView(sp, Ui.lpm(-2, -2, 0, 8, 0, 0)); }
   if (secHero) { c.addView(hero); c.addView(Ui.divider(a), Ui.lpm(-1, 1, 0, 10, 0, 6)); }
 
   long dailyLimit = 0; try { dailyLimit = Long.parseLong(db.pref("dailyLimit", "0")); } catch (Exception e) {}
@@ -103,10 +104,12 @@ final class HomePage {
 
   List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && Fmt.dateOr(r.next, today.plusYears(20)).isBefore(today.plusDays(8))) due.add(r);
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {
-   c.addView(Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a)));
    final List<Store.Rec> dueF = due; c.addView(Speech.button(a, "Read out", () -> Speech.say(a, Speech.dueLine(dueF, today))), Ui.lpm(-1, -2, 0, 0, 0, 10));
    long dueSum = 0; for (Store.Rec r : due) dueSum += r.amount;
-   c.addView(Ui.text(a, Fmt.money(dueSum) + " " + L.t("due in the next 7 days"), 13, overBg(), true), Ui.lpm(-2, -2, 2, 0, 0, 8));
+   View head = Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a));
+   LinearLayout hr = (LinearLayout) head; TextView tot = Ui.text(a, Fmt.money(dueSum) + " " + L.t("in 7 days"), 12, Ui.muted, true); tot.setTag("dueTotal");
+   hr.addView(tot, Ui.lpm(-2, -2, 8, 0, 8, 0));
+   c.addView(head);
    LinearLayout card = Ui.card(a);
    for (int i = 0; i < due.size() && i < 3; i++) { Store.Rec r = due.get(i); if (i > 0) card.addView(Ui.divider(a)); card.addView(dueRow(a, r, today)); }
    c.addView(card);
