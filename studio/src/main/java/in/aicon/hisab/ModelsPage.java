@@ -15,33 +15,28 @@ final class ModelsPage {
  static LinearLayout col() { return colW == null ? null : colW.get(); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
- static void open(MainActivity a) { Kit.page(a, L.t("Ask Hisab models"), null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
+  static void open(MainActivity a) { Kit.page2(a, L.t("Ask Hisab models"), "plus", () -> { a.closeTop(); ChatPage.LOG.clear(); ChatPage.open(a); }, () -> ChatPage.more(a), c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
 
  static void build(MainActivity a, LinearLayout c) {
   AiModels.repair(a, () -> a.runOnUiThread(() -> build(a, c)));
   c.removeAllViews();
   LinearLayout intro = Ui.card(a);
-  intro.addView(Ui.text(a, "Optional. Nothing is downloaded unless you tap Download.", 15, Ui.ink, true));
-  intro.addView(Ui.text(a, "Models come straight from huggingface.co to this phone, are checked against their published SHA-256, and stay on this phone. Hisab never sends your entries anywhere. Hisab itself is about 10 MB.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
-  intro.addView(Ui.text(a, "A downloaded model runs in Ask Hisab under \"All-model answers\" (needs the small AI engine, offered there). \"Hisab only answers\" never uses a model and answers only from your own data.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
-  c.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 10));
-
-  LinearLayout me = Ui.card(a);
+  intro.addView(Ui.text(a, L.t("Optional: a model runs here, on this phone"), 15, Ui.ink, true));
+  intro.addView(Ui.text(a, L.t("Nothing is downloaded unless you tap Download. A file comes straight from huggingface.co, is checked against its published SHA-256, and stays on this phone. Hisab never sends your entries anywhere."), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (phone == null) {
-   me.addView(Ui.text(a, "Check my phone", 15, Ui.ink, true));
-   me.addView(Ui.text(a, "Tap Allow and Hisab reads your phone's memory, processor, graphics chip and free storage to mark each model. It reads only what Android shows any app, on this phone only, and sends nothing.", 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
-   TextView allow = Ui.button(a, "Allow and check", true); Ui.tap(allow, () -> {
-    allow.setText(L.t("Checking...")); new Thread(() -> { AiModels.Phone p = AiModels.check(a); a.runOnUiThread(() -> { phone = p; build(a, c); }); }).start();
+   TextView allow = Ui.button(a, L.t("Allow and check"), true); Ui.tap(allow, () -> {
+    allow.setText(L.t("Checking..."));
+    new Thread(() -> { AiModels.Phone p = AiModels.check(a); a.runOnUiThread(() -> { phone = p; build(a, c); }); }).start();
    });
-   me.addView(allow, Ui.lpm(-1, -2, 0, 10, 0, 0));
+   intro.addView(Ui.text(a, L.t("Allow and check reads your phone's memory, cores, graphics and free storage to mark each model. It reads only what Android shows any app, on this phone only, and sends nothing."), 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 10, 0, 8));
+   intro.addView(allow, Ui.lpm(-1, -2, 0, 0, 0, 2));
   } else {
    AiModels.Phone p = phone;
-   me.addView(Ui.text(a, "Your phone: " + p.ramGb + " GB memory", 15, Ui.ink, true));
-   me.addView(Ui.text(a, "Memory: about " + p.ramGb + " GB (Android reports " + String.format(java.util.Locale.US, "%.1f", p.totalRam / 1073741824.0) + " GiB)\nProcessor: " + p.cores + " cores, " + (p.abi.isEmpty() ? "unknown" : p.abi) + (p.soc.isEmpty() ? "" : ", " + p.soc) + "\nGraphics: " + p.gpu + "\nNPU: " + p.npu + "\nFree storage: " + AiModels.mb(p.freeBytes), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
-   me.addView(Ui.text(a, "Marks are a rule of thumb from memory, cores and storage. They are not a speed test. The NPU cannot be measured by an app.", 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
-   TextView again = Ui.button(a, "Check again", false); Ui.tap(again, () -> { phone = null; build(a, c); }); me.addView(again, Ui.lpm(-1, -2, 0, 8, 0, 0));
+   intro.addView(Ui.text(a, L.t("Your phone") + ": " + p.ramGb + L.t(" GB memory") + " \u00b7 " + p.cores + L.t(" cores") + (p.abi.isEmpty() ? "" : " \u00b7 " + p.abi) + " \u00b7 " + AiModels.mb(p.freeBytes) + L.t(" free"), 12.5f, Ui.ink, false), Ui.lpm(-1, -2, 0, 10, 0, 4));
+   intro.addView(Ui.text(a, L.t("Marks are a rule of thumb from memory, cores and storage, not a speed test."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 6));
+   TextView again = Ui.button(a, L.t("Check again"), false); Ui.tap(again, () -> { phone = null; build(a, c); }); intro.addView(again, Ui.lpm(-1, -2, 0, 2, 0, 0));
   }
-  c.addView(me, Ui.lpm(-1, -2, 0, 0, 0, 14));
+  c.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 12));
 
   for (int tier : AiModels.TIERS) {
    boolean any = false;
@@ -79,10 +74,10 @@ final class ModelsPage {
   card.addView(head, Ui.lpm(-1, -2, 0, 0, 0, 8));
 
   if (m == AiModels.TINY) {
-   card.addView(Ui.text(a, L.t("14.9 MB download, needs 4 GB memory. It is not a GGUF, so it runs on Hisab's own small runtime and needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, L.t("Not a GGUF: it runs on Hisab's own small runtime, so it needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
    card.addView(Ui.text(a, L.t("Measured on Hisab's own questions: it phrases the answer Hisab worked out in 98 of 108 English questions, and Malayalam is not attempted at all because it never gets a figure right there. A sentence it cannot fill safely is replaced by Hisab's own sentence."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   } else {
-   card.addView(Ui.text(a, AiModels.mb(m.size) + " download, needs " + m.minRam + " GB memory. " + AiModels.quant(m) + " quantised. Licence " + AiModels.licenceName(m) + ".", 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, AiModels.quant(m) + " quantised \u00b7 " + L.t("licence ") + AiModels.licenceName(m), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
   }
 
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
@@ -92,7 +87,9 @@ final class ModelsPage {
    chip.setBackground(Ui.outline(r == AiModels.OK ? Ui.accent : Ui.surface2, Ui.line, 14, 1)); if (r == AiModels.OK) chip.setTextColor(Ui.onAccent);
    chip.setPadding(Ui.dp(10), Ui.dp(5), Ui.dp(10), Ui.dp(5)); card.addView(chip, Ui.lpm(-2, -2, 0, 8, 0, 0));
   }
-  card.addView(Ui.text(a, "Model page and licence: " + m.page(), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 6, 0, 0));
+  TextView lnk = Ui.text(a, L.t("Model page and licence"), 11.5f, Ui.ink, true); lnk.setPadding(0, Ui.dp(6), 0, Ui.dp(2));
+  Ui.tap(lnk, () -> { try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.page()))); } catch (Exception ignored) { } });
+  card.addView(lnk, Ui.lpm(-1, -2, 0, 0, 0, 0));
   card.setTag(m.id);
   LinearLayout body = Ui.col(a); body.setTag("body"); card.addView(body, Ui.lpm(-1, -2, 0, 8, 0, 0));
   fill(a, c, m, body);

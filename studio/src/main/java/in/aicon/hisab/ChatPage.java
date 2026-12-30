@@ -346,7 +346,9 @@ final class ChatPage {
   LinearLayout cap = Ui.row(a); cap.setGravity(Gravity.CENTER_VERTICAL); cap.setPadding(Ui.dp(6), Ui.dp(8), Ui.dp(6), 0);
   View cdot = new View(a); GradientDrawable cdg = new GradientDrawable(); cdg.setShape(GradientDrawable.OVAL); cdg.setColor(Ui.accent); cdot.setBackground(cdg);
   cap.addView(cdot, Ui.lpm(Ui.dp(6), Ui.dp(6), 0, 0, 6, 0));
-  cap.addView(Ui.text(a, L.t("Tiny, on this phone") + " \u00b7 " + L.t("nothing leaves the phone"), 10.5f, Ui.muted, false));
+  String capText = L.t("Tiny, on this phone") + " \u00b7 " + L.t("nothing leaves the phone");
+  if (mode(a).equals("hisab")) capText += " \u00b7 " + (read(a) ? L.t("reads your entries") : L.t("reads nothing")) + ", " + (write(a) ? L.t("can add with a confirm") : L.t("cannot change anything"));
+  cap.addView(Ui.text(a, capText, 10.5f, Ui.muted, false));
   f.addView(cap);
   return f;
  }
@@ -358,20 +360,7 @@ final class ChatPage {
   top.removeAllViews(); msgs.removeAllViews();
   top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 2, 0, 2));
   boolean empty = LOG.isEmpty() && !AiEngine.running;
-  /* Set-up is a first-run thing: once there are messages it lives in the settings sheet, never above the chat. */
-  if (empty) { boolean ok = ModelChat.setup(a, top, () -> refresh(a)); if (ok) ModelChat.modelBar(a, top, () -> refresh(a)); }
   /* The data-permission line is said once, in a pill he can dismiss, and never as a paragraph in the feed. */
-  if (empty && mode(a).equals("hisab") && !a.db.flag("chatSafeOff", false)) {
-   LinearLayout pill = Ui.row(a); pill.setGravity(Gravity.CENTER_VERTICAL); pill.setBackground(Ui.solid(18, Ui.surface)); pill.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(8), Ui.dp(6));
-   View dot = new View(a); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(Ui.accent); dot.setBackground(dg);
-   pill.addView(dot, Ui.lpm(Ui.dp(7), Ui.dp(7), 0, 0, 6, 0));
-   pill.addView(Ui.text(a, "Read & write safe", 11.5f, Ui.ink, true));
-   TextView x = Ui.text(a, "\u00d7", 15, Ui.muted, true); x.setPadding(Ui.dp(8), 0, Ui.dp(4), 0); x.setContentDescription(L.t("Dismiss")); x.setTag("safePillX");
-   Ui.tap(x, () -> { a.db.setPref("chatSafeOff", "1"); refresh(a); });
-   pill.addView(x);
-   LinearLayout wrap = Ui.row(a); wrap.addView(pill, Ui.lpm(-2, -2, 0, 0, 0, 0));
-   top.addView(wrap, Ui.lpm(-1, -2, 0, 2, 0, 2));
-  }
   if (LOG.isEmpty() && !AiEngine.running) {
    LinearLayout intro = Ui.col(a); intro.setTag("chatIntro"); intro.setPadding(Ui.dp(2), Ui.dp(18), Ui.dp(2), Ui.dp(4));
    intro.addView(Ui.big(a, L.t("Ask anything about your money"), 24, Ui.ink));
@@ -384,6 +373,20 @@ final class ChatPage {
     sr.addView(Ui.icon(a, "right", 15, Ui.muted), Ui.lpm(Ui.dp(15), Ui.dp(15), 8, 0, 2, 0));
     Ui.tap(sr, () -> submit(a, ch));
     intro.addView(sr, Ui.lpm(-1, -2, 0, 0, 0, 9));
+   }
+   /* Nothing is "step 1" when nothing is required: one quiet row, below the questions, that opens the full card. */
+   LinearLayout holder = Ui.col(a); holder.setVisibility(View.GONE);
+   ModelChat.setup(a, holder, () -> refresh(a));
+   if (holder.getChildCount() > 0) {
+    final boolean[] open = {false};
+    LinearLayout er = Ui.row(a); er.setBackground(Ui.outline(Ui.surface, Ui.line, 16, 1)); er.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(12), Ui.dp(12)); er.setTag("engineRow");
+    er.addView(Ui.icon(a, "download", 16, Ui.muted), Ui.lpm(Ui.dp(16), Ui.dp(16), 0, 0, 12, 0));
+    er.addView(Ui.text(a, L.t("Answer beyond your ledger"), 13, Ui.ink, false), Ui.weight(1));
+    TextView tag = Ui.text(a, L.t("7 MB engine"), 11, Ui.muted, true); er.addView(tag, Ui.lpm(-2, -2, 8, 0, 8, 0));
+    er.addView(Ui.icon(a, "down", 14, Ui.muted), Ui.lpm(Ui.dp(14), Ui.dp(14), 0, 0, 2, 0));
+    Ui.tap(er, () -> { open[0] = !open[0]; holder.setVisibility(open[0] ? View.VISIBLE : View.GONE); });
+    intro.addView(er, Ui.lpm(-1, -2, 0, Ui.dp(6), 0, 8));
+    intro.addView(holder, Ui.lpm(-1, -2, 0, 0, 0, 0));
    }
    msgs.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 0));
   }

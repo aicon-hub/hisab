@@ -90,7 +90,7 @@ final class HomePage {
   for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, overBg(), true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
   if (HomeCustom.on(db, "kinds")) c.addView(kinds);
   /* The plus hint sits here, in the page, so it scrolls away instead of covering anything. */
-  View hint = Hints.plusStrip(a); if (hint != null) c.addView(hint, Ui.lpm(-1, -2, 0, 12, 0, 0));
+  View hint = Hints.plusStrip(a); if (hint != null) c.addView(hint, Ui.lpm(-1, -2, 0, 12, 0, Ui.dp(8)));
 
   List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && Fmt.dateOr(r.next, today.plusYears(20)).isBefore(today.plusDays(8))) due.add(r);
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {

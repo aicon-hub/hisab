@@ -23,7 +23,7 @@ final class AiPill extends View {
   if (glass == null) glass = Ui.card(24);
   glass.setBounds(0, 0, W, H); glass.draw(c);
   int sheen = Ui.dark ? 0x14 : 0x30;
-  p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Ui.dp(1.1f)); p.setColor(Ui.accent); p.setAlpha(Ui.dark ? 60 : 110); c.drawRoundRect(r, Ui.dp(24), Ui.dp(24), p); p.setAlpha(255);
+  p.setStyle(Paint.Style.FILL);
   float ph = (t % 5200) / 5200f; float x = -W * 0.35f + ph * W * 1.7f;
   c.save(); Path clip = new Path(); clip.addRoundRect(r, Ui.dp(24), Ui.dp(24), Path.Direction.CW); c.clipPath(clip);
   p.setStyle(Paint.Style.FILL); p.setShader(new LinearGradient(x, 0, x + W * 0.26f, 0, new int[]{0x00FFFFFF & Ui.accent, (sheen << 24) | (0x00FFFFFF & Ui.accent), 0x00FFFFFF & Ui.accent}, null, Shader.TileMode.CLAMP));

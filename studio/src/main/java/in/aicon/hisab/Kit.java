@@ -94,7 +94,27 @@ final class Kit {
   return r;
  }
 
+ /** A bar with the same control set as the chat header: one round action and one overflow. */
+ static View bar2(MainActivity a, String title, MainActivity.Layer[] ref, String icon, Runnable action, Runnable more) {
+  LinearLayout r = Ui.row(a); r.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(6));
+  FrameLayout back = Ui.badge(a, "back", 40, Ui.surface, Ui.ink); r.addView(back, Ui.lp(Ui.dp(40), Ui.dp(40))); Ui.tap(back, () -> a.close(ref[0])); back.setContentDescription(L.t("Back"));
+  TextView t = Ui.big(a, title, 22, Ui.ink); t.setPadding(Ui.dp(14), 0, Ui.dp(8), 0); r.addView(t, Ui.weight(1));
+  FrameLayout f = Ui.badge(a, icon, 34, Ui.surface, Ui.ink); r.addView(f, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 8, 0)); Ui.tap(f, action); f.setContentDescription(L.t("New chat"));
+  TextView m = Ui.text(a, "\u22ee", 20, Ui.ink, true); m.setGravity(android.view.Gravity.CENTER); m.setBackground(Ui.solid(17, Ui.surface)); m.setContentDescription(L.t("More"));
+  Ui.tap(m, more); r.addView(m, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 0, 0));
+  return r;
+ }
+
  /** Opens a full page with a back bar and scrolling body built by the filler. */
+ static MainActivity.Layer page2(MainActivity a, String title, String icon, Runnable action, Runnable more, java.util.function.Consumer<LinearLayout> fill) {
+  final MainActivity.Layer[] ref = new MainActivity.Layer[1];
+  ref[0] = a.open(() -> {
+   LinearLayout outer = Ui.col(a); outer.addView(bar2(a, title, ref, icon, action, more));
+   ScrollView s = new ScrollView(a); s.setVerticalScrollBarEnabled(false); LinearLayout c = Ui.col(a); c.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), Ui.dp(40)); s.addView(c); fill.accept(c); Ui.enter(c); outer.addView(s, Ui.lp(-1, 0)); ((LinearLayout.LayoutParams) s.getLayoutParams()).weight = 1; return outer;
+  }, false);
+  return ref[0];
+ }
+
  static MainActivity.Layer page(MainActivity a, String title, String actionIcon, Runnable action, java.util.function.Consumer<LinearLayout> fill) {
   final MainActivity.Layer[] ref = new MainActivity.Layer[1];
   ref[0] = a.open(() -> {
