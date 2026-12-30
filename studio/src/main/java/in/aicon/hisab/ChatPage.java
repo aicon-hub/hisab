@@ -107,28 +107,44 @@ final class ChatPage {
 
  /** One compact row: back, the title, a Tiny pill, a new-chat button and an overflow that holds the rest. */
  static View header(MainActivity a, MainActivity.Layer[] ref) {
-  LinearLayout r = Ui.row(a); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(6)); r.setTag("chatHeader");
-  FrameLayout back = Ui.badge(a, "back", 38, Ui.surface, Ui.ink); r.addView(back, Ui.lp(Ui.dp(38), Ui.dp(38))); Ui.tap(back, () -> a.close(ref[0])); back.setContentDescription(L.t("Back"));
-  TextView t = Ui.big(a, "Ask Hisab", 19, Ui.ink); t.setPadding(Ui.dp(10), 0, Ui.dp(8), 0); r.addView(t);
-  TextView tiny = Ui.text(a, "Tiny", 11.5f, Ui.onAccent, true);
-  tiny.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4)); tiny.setBackground(Ui.solid(20, Ui.accent)); tiny.setTag("tinyPill");
-  r.addView(tiny);
-  View gap = new View(a); r.addView(gap, new LinearLayout.LayoutParams(0, Ui.dp(1), 1f));
-  FrameLayout nw = Ui.badge(a, "plus", 36, Ui.surface, Ui.ink); nw.setContentDescription(L.t("New chat")); nw.setTag("chatNew");
+  LinearLayout r = Ui.row(a); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(8)); r.setTag("chatHeader");
+  FrameLayout back = Ui.badge(a, "back", 40, Ui.surface, Ui.ink); r.addView(back, Ui.lp(Ui.dp(40), Ui.dp(40))); Ui.tap(back, () -> a.close(ref[0])); back.setContentDescription(L.t("Back"));
+  /* The title carries its own status: the model and the promise that it runs here, in one quiet line. */
+  LinearLayout title = Ui.col(a); title.setPadding(Ui.dp(12), 0, Ui.dp(8), 0);
+  title.addView(Ui.big(a, "Ask Hisab", 21, Ui.ink));
+  LinearLayout status = Ui.row(a); status.setGravity(Gravity.CENTER_VERTICAL); status.setPadding(0, Ui.dp(3), 0, 0);
+  View dot = new View(a); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(Ui.accent); dot.setBackground(dg);
+  status.addView(dot, Ui.lpm(Ui.dp(6), Ui.dp(6), 0, 0, 6, 0));
+  TextView st = Ui.text(a, L.t("Tiny, on this phone"), 11, Ui.muted, true); st.setTag("tinyPill"); status.addView(st);
+  title.addView(status);
+  r.addView(title, Ui.weight(1));
+  FrameLayout nw = Ui.badge(a, "plus", 34, Ui.surface, Ui.ink); nw.setContentDescription(L.t("New chat")); nw.setTag("chatNew");
   Ui.tap(nw, () -> { if (AiEngine.running) return; LOG.clear(); pending = null; save(a); refresh(a); });
-  r.addView(nw, Ui.lpm(Ui.dp(36), Ui.dp(36), 0, 0, 8, 0));
-  TextView more = Ui.text(a, "\u22ee", 20, Ui.ink, true); more.setGravity(Gravity.CENTER); more.setBackground(Ui.solid(18, Ui.surface)); more.setContentDescription(L.t("More")); more.setTag("chatMore");
+  r.addView(nw, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 8, 0));
+  TextView more = Ui.text(a, "\u22ee", 20, Ui.ink, true); more.setGravity(Gravity.CENTER); more.setBackground(Ui.solid(17, Ui.surface)); more.setContentDescription(L.t("More")); more.setTag("chatMore");
   Ui.tap(more, () -> more(a));
-  r.addView(more, Ui.lpm(Ui.dp(36), Ui.dp(36), 0, 0, 0, 0));
+  r.addView(more, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 0, 0));
   return r;
  }
 
- /** Chat settings, the model list, and what the chat may read or write, without crowding the feed. */
+ /** One sheet for everything the chat may use: the model, the settings, and what it may read or write. */
  static void more(MainActivity a) {
-  LinearLayout c = Sheets.sheetBody(a, "More");
-  TextView st = Ui.button(a, "Chat settings", false); Ui.tap(st, () -> { a.closeTop(); settings(a); }); c.addView(st, Ui.lpm(-1, -2, 0, 4, 0, 8));
-  TextView md = Ui.button(a, "AI models", false); Ui.tap(md, () -> { a.closeTop(); ModelsPage.open(a); }); c.addView(md, Ui.lpm(-1, -2, 0, 0, 0, 12));
-  c.addView(Ui.text(a, (read(a) ? "Hisab data: Read on" : "Hisab data: Read off") + (write(a) ? ", Write on (always with Confirm)" : ", Write off"), 12.5f, Ui.muted, false));
+  LinearLayout c = Sheets.sheetBody(a, L.t("Ask Hisab settings"));
+  LinearLayout model = Ui.row(a); model.setBackground(Ui.outline(Ui.surface, Ui.line, 18, 1)); model.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(12), Ui.dp(14)); model.setTag("moreModel");
+  model.addView(Ui.badge(a, "spark", 34, Ui.accent, Ui.onAccent), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
+  LinearLayout mt = Ui.col(a); mt.addView(Ui.text(a, L.t("Model"), 13.5f, Ui.ink, true)); mt.addView(Ui.text(a, L.t("Tiny, on this phone"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  model.addView(mt, Ui.weight(1));
+  model.addView(Ui.icon(a, "right", 16, Ui.muted), Ui.lpm(Ui.dp(16), Ui.dp(16), 8, 0, 2, 0));
+  Ui.tap(model, () -> { a.closeTop(); ModelsPage.open(a); });
+  c.addView(model, Ui.lpm(-1, -2, 0, 4, 0, 10));
+  LinearLayout set = Ui.row(a); set.setBackground(Ui.outline(Ui.surface, Ui.line, 18, 1)); set.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(12), Ui.dp(14));
+  set.addView(Ui.badge(a, "settings", 34, Ui.surface2, Ui.ink), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
+  LinearLayout stt = Ui.col(a); stt.addView(Ui.text(a, L.t("Chat settings"), 13.5f, Ui.ink, true)); stt.addView(Ui.text(a, L.t("Answers, voice and memory"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  set.addView(stt, Ui.weight(1));
+  set.addView(Ui.icon(a, "right", 16, Ui.muted), Ui.lpm(Ui.dp(16), Ui.dp(16), 8, 0, 2, 0));
+  Ui.tap(set, () -> { a.closeTop(); settings(a); });
+  c.addView(set, Ui.lpm(-1, -2, 0, 0, 0, 14));
+  c.addView(Ui.text(a, (read(a) ? L.t("Reads your entries") : L.t("Does not read your entries")) + " \u00b7 " + (write(a) ? L.t("can add, always with a confirm") : L.t("cannot change anything")), 12, Ui.muted, false), Ui.lpm(-1, -2, 2, 0, 2, 2));
  }
 
  static String mode(MainActivity a) { String m = a.db.pref("chatMode", "hisab"); return m.equals("general") ? "general" : "hisab"; }
@@ -189,20 +205,24 @@ final class ChatPage {
 
  /** The first choice in the chat: money and entries, or general conversation. Nothing runs before it is picked. */
  static View modeRow(MainActivity a) {
-  LinearLayout box = Ui.col(a);
-  LinearLayout seg = Ui.row(a); seg.setBackground(Ui.shape(Ui.surface2, 22)); seg.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4)); seg.setTag("chatMode");
+  LinearLayout box = Ui.col(a); box.setTag("chatMode");
+  LinearLayout seg = Ui.row(a);
   String cur = mode(a);
   String[][] opts = {{"hisab", "My money"}, {"general", "General chat"}};
   for (String[] o : opts) {
    boolean on = o[0].equals(cur);
-   TextView t = Ui.text(a, o[1], 13, on ? Ui.onAccent : Ui.ink, true);
-   t.setGravity(Gravity.CENTER); t.setPadding(Ui.dp(6), Ui.dp(9), Ui.dp(6), Ui.dp(9));
-   if (on) t.setBackground(Ui.solid(18, Ui.accent));
+   LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL);
+   TextView t = Ui.text(a, o[1], 14, on ? Ui.ink : Ui.muted, true);
+   t.setGravity(Gravity.CENTER); t.setPadding(0, Ui.dp(11), 0, Ui.dp(8));
    t.setContentDescription(L.t(o[1]));
    Ui.tap(t, () -> { if (AiEngine.running) return; a.db.setPref("chatMode", o[0]); refresh(a); });
-   seg.addView(t, Ui.weight(1));
+   cell.addView(t, Ui.lp(-1, -2));
+   View bar = new View(a); bar.setBackground(Ui.solid(2, on ? Ui.accent : 0));
+   cell.addView(bar, Ui.lpm(on ? Ui.dp(36) : 1, Ui.dp(3), 0, 0, 0, 0));
+   seg.addView(cell, Ui.weight(1));
   }
   box.addView(seg);
+  box.addView(Ui.divider(a), Ui.lpm(-1, Math.max(1, Ui.dp(0.6f)), 0, 0, 0, 0));
   return box;
  }
 
@@ -301,7 +321,7 @@ final class ChatPage {
   in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
   in.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
   LinearLayout row = Ui.row(a); row.setGravity(Gravity.CENTER_VERTICAL);
-  row.setBackground(Ui.solid(26, Ui.surface)); row.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6)); row.setTag("composer");
+  row.setBackground(Ui.outline(Ui.surface, Ui.line, 26, 1)); row.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6)); row.setTag("composer");
   android.widget.FrameLayout clip = Ui.badge(a, "camera", 34, Ui.surface2, Ui.ink); clip.setContentDescription(L.t("Attach a photo")); clip.setTag("chatAttach");
   Ui.tap(clip, () -> attach(a));
   row.addView(clip, Ui.lpm(Ui.dp(34), Ui.dp(34), 2, 0, 6, 0));
@@ -320,7 +340,14 @@ final class ChatPage {
   });
   swap.run();
   if (pendingPhoto != null) f.addView(Ui.text(a, L.t("Ready: its text goes with your next message."), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 0, 0, 6));
-  f.addView(row); return f;
+  f.addView(row);
+  /* One quiet line under the capsule: the model, and the promise that the answers stay here. */
+  LinearLayout cap = Ui.row(a); cap.setGravity(Gravity.CENTER_VERTICAL); cap.setPadding(Ui.dp(6), Ui.dp(8), Ui.dp(6), 0);
+  View cdot = new View(a); GradientDrawable cdg = new GradientDrawable(); cdg.setShape(GradientDrawable.OVAL); cdg.setColor(Ui.accent); cdot.setBackground(cdg);
+  cap.addView(cdot, Ui.lpm(Ui.dp(6), Ui.dp(6), 0, 0, 6, 0));
+  cap.addView(Ui.text(a, L.t("Tiny, on this phone") + " \u00b7 " + L.t("nothing leaves the phone"), 10.5f, Ui.muted, false));
+  f.addView(cap);
+  return f;
  }
 
  /** Redraws the set-up area and the messages; the input bar stays untouched so typing is not lost. */
@@ -344,9 +371,19 @@ final class ChatPage {
    top.addView(wrap, Ui.lpm(-1, -2, 0, 2, 0, 2));
   }
   if (LOG.isEmpty() && !AiEngine.running) {
-   msgs.addView(Ui.text(a, "Ask me anything. I run on this phone, no internet.", 14.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 12, 0, 8));
+   LinearLayout intro = Ui.col(a); intro.setTag("chatIntro"); intro.setPadding(Ui.dp(2), Ui.dp(18), Ui.dp(2), Ui.dp(4));
+   intro.addView(Ui.big(a, L.t("Ask anything about your money"), 24, Ui.ink));
+   intro.addView(Ui.text(a, L.t("Answered from your own ledger, on this phone."), 13, Ui.muted, false), Ui.lpm(-1, -2, 0, 8, 0, 18));
    String[] chips = read(a) ? new String[]{"How much did I spend this month?", "Who owes me?", "Top categories"} : new String[]{"Explain a budget in simple words", "Ideas to save money"};
-   for (String ch : chips) { TextView p = Ui.pill(a, ch, false); Ui.tap(p, () -> submit(a, ch)); msgs.addView(p, Ui.lpm(-2, -2, 0, 0, 0, 8)); }
+   for (String ch : chips) {
+    LinearLayout sr = Ui.row(a); sr.setBackground(Ui.outline(Ui.surface, Ui.line, 18, 1)); sr.setPadding(Ui.dp(14), Ui.dp(13), Ui.dp(12), Ui.dp(13));
+    sr.addView(Ui.icon(a, "spark", 16, Ui.ink), Ui.lpm(Ui.dp(16), Ui.dp(16), 0, 0, 12, 0));
+    sr.addView(Ui.text(a, ch, 13.5f, Ui.ink, false), Ui.weight(1));
+    sr.addView(Ui.icon(a, "right", 15, Ui.muted), Ui.lpm(Ui.dp(15), Ui.dp(15), 8, 0, 2, 0));
+    Ui.tap(sr, () -> submit(a, ch));
+    intro.addView(sr, Ui.lpm(-1, -2, 0, 0, 0, 9));
+   }
+   msgs.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 0));
   }
   for (String[] m : LOG) bubble(a, m);
   if (!AiEngine.running && pending != null && !pending.act.isEmpty()) {
@@ -365,52 +402,54 @@ final class ChatPage {
  }
 
  static void bubble(MainActivity a, String[] m) {
-  boolean me = "me".equals(m[0]);
-  LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
-  GradientDrawable g = new GradientDrawable(); g.setColor(me ? Ui.accent : Ui.surface); g.setCornerRadius(Ui.dp(18)); b.setBackground(g);
-  String[] parts = me ? new String[]{m[1], ""} : ChatText.split(m[1]);
-  CharSequence shown = me ? Links.tappable(m[1], Ui.onAccent) : Links.tappable(ChatText.md(parts[0], Ui.surface2));
-  /* Explicit wrap width: a match-parent child inside a wrap-content bubble collapses the bubble to its narrowest sibling. */
-  b.addView(Links.attach(Ui.styled(a, shown, 14.5f, me ? Ui.onAccent : Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
-  if (!me) {
-   /* Reasoning and the run stats are for the curious, never for the answer itself. */
-   String note = m.length > 2 ? m[2] : "";
-   /* A number the model produced that is not in the ledger is shown in the bubble, not only behind Show details. */
-   if (note.contains(ModelChat.UNCHECKED)) {
-    LinearLayout warn = Ui.row(a);
-    View dot = new View(a); GradientDrawable wd = new GradientDrawable(); wd.setShape(GradientDrawable.OVAL); wd.setColor(Ui.neg);
-    dot.setBackground(wd); warn.addView(dot, Ui.lpm(Ui.dp(7), Ui.dp(7), 0, 0, 6, 0));
-    warn.addView(Ui.text(a, L.t("numbers not checked"), 11, Ui.neg, true));
-    b.addView(warn, Ui.lpm(-2, -2, 0, 6, 0, 0));
-   }
-   String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
-   /* One quiet footer per answer: a follow-up chip when there is one, then info and copy as small icons.
-      Nothing on the card is a full-width button, and the reasoning stays shut until it is asked for. */
-   LinearLayout foot = Ui.row(a); foot.setGravity(Gravity.CENTER_VERTICAL); foot.setTag("cardFoot");
-   String follow = m.length > 3 ? m[3] : "";
-   if (!follow.isEmpty()) {
-    TextView chip = Ui.text(a, follow, 11.5f, Ui.ink, true);
-    chip.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6)); chip.setBackground(Ui.solid(16, Ui.surface2));
-    Ui.tap(chip, () -> submit(a, follow));
-    foot.addView(chip);
-   }
-   View fgap = new View(a); foot.addView(fgap, Ui.weight(1));
-   final TextView[] detailRef = new TextView[1];
-   if (!extra.isEmpty()) {
-    FrameLayout info = Ui.badge(a, "info", 28, Ui.surface2, Ui.muted); info.setContentDescription(L.t("Why this answer")); info.setTag("cardInfo");
-    TextView detail = Links.attach(Ui.styled(a, Links.tappable(ChatText.md(extra, 0)), 11, Ui.muted, false)); detail.setVisibility(View.GONE);
-    detail.setPadding(0, Ui.dp(6), 0, 0); detailRef[0] = detail;
-    Ui.tap(info, () -> detail.setVisibility(detail.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
-    foot.addView(info, Ui.lpm(Ui.dp(28), Ui.dp(28), 0, 0, 6, 0));
-   }
-   FrameLayout cp = Ui.badge(a, "copy", 28, Ui.surface2, Ui.muted); cp.setContentDescription(L.t("Copy")); cp.setTag("cardCopy");
-   Ui.tap(cp, () -> { android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Hisab", m[1])); a.toast("Copied", null); });
-   foot.addView(cp, Ui.lpm(Ui.dp(28), Ui.dp(28), 0, 0, 0, 0));
-   b.addView(foot, Ui.lpm(-1, -2, 0, 6, 0, 0));
-   if (detailRef[0] != null) b.addView(detailRef[0], Ui.lpm(-1, -2, 0, 0, 0, 0));
+  if ("me".equals(m[0])) {
+   LinearLayout b = Ui.col(a); b.setPadding(Ui.dp(15), Ui.dp(11), Ui.dp(15), Ui.dp(11));
+   GradientDrawable g = new GradientDrawable(); g.setColor(Ui.accent);
+   g.setCornerRadii(new float[]{Ui.dp(20), Ui.dp(20), Ui.dp(20), Ui.dp(20), Ui.dp(6), Ui.dp(6), Ui.dp(20), Ui.dp(20)});
+   b.setBackground(g);
+   b.addView(Links.attach(Ui.styled(a, Links.tappable(m[1], Ui.onAccent), 14.5f, Ui.onAccent, false)), new LinearLayout.LayoutParams(-2, -2));
+   LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.gravity = Gravity.END; lp.bottomMargin = Ui.dp(16); lp.leftMargin = Ui.dp(56);
+   msgs().addView(b, lp); return;
   }
-  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.gravity = me ? Gravity.END : Gravity.START; lp.bottomMargin = Ui.dp(8);
-  if (me) lp.leftMargin = Ui.dp(48); else lp.rightMargin = Ui.dp(32);
+  String[] parts = ChatText.split(m[1]);
+  LinearLayout b = Ui.col(a);
+  LinearLayout who = Ui.row(a); who.setTag("cardWho");
+  who.addView(Ui.badge(a, "spark", 22, Ui.accent, Ui.onAccent), Ui.lpm(Ui.dp(22), Ui.dp(22), 0, 0, 8, 0));
+  who.addView(Ui.text(a, "Hisab", 11.5f, Ui.muted, true));
+  b.addView(who, Ui.lpm(-1, -2, 0, 0, 0, 8));
+  b.addView(Links.attach(Ui.styled(a, Links.tappable(ChatText.md(parts[0], Ui.surface2)), 14.5f, Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
+  String note = m.length > 2 ? m[2] : "";
+  if (note.contains(ModelChat.UNCHECKED)) {
+   LinearLayout warn = Ui.row(a);
+   View dot = new View(a); GradientDrawable wd = new GradientDrawable(); wd.setShape(GradientDrawable.OVAL); wd.setColor(Ui.neg);
+   dot.setBackground(wd); warn.addView(dot, Ui.lpm(Ui.dp(7), Ui.dp(7), 0, 0, 6, 0));
+   warn.addView(Ui.text(a, L.t("numbers not checked"), 11, Ui.neg, true));
+   b.addView(warn, Ui.lpm(-2, -2, 0, 6, 0, 0));
+  }
+  String extra = (parts[1].isEmpty() ? "" : L.t("Reasoning") + "\n" + parts[1]) + (note.isEmpty() ? "" : (parts[1].isEmpty() ? "" : "\n\n") + note);
+  /* Quiet text actions under the answer: a follow-up when there is one, then details and copy. Nothing full width. */
+  LinearLayout foot = Ui.row(a); foot.setGravity(Gravity.CENTER_VERTICAL); foot.setTag("cardFoot");
+  String follow = m.length > 3 ? m[3] : "";
+  if (!follow.isEmpty()) {
+   TextView chip = Ui.text(a, follow, 12, Ui.ink, true);
+   chip.setPadding(Ui.dp(13), Ui.dp(7), Ui.dp(13), Ui.dp(7)); chip.setBackground(Ui.solid(16, Ui.accent)); chip.setTag("cardFollow");
+   Ui.tap(chip, () -> submit(a, follow));
+   foot.addView(chip, Ui.lpm(-2, -2, 0, 0, 10, 0));
+  }
+  final TextView[] detailRef = new TextView[1];
+  if (!extra.isEmpty()) {
+   TextView why = Ui.text(a, L.t("Show details"), 11.5f, Ui.muted, true); why.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(12), Ui.dp(8)); why.setTag("cardInfo");
+   TextView detail = Links.attach(Ui.styled(a, Links.tappable(ChatText.md(extra, 0)), 11.5f, Ui.muted, false)); detail.setVisibility(View.GONE);
+   detail.setPadding(0, Ui.dp(4), 0, 0); detailRef[0] = detail;
+   Ui.tap(why, () -> detail.setVisibility(detail.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+   foot.addView(why);
+  }
+  TextView cp = Ui.text(a, L.t("Copy"), 11.5f, Ui.muted, true); cp.setPadding(Ui.dp(2), Ui.dp(8), Ui.dp(2), Ui.dp(8)); cp.setTag("cardCopy");
+  Ui.tap(cp, () -> { android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Hisab", m[1])); a.toast("Copied", null); });
+  foot.addView(cp);
+  b.addView(foot, Ui.lpm(-1, -2, 0, 4, 0, 0));
+  if (detailRef[0] != null) b.addView(detailRef[0], Ui.lpm(-1, -2, 0, 0, 0, 0));
+  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.gravity = Gravity.START; lp.bottomMargin = Ui.dp(20); lp.rightMargin = Ui.dp(24);
   msgs().addView(b, lp);
  }
 
