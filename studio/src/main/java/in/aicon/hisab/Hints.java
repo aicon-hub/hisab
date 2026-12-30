@@ -18,9 +18,10 @@ final class Hints {
 
  static boolean seen(MainActivity a, String key) { return a.db.flag(PREF + key, false); }
 
- /** The plus hint: one line, under the dock's own place, until he long-presses the plus or closes it. */
- static void showPlus(final MainActivity a) {
-  if (seen(a, PLUS) || a.hintStrip != null || a.dock == null) return;
+ /** The plus hint: one line that sits in the home page itself, between the quick actions and Coming up, so it
+  * scrolls with the page and can never cover an entry. */
+ static View plusStrip(final MainActivity a) {
+  if (seen(a, PLUS) || a.hintStrip != null) return null;
   LinearLayout strip = Ui.row(a); strip.setGravity(Gravity.CENTER_VERTICAL);
   strip.setBackground(Ui.shape(Ui.surface2, 18));
   strip.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(8), Ui.dp(10));
@@ -33,28 +34,20 @@ final class Hints {
   x.setContentDescription(L.t("Close"));
   strip.addView(x, Ui.lpm(Ui.dp(26), Ui.dp(26), 8, 0, 0, 0));
   Ui.tap(x, () -> dismissPlus(a));
-
-  FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-  lp.leftMargin = Ui.dp(20); lp.rightMargin = Ui.dp(20);
-  lp.bottomMargin = Ui.dp(14) + a.bottomInset + Ui.dp(78);
-  a.root.addView(strip, lp);
   a.hintStrip = strip;
-  /* The page ends above the strip rather than running under it, so no entry is ever hidden by a hint. */
-  /* The page is rebuilt by the refresh, so the room for the strip is given after it, and again once it has a height. */
-  a.refresh();
-  setPageRoom(a, Ui.dp(62));
-  if (a.tabHost != null) a.tabHost.post(() -> setPageRoom(a, Ui.dp(62)));
+  return strip;
  }
+
+ /** Nothing floats over the page any more; the strip is drawn by the home page itself. */
+ static void showPlus(MainActivity a) { }
 
  /** Used or closed: it fades, and the preference keeps it from ever coming back. */
  static void dismissPlus(final MainActivity a) {
   a.db.setPref(PREF + PLUS, "1");
   final View v = a.hintStrip;
-  if (v == null) return;
   a.hintStrip = null;
-  setPageRoom(a, 0);
-  if (Ui.motion(v)) v.animate().alpha(0f).setDuration(180).withEndAction(() -> { if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v); a.refresh(); }).start();
-  else { if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v); a.refresh(); }
+  if (v != null && v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v);
+  a.refresh();
  }
 
  /** Gives the page a bottom margin of its own, so the strip sits in space the page does not use. */
