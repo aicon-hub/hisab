@@ -510,6 +510,10 @@ final class ChatPage {
   if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return true; }
   ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
   if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return true; }
+  /* The classifier knows a delete or a change was asked for even when the rules do not. It never acts on its own:
+     the only entry this chat can name without asking is the last one, so it says that instead of guessing. */
+  String guided = guide(a, s, r.act.isEmpty());
+  if (guided != null) { LOG.add(new String[]{"hisab", guided, ""}); save(a); refresh(a); return true; }
   if (!r.act.isEmpty()) {
    if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return true; }
    LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return true;
@@ -537,6 +541,21 @@ final class ChatPage {
   LOG.add(new String[]{"hisab", "This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", ""});
   draft = s; save(a); refresh(a);
   ModelsPage.open(a);
+ }
+
+ /** The one sentence the classifier is allowed to add: what a delete or a change can reach from here. Null when
+  *  it has nothing to say, which is every other label. */
+ static String guide(MainActivity a, String message, boolean nothingHappenedYet) {
+  if (!nothingHappenedYet || !IntentLabel.ready(a) || !write(a)) return null;
+  return guideFor(IntentLabel.label(a, message), nothingHappenedYet, write(a));
+ }
+
+ /** The rule itself, without the model: only a delete or a change gets a sentence, and only when the rules have
+  *  not already handled it and writing is on. */
+ static String guideFor(String label, boolean nothingHappenedYet, boolean writeOn) {
+  if (!nothingHappenedYet || !writeOn) return null;
+  if (!"delete_entry".equals(label) && !"update_entry".equals(label)) return null;
+  return L.t("I can remove or change the last entry from the chat. Say \"delete the last entry\", or open Entries and tap the one you mean.");
  }
 
  static void save(MainActivity a) {
