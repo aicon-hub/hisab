@@ -77,7 +77,7 @@ final class ModelsPage {
    card.addView(Ui.text(a, L.t("Not a GGUF: it runs on Hisab's own small runtime, so it needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
    card.addView(Ui.text(a, L.t("Measured on Hisab's own questions: it phrases the answer Hisab worked out in 98 of 108 English questions, and Malayalam is not attempted at all because it never gets a figure right there. A sentence it cannot fill safely is replaced by Hisab's own sentence."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
   } else {
-   card.addView(Ui.text(a, AiModels.quant(m) + " quantised \u00b7 " + L.t("licence ") + AiModels.licenceName(m), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+   card.addView(Ui.text(a, AiModels.quant(m) + " quantised \u00b7 " + AiModels.licenceName(m), 13, Ui.ink, true), Ui.lpm(-1, -2, 0, 2, 0, 0));
   }
 
   card.addView(Ui.text(a, m.note, 13, Ui.ink, false), Ui.lpm(-1, -2, 0, 4, 0, 0));
@@ -87,9 +87,15 @@ final class ModelsPage {
    chip.setBackground(Ui.outline(r == AiModels.OK ? Ui.accent : Ui.surface2, Ui.line, 14, 1)); if (r == AiModels.OK) chip.setTextColor(Ui.onAccent);
    chip.setPadding(Ui.dp(10), Ui.dp(5), Ui.dp(10), Ui.dp(5)); card.addView(chip, Ui.lpm(-2, -2, 0, 8, 0, 0));
   }
-  TextView lnk = Ui.text(a, L.t("Model page and licence"), 11.5f, Ui.ink, true); lnk.setPadding(0, Ui.dp(6), 0, Ui.dp(2));
-  Ui.tap(lnk, () -> { try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.page()))); } catch (Exception ignored) { } });
-  card.addView(lnk, Ui.lpm(-1, -2, 0, 0, 0, 0));
+  LinearLayout linkRow = Ui.row(a); linkRow.setTag("modelLink");
+  TextView lnk = Ui.text(a, L.t("Model page and licence"), 11.5f, Ui.ink, true);
+  android.text.SpannableString under = new android.text.SpannableString(L.t("Model page and licence"));
+  under.setSpan(new android.text.style.UnderlineSpan(), 0, under.length(), 0);
+  lnk.setText(under);
+  linkRow.addView(lnk);
+  linkRow.addView(Ui.icon(a, "right", 13, Ui.ink), Ui.lpm(Ui.dp(13), Ui.dp(13), 5, 0, 0, 0));
+  Ui.tap(linkRow, () -> { try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.page()))); } catch (Exception ignored) { } });
+  card.addView(linkRow, Ui.lpm(-2, -2, 0, Ui.dp(6), 0, Ui.dp(2)));
   card.setTag(m.id);
   LinearLayout body = Ui.col(a); body.setTag("body"); card.addView(body, Ui.lpm(-1, -2, 0, 8, 0, 0));
   fill(a, c, m, body);

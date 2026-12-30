@@ -26,6 +26,9 @@ final class HomePage {
   long totalBudget = 0; for (long k : budget.keySet()) totalBudget += db.effectiveLimit(k, ym);
   Profile.syncGooglePhoto(a);
   c.addView(greeting(a, today));
+  /* The plus hint is the first thing under the greeting: it scrolls with the page, never covers anything, and is
+     never the thing sitting at the fold where the dock begins. */
+  View hint = Hints.plusStrip(a); if (hint != null) c.addView(hint, Ui.lpm(-1, -2, 0, 4, 0, 12));
 
   boolean secHero = HomeCustom.on(db, "hero");
   LinearLayout hero = Ui.col(a); hero.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
@@ -89,8 +92,7 @@ final class HomePage {
   String[][] ks = {{"expense", "up", "Spent"}, {"income", "download", "Income"}, {"lent", "lent", "Lent"}, {"borrowed", "borrowed", "Borrowed"}, {"transfer", "swap", "Move"}};
   for (String[] k : ks) { LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); cell.addView(Ui.badge(a, k[1], 54, Ui.surface, Ui.ink)); TextView t = Ui.text(a, k[2], 12, overBg(), true); t.setPadding(0, Ui.dp(7), 0, 0); t.setGravity(Gravity.CENTER);cell.addView(t); kinds.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> a.openEntry(k[0], null)); ((LinearLayout) cell).setContentDescription(L.t(k[2])); }
   if (HomeCustom.on(db, "kinds")) c.addView(kinds);
-  /* The plus hint sits here, in the page, so it scrolls away instead of covering anything. */
-  View hint = Hints.plusStrip(a); if (hint != null) c.addView(hint, Ui.lpm(-1, -2, 0, 12, 0, Ui.dp(8)));
+
 
   List<Store.Rec> due = new ArrayList<>(); for (Store.Rec r : db.recurring()) if (r.active && Fmt.dateOr(r.next, today.plusYears(20)).isBefore(today.plusDays(8))) due.add(r);
   if (!due.isEmpty() && HomeCustom.on(db, "comingUp")) {

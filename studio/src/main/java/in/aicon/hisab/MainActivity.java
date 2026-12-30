@@ -248,6 +248,10 @@ public class MainActivity extends Activity {
   /* The old root took its hint strip and any open ring with it; the new one gets its own below. */
   hintStrip = null; quickWheel = null;
   tabHost = new FrameLayout(this); root.addView(tabHost, new FrameLayout.LayoutParams(-1, -1));
+  /* The dock floats over the page, so the page's viewport ends where the dock begins: content scrolls up to that
+     edge instead of sliding underneath it, and nothing is ever bisected by the bar. */
+  tabHost.setClipToPadding(true);
+  tabHost.setPadding(0, 0, 0, Ui.dp(96) + bottomInset);
   topScrim = new View(this); topScrim.setTag("topScrim"); topScrim.setClickable(false); topScrim.setFocusable(false); topScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   topScrim.setBackground(topFade()); topScrim.setAlpha(0f);
   root.addView(topScrim, new FrameLayout.LayoutParams(-1, topInset));
