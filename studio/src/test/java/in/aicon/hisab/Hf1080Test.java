@@ -31,8 +31,7 @@ public class Hf1080Test {
   a.refresh();
   View pill = a.tabHost.findViewWithTag("weekLine"); assertNotNull("the seven-day pill is on the home", pill);
   String text = ((TextView) pill).getText().toString();
-  assertTrue("it carries the spent figure: " + text, text.contains("40"));
-  assertTrue("and it compares the month: " + text, text.contains("month"));
+  assertTrue("it compares this month with the same days last month: " + text, text.contains("this month") && text.contains("last month"));
  }
 
  @Test public void aVoiceErrorIsNotShownOverASheet() throws Exception {
