@@ -297,6 +297,9 @@ public class MainActivity extends Activity {
  int dockClearance() {
   int h = dock == null ? 0 : Math.max(dock.getMeasuredHeight(), dock.getHeight());
   int clear = Math.max(Ui.dp(150), h + Ui.dp(38));
+  /* The first-run hint is a row in the page, so the page has to end below it as well as below the dock: the clearance
+     follows the strip's own height instead of a fixed number, and nothing can slide under the dock. */
+  if (hintStrip != null) { int sh = Math.max(hintStrip.getMeasuredHeight(), hintStrip.getHeight()); clear += (sh > 0 ? sh : Ui.dp(46)) + Ui.dp(16); }
   /* The selection bar takes the dock's place and is taller than it, so a page leaves room for whichever is there. */
   return selecting() ? Math.max(clear, Ui.dp(210)) : clear;
  }
