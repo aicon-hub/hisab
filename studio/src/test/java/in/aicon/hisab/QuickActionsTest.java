@@ -107,14 +107,17 @@ public class QuickActionsTest {
   org.robolectric.shadows.ShadowLooper.idleMainLooper();
   View strip = tagged(a.root, "hintStrip");
   assertNotNull("the hint is shown the first time", strip);
-  int withHint = pageRoom(a);
-  assertTrue("the page ends above it, so no entry is covered: " + withHint, withHint >= Ui.dp(40));
+  /* Since the redesign the strip is a row in the home page itself: it scrolls, so it covers nothing, and the page
+     needs no reserved space of its own. */
+  boolean inPage = false;
+  for (View p = strip; p != null; ) { android.view.ViewParent vp = p.getParent(); if (vp == a.tabHost) { inPage = true; break; } if (!(vp instanceof View)) break; p = (View) vp; }
+  assertTrue("the hint sits inside the page, so it scrolls with it", inPage);
+  assertFalse("it is not floating over the page", strip.getParent() == a.root);
 
   Hints.dismissPlus(a);
   org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS);
   assertNull("it is gone once closed", tagged(a.root, "hintStrip"));
   assertTrue("and it is remembered as seen", a.db.flag(Hints.PREF + Hints.PLUS, false));
-  assertEquals("and the page gets its space back", 0, pageRoom(a));
 
   a.build();
   org.robolectric.shadows.ShadowLooper.idleMainLooper();
