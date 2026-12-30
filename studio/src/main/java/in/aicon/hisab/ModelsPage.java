@@ -15,7 +15,7 @@ final class ModelsPage {
  static LinearLayout col() { return colW == null ? null : colW.get(); }
  private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
 
- static void open(MainActivity a) { Kit.page(a, "Hisab AI models", null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
+ static void open(MainActivity a) { Kit.page(a, L.t("Ask Hisab models"), null, null, c -> { colW = new java.lang.ref.WeakReference<>(c); build(a, c); }); }
 
  static void build(MainActivity a, LinearLayout c) {
   AiModels.repair(a, () -> a.runOnUiThread(() -> build(a, c)));
@@ -67,7 +67,16 @@ final class ModelsPage {
 
  static LinearLayout card(MainActivity a, LinearLayout c, AiModels.M m) {
   LinearLayout card = Ui.card(a);
-  card.addView(Ui.text(a, m.name, 15, Ui.ink, true));
+  /* One language with the chat: the section mark, the name, and where the file stands, in a row. */
+  LinearLayout head = Ui.row(a);
+  boolean here = AiModels.installed(a, m);
+  head.addView(Ui.badge(a, "spark", 34, here ? Ui.accent : Ui.surface2, here ? Ui.onAccent : Ui.ink), Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 12, 0));
+  LinearLayout names = Ui.col(a);
+  names.addView(Ui.text(a, m.name, 15, Ui.ink, true));
+  names.addView(Ui.text(a, (here ? L.t("On this phone") : AiModels.mb(m.size)) + " \u00b7 " + L.t("needs ") + m.minRam + L.t(" GB memory"), 11.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+  head.addView(names, Ui.weight(1));
+  if (m == AiModels.TINY) { TextView tag = Ui.text(a, "Tiny", 11, Ui.onAccent, true); tag.setPadding(Ui.dp(9), Ui.dp(4), Ui.dp(9), Ui.dp(4)); tag.setBackground(Ui.solid(14, Ui.accent)); head.addView(tag, Ui.lpm(-2, -2, 8, 0, 0, 0)); }
+  card.addView(head, Ui.lpm(-1, -2, 0, 0, 0, 8));
 
   if (m == AiModels.TINY) {
    card.addView(Ui.text(a, L.t("14.9 MB download, needs 4 GB memory. It is not a GGUF, so it runs on Hisab's own small runtime and needs no engine download."), 12.5f, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));

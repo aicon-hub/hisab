@@ -66,7 +66,21 @@ public class ChatRedesignShots {
   MainActivity a = ShotTest.start(false);
   ChatPage.open(a); idle();
   ChatPage.more(a); idle();
+  org.robolectric.shadows.ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
   snap(a.getWindow().getDecorView(), "chat-new-sheet-360");
+ }
+
+ @Test public void homeBand() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  View sv = a.tabHost.getChildAt(0);
+  if (sv instanceof ScrollView) ((ScrollView) sv).scrollTo(0, 900);
+  snap(a.getWindow().getDecorView(), "chat-new-home-band-360");
+ }
+
+ @Test public void models() throws Exception {
+  MainActivity a = ShotTest.start(false);
+  ModelsPage.open(a); idle();
+  snap(a.getWindow().getDecorView(), "chat-new-models-360");
  }
 
  static void collect(View v, java.util.List<View> out) { out.add(v); if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out); } }

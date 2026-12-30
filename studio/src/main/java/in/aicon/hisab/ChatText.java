@@ -45,6 +45,32 @@ final class ChatText {
   * or wrote a bold heading like "**Analyze the Request:**" with no reply after it. Short and planning-shaped only, so a
   * real answer that happens to start with a numbered list is left alone.
   */
+ /** A bare amount in an answer reads wrong: 3,540 is not money until it says so. Dates, years, percentages,
+  *  versions and things that are already marked are left alone. */
+ static String rupees(String s) {
+  if (s == null || s.isEmpty()) return s;
+  StringBuilder out = new StringBuilder(s.length() + 8);
+  int i = 0, n = s.length();
+  while (i < n) {
+   char c = s.charAt(i);
+   if (c < '0' || c > '9') { out.append(c); i++; continue; }
+   int st = i; boolean comma = false;
+   while (i < n && ((s.charAt(i) >= '0' && s.charAt(i) <= '9') || (s.charAt(i) == ',' && i + 1 < n && s.charAt(i + 1) >= '0' && s.charAt(i + 1) <= '9'))) { if (s.charAt(i) == ',') comma = true; i++; }
+   String num = s.substring(st, i);
+   char before = st == 0 ? ' ' : s.charAt(st - 1);
+   char after = i < n ? s.charAt(i) : ' ';
+   String rest = s.substring(i, Math.min(n, i + 9)).toLowerCase(java.util.Locale.ENGLISH);
+   boolean marked = before == '\u20b9' || before == '$' || before == '#' || before == '/' || before == '-' || before == '.' || before == ':' || before == ',' || (before >= '0' && before <= '9');
+   boolean unit = after == '%' || after == '.' || after == '/' || after == ':' || after == '-' || rest.startsWith(" pieces") || rest.startsWith(" per ") || rest.startsWith(" tokens") || rest.startsWith(" mb") || rest.startsWith("th ") || rest.startsWith("s ");
+   String plain = num.replace(",", "");
+   boolean year = plain.length() == 4 && (plain.startsWith("19") || plain.startsWith("20"));
+   boolean small = plain.length() < 3;
+   if (!marked && !unit && !year && !small) out.append('\u20b9');
+   out.append(num);
+  }
+  return out.toString();
+ }
+
  static boolean looksLikePlan(String s) {
   if (s == null) return false;
   String t = s.trim(); if (t.isEmpty()) return false;

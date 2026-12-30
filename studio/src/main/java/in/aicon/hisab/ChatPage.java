@@ -145,6 +145,7 @@ final class ChatPage {
   Ui.tap(set, () -> { a.closeTop(); settings(a); });
   c.addView(set, Ui.lpm(-1, -2, 0, 0, 0, 14));
   c.addView(Ui.text(a, (read(a) ? L.t("Reads your entries") : L.t("Does not read your entries")) + " \u00b7 " + (write(a) ? L.t("can add, always with a confirm") : L.t("cannot change anything")), 12, Ui.muted, false), Ui.lpm(-1, -2, 2, 0, 2, 2));
+  Sheets.show(a, c);
  }
 
  static String mode(MainActivity a) { String m = a.db.pref("chatMode", "hisab"); return m.equals("general") ? "general" : "hisab"; }
@@ -356,10 +357,11 @@ final class ChatPage {
   if (top == null || msgs == null || top.getParent() == null) return;
   top.removeAllViews(); msgs.removeAllViews();
   top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 2, 0, 2));
-  boolean ok = ModelChat.setup(a, top, () -> refresh(a));
-  if (ok) ModelChat.modelBar(a, top, () -> refresh(a));
+  boolean empty = LOG.isEmpty() && !AiEngine.running;
+  /* Set-up is a first-run thing: once there are messages it lives in the settings sheet, never above the chat. */
+  if (empty) { boolean ok = ModelChat.setup(a, top, () -> refresh(a)); if (ok) ModelChat.modelBar(a, top, () -> refresh(a)); }
   /* The data-permission line is said once, in a pill he can dismiss, and never as a paragraph in the feed. */
-  if (mode(a).equals("hisab") && !a.db.flag("chatSafeOff", false)) {
+  if (empty && mode(a).equals("hisab") && !a.db.flag("chatSafeOff", false)) {
    LinearLayout pill = Ui.row(a); pill.setGravity(Gravity.CENTER_VERTICAL); pill.setBackground(Ui.solid(18, Ui.surface)); pill.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(8), Ui.dp(6));
    View dot = new View(a); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(Ui.accent); dot.setBackground(dg);
    pill.addView(dot, Ui.lpm(Ui.dp(7), Ui.dp(7), 0, 0, 6, 0));
@@ -417,7 +419,7 @@ final class ChatPage {
   who.addView(Ui.badge(a, "spark", 22, Ui.accent, Ui.onAccent), Ui.lpm(Ui.dp(22), Ui.dp(22), 0, 0, 8, 0));
   who.addView(Ui.text(a, "Hisab", 11.5f, Ui.muted, true));
   b.addView(who, Ui.lpm(-1, -2, 0, 0, 0, 8));
-  b.addView(Links.attach(Ui.styled(a, Links.tappable(ChatText.md(parts[0], Ui.surface2)), 14.5f, Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
+  b.addView(Links.attach(Ui.styled(a, Links.tappable(ChatText.md(ChatText.rupees(parts[0]), Ui.surface2)), 14.5f, Ui.ink, false)), new LinearLayout.LayoutParams(-2, -2));
   String note = m.length > 2 ? m[2] : "";
   if (note.contains(ModelChat.UNCHECKED)) {
    LinearLayout warn = Ui.row(a);
