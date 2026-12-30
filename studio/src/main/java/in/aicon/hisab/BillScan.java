@@ -21,7 +21,8 @@ final class BillScan {
  private static final Pattern SKIP_ROW = Pattern.compile("\\b(cgst|sgst|igst|utgst|gst|total|subtotal|sub total|round ?(off|ed)?|change|cash|card|upi|balance|discount|savings|tender|invoice|order no|token|date|time|cashier|counter|tel|phone|gstin|fssai|cin|thank|welcome|address|mob|page|payable|to pay|qty|price|amt|amount|particulars|description|hsn|sn)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern CURRENCY = Pattern.compile("[\u20B9]|\\b(rs\\.?|inr)\\b", Pattern.CASE_INSENSITIVE);
  private static final Pattern TOTAL_WORD = Pattern.compile("\\b(grand total|total|net amount|amount payable|bill amount|to pay|payable|subtotal|sub total)\\b", Pattern.CASE_INSENSITIVE);
- private static final Pattern AMOUNT_CELL = Pattern.compile("^[₹$€£\\s]*(?:rs\\.?)?\\s*-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
+ /* Any number of digits, with a thousands comma or without: a plain 5725.82 used to match only its last three digits. */
+ private static final Pattern AMOUNT_CELL = Pattern.compile("^[₹$€£\\s]*(?:rs\\.?)?\\s*-?((?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:[.]\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
 
  static final class Bill {
   LocalDate date; final List<OcrParse.Entry> items = new ArrayList<>(); long gst; String merchant = ""; int rows;
@@ -269,22 +270,40 @@ final class BillScan {
  }
 
  /** The reader often glues a label and its amount into one cell: "NAIL 2 INCH 40", "SCREW 1 INCH 35.50". */
- private static final Pattern TRAILING_AMOUNT = Pattern.compile("(?:₹|rs\\.?)?\\s*((?:\\d{1,3},)*\\d{1,3}(?:[.,]\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
+ private static final Pattern TRAILING_AMOUNT = Pattern.compile("(?:₹|rs\\.?)?\\s*((?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:[.,]\\d{1,2})?)\\s*$", Pattern.CASE_INSENSITIVE);
 
  /** A number at the end of a cell, with a thousands comma or a decimal comma read the way the paper meant it. */
  static long amountAtEnd(String cell) {
   if (cell == null) return 0;
-  Matcher m = AMOUNT_CELL.matcher(cell.trim());
-  if (m.find()) return OcrParse.amountMinor(m.group(1));
+  String whole = cell.trim();
+  boolean currency = CURRENCY.matcher(whole).find();
+  Matcher m = AMOUNT_CELL.matcher(whole);
+  if (m.find()) {
+   String num = m.group(1);
+   if (!currency && looksLikeCode(num)) return 0;
+   return OcrParse.amountMinor(grouped(num));
+  }
   /* A date or a bill number ends in digits too, and neither is money. */
-  if (cell.contains(":") || cell.contains("/")) return 0;
-  Matcher t = TRAILING_AMOUNT.matcher(cell);
+  if (whole.contains(":") || whole.contains("/")) return 0;
+  Matcher t = TRAILING_AMOUNT.matcher(whole);
   if (!t.find()) return 0;
   String num = t.group(1);
-  if (num.matches("\\d{1,3}(,\\d{3})+([.]\\d{1,2})?")) num = num.replace(",", "");
-  else num = num.replace(",", ".");
-  if (num.indexOf('.') < 0 && num.length() > 6) return 0;
-  return OcrParse.amountMinor(num);
+  if (!currency && looksLikeCode(num)) return 0;
+  return OcrParse.amountMinor(grouped(num));
+ }
+
+ /** Six or more digits and no decimal point is a PIN code, a phone number or a bill number, not an amount. */
+ private static boolean looksLikeCode(String num) {
+  String d = num.replace(",", "").trim();
+  return d.indexOf('.') < 0 && d.length() >= 6;
+ }
+
+ /** In a bill, a comma groups thousands: 1,234 and 1,23,456 are both grouping. Only a lone comma with one or two
+  *  digits after it, and nothing else, is read as a decimal comma. */
+ private static String grouped(String num) {
+  String n = num.trim();
+  if (n.matches("\\d{1,3}(?:,\\d{3})+(?:[.]\\d{1,2})?") || n.matches("\\d{1,2}(?:,\\d{2})+,\\d{3}(?:[.]\\d{1,2})?")) return n;
+  return n.replace(',', '.');
  }
 
  /** The same number taken off the name, so an item is not called "NAIL 2 INCH 40". */

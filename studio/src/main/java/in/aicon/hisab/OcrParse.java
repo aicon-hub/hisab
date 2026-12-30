@@ -42,11 +42,11 @@ final class OcrParse {
 
  private static final String MONTHS = "jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december";
  private static final Pattern DAY_HEADER = Pattern.compile("^(\\d{1,2})(?:st|nd|rd|th)?[\\s,.-]+(" + MONTHS + ")(?:[\\s,.-]+(.+))?$", Pattern.CASE_INSENSITIVE);
- private static final Pattern DAY_TOTAL = Pattern.compile("^(?:expenses?|spent)[:\\s]+-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)$", Pattern.CASE_INSENSITIVE);
- private static final Pattern AMOUNT = Pattern.compile("^-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)$");
- private static final Pattern ENTRY_LINE = Pattern.compile("^(.+?)\\s+(-(?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)$");
+ private static final Pattern DAY_TOTAL = Pattern.compile("^(?:expenses?|spent)[:\\s]+-?((?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:\\.\\d{1,2})?)$", Pattern.CASE_INSENSITIVE);
+ private static final Pattern AMOUNT = Pattern.compile("^-?((?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:\\.\\d{1,2})?)$");
+ private static final Pattern ENTRY_LINE = Pattern.compile("^(.+?)\\s+(-(?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:\\.\\d{1,2})?)$");
  private static final Pattern MONTH_BUTTON = Pattern.compile("^(" + MONTHS + ")\\s+\\d{4}$", Pattern.CASE_INSENSITIVE);
- private static final Pattern FULL_HEADER = Pattern.compile("^\\d{1,2}(?:st|nd|rd|th)?[\\s,.-]+(?:" + MONTHS + ")(?:[\\s,.-]+\\S+)?[\\s,.-]+(?:expenses?|spent)[:\\s]+-?((?:\\d{1,3},)*\\d{1,3}(?:\\.\\d{1,2})?)$", Pattern.CASE_INSENSITIVE);
+ private static final Pattern FULL_HEADER = Pattern.compile("^\\d{1,2}(?:st|nd|rd|th)?[\\s,.-]+(?:" + MONTHS + ")(?:[\\s,.-]+\\S+)?[\\s,.-]+(?:expenses?|spent)[:\\s]+-?((?:\\d{1,3}(?:,\\d{2,3})*|\\d+)(?:\\.\\d{1,2})?)$", Pattern.CASE_INSENSITIVE);
  private static final Pattern SUMMARY_WORD = Pattern.compile("^(expenses?|income|balance)$", Pattern.CASE_INSENSITIVE);
 
  static int monthOf(String m) {

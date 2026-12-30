@@ -39,6 +39,79 @@ public class BillScanTest {
   assertEquals("FRESH MART SUPERSTORE", b.merchant);
  }
 
+ /** The defect from a real GST bill: 5725.82 used to be read as 725.82, and 5453.16 as 453.16. */
+ @Test public void plainFourDigitAmountsKeepEveryDigit() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"SREE STORES"},
+   {"22/11/2026"},
+   {"CEMENT BAG", "1250.50"},
+   {"STEEL ROD", "4475.32"},
+   {"SUBTOTAL", "5725.82"},
+   {"GRAND TOTAL", "5725.82"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertEquals(2, b.items.size());
+  assertEquals(125050, b.items.get(0).amount);
+  assertEquals(447532, b.items.get(1).amount);
+  assertEquals("the total keeps its leading digit", 572582, b.total);
+  assertTrue(b.totalFound);
+  assertTrue("and the subtotal is offered as it was read: " + b.candidates, b.candidates.contains(572582L));
+ }
+
+ /** Five and six digit amounts, with the grouping a bill actually prints. */
+ @Test public void fiveAndSixDigitAmountsWithCommas() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"TOOLS AND SPARES"},
+   {"21/11/2026"},
+   {"MACHINE PART", "1,23,456.00"},
+   {"GRAND TOTAL", "1,23,456.00"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertEquals(1, b.items.size());
+  assertEquals(12345600, b.items.get(0).amount);
+  assertEquals(12345600, b.total);
+
+  List<OcrParse.El> els2 = bill(new String[][]{
+   {"TOOLS AND SPARES"},
+   {"21/11/2026"},
+   {"DRILL BIT", "12,345.00"},
+   {"TOTAL", "12,345.00"},
+  });
+  BillScan.Bill b2 = BillScan.parse(els2, 1200, TODAY);
+  assertEquals(1234500, b2.items.get(0).amount);
+  assertEquals(1234500, b2.total);
+ }
+
+ /** A PIN code in the address is not an item, and never a one rupee one. */
+ @Test public void aPinCodeIsNotAnItem() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"SREE STORES"},
+   {"THIRUVANANTHAPURAM", "695001"},
+   {"22/11/2026"},
+   {"SOAP", "40.00"},
+   {"GRAND TOTAL", "40.00"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertEquals(1, b.items.size());
+  assertEquals("SOAP", b.items.get(0).title);
+  assertEquals(4000, b.items.get(0).amount);
+  assertEquals(4000, b.total);
+ }
+
+ /** With a rupee sign in front of it, six bare digits are money. */
+ @Test public void aCurrencyMarkMakesSixBareDigitsMoney() {
+  List<OcrParse.El> els = bill(new String[][]{
+   {"SREE STORES"},
+   {"22/11/2026"},
+   {"CEMENT", "\u20b9123456"},
+   {"GRAND TOTAL", "\u20b9123456"},
+  });
+  BillScan.Bill b = BillScan.parse(els, 1200, TODAY);
+  assertEquals(1, b.items.size());
+  assertEquals(12345600, b.items.get(0).amount);
+  assertEquals(12345600, b.total);
+ }
+
  @Test public void keepsItemsWhoseNamesMentionTax() {
   List<OcrParse.El> els = bill(new String[][]{
    {"SAMPLE STORE"},
