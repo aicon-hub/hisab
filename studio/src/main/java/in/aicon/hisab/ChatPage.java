@@ -24,6 +24,9 @@ final class ChatPage {
  /** [who, text, note]: who is "me" or "hisab". */
  static final List<String[]> LOG = new ArrayList<>();
  static ChatBrain.Reply pending;
+ /** The entries a delete or a change could mean, when more than one could: he picks, the app never guesses. */
+ static java.util.List<Store.Tx> choices;
+ static String choiceAct = "";
  /** True while the chat page is on screen, so the model is not unloaded from under it. */
  static boolean pageOpen = false;
  static String draft = "";
@@ -391,6 +394,24 @@ final class ChatPage {
    msgs.addView(intro, Ui.lpm(-1, -2, 0, 0, 0, 0));
   }
   for (String[] m : LOG) bubble(a, m);
+  if (!AiEngine.running && pending == null && choices != null && !choices.isEmpty()) {
+   LinearLayout card = Ui.card(a); card.setTag("pickCard");
+   card.addView(Ui.text(a, L.t("Which entry?"), 15, Ui.ink, true));
+   for (final Store.Tx t : choices) {
+    LinearLayout row = Ui.row(a); row.setPadding(0, Ui.dp(10), 0, Ui.dp(10)); row.setTag("pickRow");
+    LinearLayout col = Ui.col(a);
+    TextView n = Ui.text(a, t.note == null || t.note.isEmpty() ? Fmt.money(t.amount) : t.note, 14.5f, Ui.ink, true); col.addView(n);
+    col.addView(Ui.text(a, Fmt.money(t.amount) + " \u00b7 " + Fmt.dayLabel(t.day), 12, Ui.muted, false), Ui.lpm(-1, -2, 0, 2, 0, 0));
+    row.addView(col, Ui.weight(1));
+    row.addView(Ui.icon(a, "right", 16, Ui.muted), Ui.lpm(Ui.dp(16), Ui.dp(16), 8, 0, 0, 0));
+    Ui.tap(row, () -> askAbout(a, t, "edit".equals(choiceAct), ""));
+    card.addView(row);
+   }
+   TextView no = Ui.button(a, L.t("Cancel"), false);
+   Ui.tap(no, () -> { choices = null; choiceAct = ""; refresh(a); });
+   card.addView(no, Ui.lpm(-1, -2, 0, 8, 0, 0));
+   msgs.addView(card, Ui.lpm(-1, -2, 0, 4, 0, 8));
+  }
   if (!AiEngine.running && pending != null && !pending.act.isEmpty()) {
    LinearLayout card = Ui.card(a);
    card.addView(Ui.text(a, pending.text, 15, Ui.ink, true));
@@ -500,6 +521,7 @@ final class ChatPage {
   String photo = pendingPhoto; pendingPhoto = null;
   if (photo != null && !photo.trim().isEmpty()) s = s + "\n\nText read from the photo I attached:\n" + photo.trim();
   LOG.add(new String[]{"me", s, ""}); while (LOG.size() > 60) LOG.remove(0);
+  choices = null; choiceAct = "";
   /* A tiny model is allowed, but what it cannot do is said once, next to the model chip, and never as a chat reply:
      a notice about the model is not an answer, and dressing it as one buries the real answer underneath it. */
   AiModels.M chosen = ModelChat.current(a);
@@ -510,10 +532,13 @@ final class ChatPage {
   if (fixed != null) { LOG.add(new String[]{"hisab", fixed, FixedFacts.NOTE}); save(a); refresh(a); return true; }
   ChatBrain.Reply r = Brain.rescue(a, ChatBrain.ask(a.db, s, LocalDate.now()), s, LocalDate.now());
   if (r.direct) { LOG.add(new String[]{"hisab", r.text, ""}); save(a); refresh(a); return true; }
-  /* The classifier knows a delete or a change was asked for even when the rules do not. It never acts on its own:
-     the only entry this chat can name without asking is the last one, so it says that instead of guessing. */
-  String guided = guide(a, s, r.act.isEmpty());
-  if (guided != null) { LOG.add(new String[]{"hisab", guided, ""}); save(a); refresh(a); return true; }
+  /* The classifier knows a delete or a change was asked for even when the rules do not. The entry it lands on is
+     found in the ledger, never taken from the model: one entry is asked about, several are offered, none is a
+     question back. The confirm card is the same one every other change goes through. */
+  if (r.act.isEmpty()) {
+   String label = IntentLabel.ready(a) && write(a) ? IntentLabel.label(a, s) : "";
+   if ("delete_entry".equals(label) || "update_entry".equals(label)) return resolveCommand(a, s, "update_entry".equals(label));
+  }
   if (!r.act.isEmpty()) {
    if (write(a) && (r.tx != null || r.txs != null || r.set != null)) { pending = r; save(a); refresh(a); return true; }
    LOG.add(new String[]{"hisab", "To add, change or delete entries from chat, turn on Write in Chat settings. Nothing was changed.", ""}); save(a); refresh(a); return true;
@@ -541,6 +566,50 @@ final class ChatPage {
   LOG.add(new String[]{"hisab", "This one needs a model on the phone. Choose and download a model, then send it again. Your words are kept in the box.", ""});
   draft = s; save(a); refresh(a);
   ModelsPage.open(a);
+ }
+
+ /** Finds the entry a spoken delete or change means, and asks about it. Nothing is written until the confirm card
+  *  is slid, and nothing is ever aimed at the last entry unless he said so. */
+ static boolean resolveCommand(MainActivity a, String s, boolean update) {
+  java.util.List<Store.Tx> recent = a.db.recent(60);
+  java.util.List<Store.Tx> hits = EntryFinder.find(recent, s, LocalDate.now());
+  if (hits.size() == 1) return askAbout(a, hits.get(0), update, s);
+  if (recent.isEmpty()) { say(a, L.t("There is nothing to change yet.")); return true; }
+  /* One entry is a question, several are a choice, and nothing found is the newest few to pick from. */
+  choices = new java.util.ArrayList<>(hits.isEmpty() ? recent.subList(0, Math.min(4, recent.size())) : hits);
+  choiceAct = update ? "edit" : "delete";
+  refresh(a);
+  return true;
+ }
+
+ /** The confirm card for one entry. A change needs the new amount, and asks for it rather than assuming one. */
+ static boolean askAbout(MainActivity a, Store.Tx t, boolean update, String s) {
+  ChatBrain.Reply r = new ChatBrain.Reply();
+  String what = (t.note == null || t.note.isEmpty() ? Fmt.money(t.amount) : t.note + " " + Fmt.money(t.amount)) + " \u00b7 " + Fmt.dayLabel(t.day);
+  if (!update) {
+   r.act = "delete"; r.tx = t; r.text = L.t("Delete this entry?") + " " + what;
+  } else {
+   long nu = EntryFinder.newAmount(s, t);
+   if (nu <= 0) { say(a, L.t("Change it to what amount?")); return true; }
+   Store.Tx copy = copyOf(t); copy.amount = nu;
+   r.act = "edit"; r.tx = copy; r.text = L.t("Change this entry?") + " " + what + " \u2192 " + Fmt.money(nu);
+  }
+  pending = r; choices = null; choiceAct = ""; save(a); refresh(a);
+  return true;
+ }
+
+ /** A copy of an entry with the same id, so a change saves over the row instead of adding one. */
+ static Store.Tx copyOf(Store.Tx t) {
+  Store.Tx c = new Store.Tx();
+  c.id = t.id; c.kind = t.kind; c.day = t.day; c.note = t.note; c.amount = t.amount; c.account = t.account;
+  c.dest = t.dest; c.cat = t.cat; c.person = t.person; c.tags = t.tags; c.grp = t.grp;
+  c.fxCode = t.fxCode; c.fxRate = t.fxRate; c.fxDay = t.fxDay; c.fxSrc = t.fxSrc;
+  return c;
+ }
+
+ /** One line back to him, with no model involved. */
+ static void say(MainActivity a, String text) {
+  LOG.add(new String[]{"hisab", text, ""}); save(a); refresh(a);
  }
 
  /** The one sentence the classifier is allowed to add: what a delete or a change can reach from here. Null when

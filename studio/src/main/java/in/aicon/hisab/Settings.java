@@ -399,6 +399,10 @@ final class Settings {
    TextView t = Ui.text(a, "Free and open source under GPL-3.0. No ads, no tracking, no server. Your entries stay on this phone. Hisab never charges or adds interest.", 13.5f, Ui.muted, false);
    t.setPadding(0, Ui.dp(8), 0, Ui.dp(10));
    ab.addView(t);
+   /* The intent classifier is Hisab's own work: fitted from synthetic rows, no pretrained weights, GPL-3.0-only. */
+   TextView cl = Ui.text(a, L.t("Intent classifier: trained by Hisab on synthetic rows, no pretrained model, GPL-3.0-only."), 11.5f, Ui.muted, false);
+   cl.setPadding(0, Ui.dp(8), 0, Ui.dp(8));
+   ab.addView(cl);
    TextView vt = Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true);
    ab.addView(vt);
    vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n);  });
