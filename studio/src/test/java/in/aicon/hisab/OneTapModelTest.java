@@ -60,6 +60,7 @@ public class OneTapModelTest {
   assertEquals(L.t("Send"), String.valueOf(after.getContentDescription()));
   /* The box has to stop asking for a model too, not only the button. */
   View box = a.root.findViewWithTag("chatInput");
-  assertEquals(L.t("Ask anything, or type an entry (tea 20)"), String.valueOf(((android.widget.EditText) box).getHint()));
+  /* The placeholder is his own word for the box now, model or no model. */
+  assertEquals(L.t("Ask Hisab..."), String.valueOf(((android.widget.EditText) box).getHint()));
  }
 }
