@@ -25,12 +25,14 @@ public class Hf1080Test {
   return b;
  }
 
+ /** Moved with the redesign: the seven-day figure is a pill at the foot of the chart card, not a line in the hero. */
  @Test public void theHomeShowsTheLastSevenDaysAndWhatThatIsADay() throws Exception {
   Store.Tx t = HomePage.parse(a.db, "tea 40"); assertNotNull(t); a.db.save(t);
   a.refresh();
-  String text = walk(a.tabHost, new StringBuilder()).toString();
-  assertTrue("the seven-day line is on the home", text.contains("Last 7 days:"));
-  assertTrue("and it says what that is a day", text.contains("a day"));
+  View pill = a.tabHost.findViewWithTag("weekLine"); assertNotNull("the seven-day pill is on the home", pill);
+  String text = ((TextView) pill).getText().toString();
+  assertTrue("it carries the spent figure: " + text, text.contains("40"));
+  assertTrue("and it says what that is a day: " + text, text.contains("a day"));
  }
 
  @Test public void aVoiceErrorIsNotShownOverASheet() throws Exception {

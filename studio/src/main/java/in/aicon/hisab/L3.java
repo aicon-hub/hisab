@@ -243,6 +243,7 @@ final class L3 {
   L.add("Android notification access: off", "Android നോട്ടിഫിക്കേഷൻ ആക്സസ്: ഓഫ്");
   L.add("Apps", "ആപ്പുകൾ");
   L.add("Ask Hisab", "ഹിസാബിനോട് ചോദിക്കുക");
+  L.add("Ask Hisab...", "ഹിസാബിനോട് ചോദിക്കുക...");
   L.add("Ask about your money, add entries by chat", "നിങ്ങളുടെ പണത്തെക്കുറിച്ച് ചോദിക്കുക, ചാറ്റിലൂടെ എൻട്രികൾ ചേർക്കുക");
   L.add("Auto", "സ്വയം");
   L.add("Automatic reminders are off.", "സ്വയമേവയുള്ള ഓർമ്മപ്പെടുത്തലുകൾ ഓഫാണ്.");

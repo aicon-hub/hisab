@@ -56,20 +56,6 @@ final class HomePage {
   for (View v : st) { v.setTag("statTap"); Ui.tap(v, () -> { a.tab = 3; a.refresh(); }); stats.addView(v, Ui.weight(1)); }
   hero.addView(stats);
   hero.addView(Speech.button(a, "Read out today", () -> Speech.say(a, Speech.todayLine(db, today) + " " + Speech.monthLine(db, ym))), Ui.lpm(-1, -2, 0, 12, 0, 0));
-  /* Last seven days, read-only: what went out, what came in, and what that is a day. */
-  {
-   LocalDate weekAgo = today.minusDays(6);
-   long[] wk = db.kindTotals(weekAgo.toString(), today.toString());
-   long wkSpent = wk[1], wkIncome = wk[0];
-   if (wkSpent > 0 || wkIncome > 0) {
-    String line = L.t("Last 7 days") + ": " + Fmt.money(wkSpent) + " " + L.t("spent") + " · " + Fmt.money(wkSpent / 7) + " " + L.t("a day");
-    TextView wkLine = Ui.text(a, line, 12.5f, overBg(), false); wkLine.setTag("weekLine");
-    Ui.tap(wkLine, () -> { a.tab = 3; a.refresh(); });
-    hero.addView(wkLine, Ui.lpm(-1, -2, 0, 10, 0, 0));
-   }
-  }
-  long pace = Forecast.monthEnd(db, today);
-  if (pace > 0) hero.addView(Ui.text(a, L.t("Pace") + ": ~" + Fmt.money(pace / 100 * 100) + " " + L.t("by month end"), 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 10, 0, 0));
   String goalLine = Habits.goalLine(db, today); if (goalLine != null) hero.addView(Ui.text(a, goalLine, 12.5f, overBg(), false), Ui.lpm(-1, -2, 0, 6, 0, 0));
   if (Profiles.hasSecond(a)) {
    int act = Profiles.active(a), nxt = Profiles.step(a, 1);
@@ -108,7 +94,7 @@ final class HomePage {
    long dueSum = 0; for (Store.Rec r : due) dueSum += r.amount;
    View head = Kit.sectionHead(a, "Coming up", "All", () -> Pages.recurring(a));
    LinearLayout hr = (LinearLayout) head; TextView tot = Ui.text(a, Fmt.money(dueSum) + " " + L.t("in 7 days"), 12, Ui.muted, true); tot.setTag("dueTotal");
-   hr.addView(tot, Ui.lpm(-2, -2, 8, 0, 8, 0));
+   hr.addView(tot, 1, Ui.lpm(-2, -2, 0, 0, 10, 0)); /* total before the All link, so the header reads left to right */
    c.addView(head);
    LinearLayout card = Ui.card(a);
    for (int i = 0; i < due.size() && i < 3; i++) { Store.Rec r = due.get(i); if (i > 0) card.addView(Ui.divider(a)); card.addView(dueRow(a, r, today)); }
@@ -116,21 +102,27 @@ final class HomePage {
   }
 
   boolean secAcc = HomeCustom.on(db, "accounts");
-  if (secAcc) c.addView(Kit.sectionHead(a, "Accounts", "Manage", () -> Pages.accounts(a)));
   if (secAcc) {
-  TextView hide=Ui.pill(a,db.flag("hideAll",false)?"Show balances":"Hide balances",db.flag("hideAll",false));hide.setTag("balanceToggle");c.addView(hide,Ui.lpm(-2,-2,0,0,0,12));Ui.tap(hide,()->{db.setPref("hideAll",db.flag("hideAll",false)?"0":"1");a.refresh();});
-  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a); long total = 0;
-  for (Store.Acc x : db.accounts()) { long bal = db.balance(x); total += bal; LinearLayout card = Ui.col(a); { android.graphics.drawable.Drawable d = Ui.card(22); card.setBackground(d); } card.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(18), Ui.dp(14)); card.addView(Ui.badge(a, x.kind.equals("cash") ? "cash" : x.kind.equals("bank") ? "bank" : x.kind.equals("card") ? "card" : "wallet", 36, Ui.surface2, Ui.ink)); TextView n = Ui.text(a, x.name, 13, Ui.muted, true); n.setPadding(0, Ui.dp(12), 0, Ui.dp(4)); card.addView(n); card.addView(Ui.big(a, Privacy.amount(db,x,bal), 19, bal < 0 ? Ui.neg : Ui.ink)); String sms=BankSms.display(db,x.id);if(sms!=null)card.addView(Ui.text(a,sms,11,Ui.muted,false),Ui.lpm(-1,-2,0,6,0,0)); row.addView(card, Ui.lpm(Ui.dp(170), -2, 0, 0, 10, 0)); }
+  long total = 0; for (Store.Acc x0 : db.accounts()) total += db.balance(x0);
+  /* The total sits in the header, and the eye in the same row hides or shows every balance in place. */
+  LinearLayout ah = (LinearLayout) Kit.sectionHead(a, "Accounts", "Manage", () -> Pages.accounts(a));
+  TextView at = Ui.text(a, Privacy.anyHidden(db) ? "••••" : Fmt.money(total), 13, Ui.muted, true); at.setTag("accTotal");
+  ah.addView(at, Ui.lpm(-2, -2, 8, 0, 8, 0));
+  View eye = Ui.badge(a, "eye", 30, db.flag("hideAll", false) ? Ui.accent : Ui.surface2, Ui.ink); eye.setTag("balanceToggle");
+  eye.setContentDescription(L.t(db.flag("hideAll", false) ? "Show balances" : "Hide balances"));
+  Ui.tap(eye, () -> { db.setPref("hideAll", db.flag("hideAll", false) ? "0" : "1"); a.refresh(); });
+  ah.addView(eye, Ui.lpm(-2, -2, 0, 0, 0, 0));
+  c.addView(ah);
+  HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false); LinearLayout row = Ui.row(a);
   hs.addView(row); c.addView(hs);
-  c.addView(Ui.text(a, L.t("Total across accounts")+"  " + (Privacy.anyHidden(db)?"••••":Fmt.money(total)), 12.5f, overBg(), true), Ui.lpm(-2, -2, 2, 12, 0, 0));
   }
 
   if (!budget.isEmpty() && HomeCustom.on(db, "budgets")) {
    c.addView(Kit.sectionHead(a, "Budgets", "Edit", () -> Pages.budgets(a)));
    HorizontalScrollView bs = new HorizontalScrollView(a); bs.setHorizontalScrollBarEnabled(false); LinearLayout br = Ui.row(a);
-   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 6) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Ui.card(22); cell.setBackground(d); } cell.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(12));
-    cell.addView(new Charts.Ring(a, Math.min(f, 1f), f > 1f ? Ui.neg : (Ui.dark ? Ui.accent : Ui.ink), ct.icon), Ui.lp(Ui.dp(72), Ui.dp(72))); TextView nm = Ui.text(a, ct.name, 13, Ui.ink, true); nm.setPadding(0, Ui.dp(10), 0, Ui.dp(3)); cell.addView(nm); cell.addView(Ui.text(a, f > 1f ? "Over by " + Fmt.compact(used - e.getValue()) : Fmt.compact(Math.max(0, e.getValue() - used)) + " left", 12, f > 1f ? Ui.neg : Ui.muted, false));
-    br.addView(cell, Ui.lpm(Ui.dp(116), -2, 0, 0, 10, 0)); Ui.tap(cell, () -> Pages.budgets(a)); }
+   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 6) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Ui.card(22); cell.setBackground(d); } cell.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(10));
+    cell.addView(new Charts.Ring(a, Math.min(f, 1f), f > 1f ? Ui.neg : (Ui.dark ? Ui.accent : Ui.ink), ct.icon), Ui.lp(Ui.dp(62), Ui.dp(62))); TextView nm = Ui.text(a, ct.name, 13, Ui.ink, true); nm.setPadding(0, Ui.dp(10), 0, Ui.dp(3)); cell.addView(nm); cell.addView(Ui.text(a, f > 1f ? "Over by " + Fmt.compact(used - e.getValue()) : Fmt.compact(Math.max(0, e.getValue() - used)) + " left", 12, f > 1f ? Ui.neg : Ui.muted, false));
+    br.addView(cell, Ui.lpm(Ui.dp(104), -2, 0, 0, 8, 0)); Ui.tap(cell, () -> Pages.budgets(a)); }
    bs.addView(br); c.addView(bs);
   }
 
@@ -139,6 +131,10 @@ final class HomePage {
   final int[] back = {0}; // whole weeks back from the current one; swipe left goes as far back as there is history
   LinearLayout wc = Ui.card(a); FrameLayout holder = new FrameLayout(a); wc.addView(holder, Ui.lpm(-1, -2, 0, 0, 0, 0));
   final int[] lastBack = {0};
+  /* The seven-day figure he asked to see: a pill at the foot of the chart card, not a line in the hero. */
+  final TextView wkPill = Ui.text(a, "", 11.5f, Ui.ink, true);
+  wkPill.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4)); wkPill.setBackground(Ui.solid(14, Ui.accent)); wkPill.setTag("weekLine");
+  Ui.tap(wkPill, () -> { a.tab = 3; a.refresh(); });
   final Runnable[] drawWeekRef = new Runnable[1];
   Runnable drawWeek = drawWeekRef[0] = () -> {
    int dir = Integer.compare(back[0], lastBack[0]); lastBack[0] = back[0];
@@ -151,7 +147,8 @@ final class HomePage {
    LinearLayout hd = Ui.row(a); LinearLayout tt = Ui.col(a);
    tt.addView(Ui.big(a, Fmt.money(sum), 24, Ui.ink));
    TextView rng = Ui.text(a, Fmt.shortDate(start.toString()) + " - " + Fmt.shortDate(end.toString()) + (back[0] > 0 ? " · swipe left for newer, right for older" : " · swipe right for earlier"), 11.5f, Ui.muted, false); rng.setPadding(0, Ui.dp(3), 0, 0); tt.addView(rng);
-   hd.addView(tt, Ui.weight(1)); hd.addView(Ui.text(a, "avg " + Fmt.money(sum / 7 / 100 * 100) + " a day", 12.5f, Ui.muted, true));
+   hd.addView(tt, Ui.weight(1));
+   wkPill.setText(Fmt.money(sum) + " " + L.t("spent") + " · " + Fmt.money(sum / 7 / 100 * 100) + " " + L.t("a day"));
    inner.addView(hd);
    if (sum == 0) { TextView none = Ui.text(a, "No spending in these 7 days", 13, Ui.muted, false); none.setGravity(Gravity.CENTER); inner.addView(none, Ui.lpm(-1, Ui.dp(72), 0, 6, 0, 6)); }
    else inner.addView(new Charts.Bars(a, v, lb, back[0] == 0 ? 6 : -1, true), Ui.lpm(-1, Ui.dp(150), 0, 12, 0, 0));
@@ -182,6 +179,7 @@ final class HomePage {
    return true;
   });
   c.addView(wc);
+  c.addView(wkPill, Ui.lpm(-2, -2, 2, 6, 0, 0));
   }
 
   View insight = spendingInsight(a, db, today, ym);

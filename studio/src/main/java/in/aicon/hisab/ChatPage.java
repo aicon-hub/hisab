@@ -50,7 +50,7 @@ final class ChatPage {
    }
   }
   View in = foot.findViewWithTag("chatInput");
-  if (in instanceof EditText) ((EditText) in).setHint(L.t(ready ? "Ask Hisab..." : "Type an entry like tea 20, or download a model to ask questions"));
+  if (in instanceof EditText) ((EditText) in).setHint(L.t("Ask Hisab..."));
  }
  private static LinearLayout top() { return topW == null ? null : topW.get(); }
  private static LinearLayout msgs() { return msgsW == null ? null : msgsW.get(); }
@@ -284,7 +284,7 @@ final class ChatPage {
   LinearLayout f = Ui.col(a); f.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(16));
   /* With no engine or no model, entries and Hisab's own answers still work; only free-form questions need the model. The composer says so instead of letting a question die. */
   boolean ready = ModelChat.ready(a);
-  EditText in = Sheets.field(a, ready ? "Ask Hisab..." : "Type an entry like tea 20, or download a model to ask questions", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+  EditText in = Sheets.field(a, "Ask Hisab...", draft, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
   in.setTag("chatInput"); in.setMaxLines(4);
   MicButton mic = new MicButton(a);
   android.widget.FrameLayout send = Ui.badge(a, "right", 42, ready ? Ui.accent : Ui.surface2, ready ? Ui.onAccent : Ui.muted);
