@@ -40,8 +40,10 @@ final class Hints {
   a.root.addView(strip, lp);
   a.hintStrip = strip;
   /* The page ends above the strip rather than running under it, so no entry is ever hidden by a hint. */
-  setPageRoom(a, Ui.dp(56));
+  /* The page is rebuilt by the refresh, so the room for the strip is given after it, and again once it has a height. */
   a.refresh();
+  setPageRoom(a, Ui.dp(62));
+  if (a.tabHost != null) a.tabHost.post(() -> setPageRoom(a, Ui.dp(62)));
  }
 
  /** Used or closed: it fades, and the preference keeps it from ever coming back. */

@@ -36,7 +36,11 @@ final class HomePage {
    if (left >= 0) { lab = "Safe to spend today"; big = left / daysLeft / 100 * 100; sub = L.isMl()?Fmt.money(totalBudget)+" ൽ "+Fmt.money(left)+" ബാക്കി · "+daysLeft+" ദിവസം":Fmt.money(left) + " left of " + Fmt.money(totalBudget) + " · " + daysLeft + (daysLeft == 1 ? " day" : " days") + " to go"; }
    else { lab = "Over budget by"; big = -left; sub = "Budgets total " + Fmt.money(totalBudget) + " this month"; }
   } else { lab = "Spent this month"; big = spent; sub = "Set budgets to see a daily safe amount"; }
-  TextView l1 = Ui.text(a, lab, 13, overBg(), true); hero.addView(l1);
+  LinearLayout hrow = Ui.row(a); hrow.setGravity(Gravity.CENTER_VERTICAL);
+  hrow.addView(Ui.text(a, lab, 13, overBg(), true), Ui.weight(1));
+  int streakNow = Habits.streak(db, today);
+  if (streakNow >= 2) { TextView sp0 = Ui.text(a, streakNow + "d streak", 11.5f, Ui.ink, true); sp0.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4)); sp0.setBackground(Ui.solid(14, Ui.accent)); sp0.setTag("streakPill"); hrow.addView(sp0); }
+  hero.addView(hrow);
   TextView amt = Ui.big(a, Fmt.money(big), 46, Ui.ink); amt.setPadding(0, Ui.dp(8), 0, Ui.dp(6)); amt.setTag("heroAmount");
   /* Hidden touch: a double tap on the big number hides or shows the amounts, for when someone is looking over
      your shoulder. No setting to find, nothing moves on the screen until you do it. */
@@ -64,8 +68,6 @@ final class HomePage {
    Ui.tap(chip, () -> a.switchProfile(Profiles.step(a, 1)));
    hero.addView(chip, Ui.lpm(-2, -2, 0, 2, 0, 0));
   }
-  int streak = Habits.streak(db, today);
-  if (streak >= 2) { TextView sp = Ui.text(a, streak + "d streak", 11.5f, Ui.ink, true); sp.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4)); sp.setBackground(Ui.solid(14, Ui.accent)); sp.setTag("streakPill"); hero.addView(sp, Ui.lpm(-2, -2, 0, 8, 0, 0)); }
   if (secHero) { c.addView(hero); c.addView(Ui.divider(a), Ui.lpm(-1, 1, 0, 10, 0, 6)); }
 
   long dailyLimit = 0; try { dailyLimit = Long.parseLong(db.pref("dailyLimit", "0")); } catch (Exception e) {}
@@ -119,11 +121,11 @@ final class HomePage {
 
   if (!budget.isEmpty() && HomeCustom.on(db, "budgets")) {
    c.addView(Kit.sectionHead(a, "Budgets", "Edit", () -> Pages.budgets(a)));
-   HorizontalScrollView bs = new HorizontalScrollView(a); bs.setHorizontalScrollBarEnabled(false); LinearLayout br = Ui.row(a);
-   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 6) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Ui.card(22); cell.setBackground(d); } cell.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(10));
+   LinearLayout br = Ui.row(a);
+   int n = 0; for (Map.Entry<Long, Long> e : budget.entrySet()) { if (n++ >= 3) break; Store.Cat ct = cats.get(e.getKey()); if (ct == null) continue; long used = byCat.getOrDefault(e.getKey(), 0L); float f = used / (float) e.getValue(); LinearLayout cell = Ui.col(a); cell.setGravity(Gravity.CENTER_HORIZONTAL); { android.graphics.drawable.Drawable d = Ui.card(22); cell.setBackground(d); } cell.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(10));
     cell.addView(new Charts.Ring(a, Math.min(f, 1f), f > 1f ? Ui.neg : (Ui.dark ? Ui.accent : Ui.ink), ct.icon), Ui.lp(Ui.dp(62), Ui.dp(62))); TextView nm = Ui.text(a, ct.name, 13, Ui.ink, true); nm.setPadding(0, Ui.dp(10), 0, Ui.dp(3)); cell.addView(nm); cell.addView(Ui.text(a, f > 1f ? "Over by " + Fmt.compact(used - e.getValue()) : Fmt.compact(Math.max(0, e.getValue() - used)) + " left", 12, f > 1f ? Ui.neg : Ui.muted, false));
-    br.addView(cell, Ui.lpm(Ui.dp(104), -2, 0, 0, 8, 0)); Ui.tap(cell, () -> Pages.budgets(a)); }
-   bs.addView(br); c.addView(bs);
+    br.addView(cell, Ui.weight(1)); Ui.tap(cell, () -> Pages.budgets(a)); if (n < 3) { View gap = new View(a); br.addView(gap, Ui.lpm(Ui.dp(8), 1, 0, 0, 0, 0)); } }
+   c.addView(br);
   }
 
   if (HomeCustom.on(db, "week")) {
@@ -146,9 +148,10 @@ final class HomePage {
    LinearLayout inner = Ui.col(a);
    LinearLayout hd = Ui.row(a); LinearLayout tt = Ui.col(a);
    tt.addView(Ui.big(a, Fmt.money(sum), 24, Ui.ink));
-   TextView rng = Ui.text(a, Fmt.shortDate(start.toString()) + " - " + Fmt.shortDate(end.toString()) + (back[0] > 0 ? " · swipe left for newer, right for older" : " · swipe right for earlier"), 11.5f, Ui.muted, false); rng.setPadding(0, Ui.dp(3), 0, 0); tt.addView(rng);
    hd.addView(tt, Ui.weight(1));
-   wkPill.setText(Fmt.money(sum) + " " + L.t("spent") + " · " + Fmt.money(sum / 7 / 100 * 100) + " " + L.t("a day"));
+   int cmpDays = Math.min(today.getDayOfMonth(), ym.minusMonths(1).lengthOfMonth());
+   long thisMtd = db.expenseSum(Fmt.from(ym), today.toString()), lastSame = db.expenseSum(Fmt.from(ym.minusMonths(1)), ym.minusMonths(1).atDay(cmpDays).toString());
+   wkPill.setText(Fmt.money(thisMtd) + " " + L.t("this month") + " · " + Fmt.money(lastSame) + " " + L.t("last month"));
    inner.addView(hd);
    if (sum == 0) { TextView none = Ui.text(a, "No spending in these 7 days", 13, Ui.muted, false); none.setGravity(Gravity.CENTER); inner.addView(none, Ui.lpm(-1, Ui.dp(72), 0, 6, 0, 6)); }
    else inner.addView(new Charts.Bars(a, v, lb, back[0] == 0 ? 6 : -1, true), Ui.lpm(-1, Ui.dp(150), 0, 12, 0, 0));
@@ -170,6 +173,7 @@ final class HomePage {
    }
    if (ac == android.view.MotionEvent.ACTION_UP || ac == android.view.MotionEvent.ACTION_CANCEL) {
     if (Ui.motion(holder)) holder.animate().translationX(0).setDuration(160).start(); else holder.setTranslationX(0);
+    if (ac == android.view.MotionEvent.ACTION_UP && !drag[0]) { a.tab = 3; a.refresh(); }
     if (ac == android.view.MotionEvent.ACTION_UP && drag[0]) {
      if (dx > Ui.dp(48)) { Ui.buzzTick(vv); back[0]++; drawWeek.run(); }        // swipe right: earlier 7 days, no limit
      else if (dx < -Ui.dp(48) && back[0] > 0) { Ui.buzzTick(vv); back[0]--; drawWeek.run(); } // swipe left: towards this week
@@ -178,12 +182,10 @@ final class HomePage {
    }
    return true;
   });
+  wc.addView(wkPill, Ui.lpm(-2, -2, 0, 12, 0, 0));
   c.addView(wc);
-  c.addView(wkPill, Ui.lpm(-2, -2, 2, 6, 0, 0));
   }
 
-  View insight = spendingInsight(a, db, today, ym);
-  if (insight != null && HomeCustom.on(db, "budgets")) c.addView(insight, Ui.lpm(-1, -2, 0, 12, 0, 0));
 
   long owed = 0, owe = 0; for (Store.Person p : db.people()) { long nn = db.net(p.id); if (nn > 0) owed += nn; else owe -= nn; }
   if ((owed > 0 || owe > 0) && HomeCustom.on(db, "people")) {

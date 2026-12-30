@@ -328,9 +328,9 @@ final class ChatPage {
   LinearLayout top = top(), msgs = msgs();
   if (top == null || msgs == null || top.getParent() == null) return;
   top.removeAllViews(); msgs.removeAllViews();
+  top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 2, 0, 2));
   boolean ok = ModelChat.setup(a, top, () -> refresh(a));
   if (ok) ModelChat.modelBar(a, top, () -> refresh(a));
-  top.addView(modeRow(a), Ui.lpm(-1, -2, 0, 2, 0, 2));
   /* The data-permission line is said once, in a pill he can dismiss, and never as a paragraph in the feed. */
   if (mode(a).equals("hisab") && !a.db.flag("chatSafeOff", false)) {
    LinearLayout pill = Ui.row(a); pill.setGravity(Gravity.CENTER_VERTICAL); pill.setBackground(Ui.solid(18, Ui.surface)); pill.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(8), Ui.dp(6));
