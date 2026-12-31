@@ -35,6 +35,7 @@ final class IntentLabel {
  private static ai.onnxruntime.OrtEnvironment env;
  private static ai.onnxruntime.OrtSession session;
  private static boolean tried;
+ private static String failure = "";
 
  /** The hashed feature vector the model expects: one float per bucket, and the gram count in the last slot. */
  static float[] features(String text) {
@@ -88,18 +89,43 @@ final class IntentLabel {
  private static boolean open(Context c) {
   if (tried) return session != null;
   tried = true;
+  failure = "";
   try {
    env = ai.onnxruntime.OrtEnvironment.getEnvironment();
    byte[] model = asset(c);
-   if (model == null || model.length == 0) return false;
+   if (model == null || model.length == 0) { failure = "the model file is missing from the app"; return false; }
    ai.onnxruntime.OrtSession.SessionOptions o = new ai.onnxruntime.OrtSession.SessionOptions();
    try { o.setIntraOpNumThreads(1); } catch (Throwable ignored) { }
    session = env.createSession(model, o);
    return true;
   } catch (Throwable t) {
    session = null;
+   failure = reason(t);
    return false;
   }
+ }
+
+ /** Why the model could not be loaded, as its class and message only, or "" when it loaded. The About screen shows
+  *  this: the chat falls back to its own rules either way, and a fallback nobody can see is how a classifier that
+  *  never ran stays unnoticed. Nothing here changes what the app does. */
+ static synchronized String failure(Context c) {
+  open(c);
+  return failure;
+ }
+
+ /** Class and message, on one line, short enough for a settings row. Never the stack. */
+ static String reason(Throwable t) {
+  String m = t.getMessage();
+  String s = t.getClass().getSimpleName() + (m == null || m.trim().isEmpty() ? "" : ": " + m.trim());
+  s = s.replace('\n', ' ').replace('\r', ' ');
+  return s.length() > 120 ? s.substring(0, 120) : s;
+ }
+
+ /** Only for tests and diagnostics: pretend the load failed for this reason. */
+ static synchronized void failForTest(String why) {
+  session = null;
+  tried = true;
+  failure = why == null ? "" : why;
  }
 
  private static byte[] asset(Context c) {
@@ -114,5 +140,5 @@ final class IntentLabel {
  }
 
  /** Only for tests and diagnostics: the session is dropped so a later call reloads it. */
- static synchronized void reset() { try { if (session != null) session.close(); } catch (Throwable ignored) { } session = null; tried = false; }
+ static synchronized void reset() { try { if (session != null) session.close(); } catch (Throwable ignored) { } session = null; tried = false; failure = ""; }
 }

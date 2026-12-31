@@ -191,6 +191,49 @@ public class IntentTest {
   for (String[] k : cases) assertEquals("label for: " + k[0], k[1], IntentLabel.label(c, k[0]));
  }
 
+ /** A load that failed has to be sayable in one short line, and the line has to clear once the model loads again.
+  *  The fallback itself does not change: the chat keeps its own rules either way, and the label comes back empty
+  *  rather than throwing. */
+ @Test public void aFailedLoadIsReportedInOneLine() {
+  Context c = org.robolectric.RuntimeEnvironment.getApplication();
+  assertTrue(IntentLabel.ready(c));
+  assertEquals("nothing to report when the model loaded", "", IntentLabel.failure(c));
+  IntentLabel.failForTest("UnsatisfiedLinkError: no onnxruntime in java.library.path");
+  assertEquals("the reason is kept as it came", "UnsatisfiedLinkError: no onnxruntime in java.library.path", IntentLabel.failure(c));
+  assertFalse("the fallback stands", IntentLabel.ready(c));
+  assertEquals("and no label comes back", "", IntentLabel.label(c, "paid 88 for auto fare yesterday by gpay"));
+  IntentLabel.reset();
+  assertTrue(IntentLabel.ready(c));
+  assertEquals("the line goes away once the model loads", "", IntentLabel.failure(c));
+ }
+
+ /** The About line: absent on a working phone, one line with the reason when the model is not there, and in
+  *  Malayalam too when that is the language. */
+ @Test public void theAboutLineAppearsOnlyWhenTheModelDidNotLoad() {
+  Context c = org.robolectric.RuntimeEnvironment.getApplication();
+  assertTrue(IntentLabel.ready(c));
+  assertNull("no line on a working phone", Settings.intentModelLine(c));
+  IntentLabel.failForTest("UnsatisfiedLinkError: no onnxruntime in java.library.path");
+  String line = Settings.intentModelLine(c);
+  assertNotNull("one line when the model is not there", line);
+  assertTrue(line, line.startsWith("Intent model did not load: "));
+  assertTrue(line, line.contains("UnsatisfiedLinkError"));
+  L.language = "മലയാളം";
+  String ml = Settings.intentModelLine(c);
+  L.language = "English";
+  assertTrue("the line is in Malayalam too: " + ml, ml.matches(".*[\u0D00-\u0D7F].*"));
+  assertTrue("and the reason stays as it came: " + ml, ml.contains("UnsatisfiedLinkError"));
+  IntentLabel.reset();
+ }
+
+ /** Class and message on one line, capped, never a stack. */
+ @Test public void theReasonIsOneShortLineAndNeverAStack() {
+  assertEquals("IllegalStateException: bad file second line", IntentLabel.reason(new IllegalStateException("bad file\nsecond line")));
+  assertEquals("IllegalStateException", IntentLabel.reason(new IllegalStateException()));
+  String longOne = IntentLabel.reason(new RuntimeException(new String(new char[400]).replace('\0', 'x')));
+  assertTrue("capped at 120: " + longOne.length(), longOne.length() <= 120);
+ }
+
  static String vectorHash(float[] x) {
   ByteBuffer b = ByteBuffer.allocate(x.length * 4).order(ByteOrder.LITTLE_ENDIAN);
   for (float v : x) b.putFloat(v);

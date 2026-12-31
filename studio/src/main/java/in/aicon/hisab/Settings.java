@@ -12,6 +12,13 @@ import android.widget.*;
 import java.util.*;
 
 final class Settings {
+ /** The one line About shows when the intent model did not load, or null when it did. The chat keeps working on
+  *  its own rules either way; this is only so a fallback is never silent. */
+ static String intentModelLine(android.content.Context c) {
+  String why = IntentLabel.failure(c);
+  return why.isEmpty() ? null : L.t("Intent model did not load: ") + why;
+ }
+
  static final String UPDATE_HELP = "Back up, uninstall once, install the new build, restore. This happens once because the signing key changed. Your data stays safe only if you make a backup first.";
  private Settings() {}
 
@@ -403,6 +410,12 @@ final class Settings {
    TextView cl = Ui.text(a, L.t("Intent classifier: trained by Hisab on synthetic rows, no pretrained model, GPL-3.0-only."), 11.5f, Ui.muted, false);
    cl.setPadding(0, Ui.dp(8), 0, Ui.dp(8));
    ab.addView(cl);
+   String intentWhy = intentModelLine(a);
+   if (intentWhy != null) {
+    TextView iw = Ui.text(a, intentWhy, 11.5f, Ui.muted, false);
+    iw.setPadding(0, 0, 0, Ui.dp(8));
+    ab.addView(iw);
+   }
    TextView vt = Ui.text(a, "Version " + versionName(a) + " test build", 12.5f, Ui.muted, true);
    ab.addView(vt);
    vt.setOnClickListener(v -> { int n = db.pref("vtaps", "0").isEmpty() ? 0 : Integer.parseInt(db.pref("vtaps", "0")); n++; db.setPref("vtaps", "" + n);  });
