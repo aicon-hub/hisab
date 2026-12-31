@@ -4,20 +4,31 @@
 package in.aicon.hisab;
 
 import static org.junit.Assert.*;
+import android.content.Context;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 /**
- * The classifier ships as an asset and the app has to build the exact vector it was trained on. These cases were
- * produced by the trainer's own preprocessing and then checked against the ONNX model: all 100 vectors in the
- * bundle match their expected label, and the top three scores match to 1e-3. If the Java port drifts anywhere,
- * the vector hash changes here before a wrong label can ever reach the screen.
+ * The classifier ships as an asset, so two things have to hold. The app has to build the exact vector the model
+ * was trained on, and the shipped file has to answer with the label and the scores the trainer recorded for it.
+ *
+ * The vector hashes pin the first: they were produced by the trainer's own preprocessing, so if the Java port
+ * drifts anywhere the hash changes here before a wrong label can reach the screen. The last two tests run the
+ * ONNX session itself against the bundle's own test_vectors.json - all 100 phrasings, the exact label, and the
+ * three scores the trainer recorded to 1e-3 - so a swapped, re-exported or truncated model fails here rather
+ * than on his phone.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
@@ -95,7 +106,13 @@ public class IntentTest {
   assertArrayEquals("case does not matter", IntentLabel.features("Tea 20"), IntentLabel.features("tea 20"), 0f);
  }
 
- /** The classifier never acts: its only output the chat uses is this one sentence, and only for two labels. */
+ /** The classifier never acts: its only output the chat uses is this one sentence, and only for two labels.
+  *
+  * clarify is never an output at all. The trainer scores that label 0.336, which looks alarming next to the
+  * others, and it is not a defect in what ships: a sentence missing an amount or a person genuinely looks like an
+  * ordinary add_expense, so the label is a boundary case by construction. The app never reads it. The clarify
+  * card comes from the missing-slot check, and guideFor returns null for this label, asserted below. Read 0.336
+  * as a property of the label set, not as a wrong answer the person can see. */
  @Test public void theGuideSentenceOnlyForTheTwoCommands() {
   assertNotNull(ChatPage.guideFor("delete_entry", true, true));
   assertNotNull(ChatPage.guideFor("update_entry", true, true));
@@ -105,6 +122,73 @@ public class IntentTest {
   assertNull(ChatPage.guideFor("query_spend", true, true));
   assertNull("clarify is never an output", ChatPage.guideFor("clarify", true, true));
   assertNull(ChatPage.guideFor("", true, true));
+ }
+
+ /** How far a score may sit from the trainer's number. The model is one MatMul over float counts, so the Java
+  *  path reproduces the reference far closer than this; the allowance is for float summation order, nothing else. */
+ static final double SCORE_TOL = 1e-3;
+
+ /** The bundle's own vectors, from studio/src/test/resources/intent/test_vectors.json. */
+ static JSONArray vectors() throws Exception {
+  InputStream in = IntentTest.class.getResourceAsStream("/intent/test_vectors.json");
+  assertNotNull("the bundle's test vectors are in the test resources", in);
+  StringBuilder s = new StringBuilder();
+  try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"))) {
+   String l; while ((l = r.readLine()) != null) s.append(l);
+  }
+  return new JSONArray(s.toString());
+ }
+
+ static List<String> topThree(float[] scores) {
+  List<Integer> order = new ArrayList<>();
+  for (int i = 0; i < scores.length; i++) order.add(i);
+  order.sort((a, b) -> Float.compare(scores[b], scores[a]));
+  List<String> out = new ArrayList<>();
+  for (int i = 0; i < 3 && i < order.size(); i++) out.add(IntentLabel.LABELS[order.get(i)]);
+  return out;
+ }
+
+ /** All 100 phrasings from the bundle through the shipped ONNX session: the exact label, and the three scores the
+  *  trainer recorded, to 1e-3. This is the test the class header used to describe without running. */
+ @Test public void theShippedModelAnswersTheWayTheTrainerRecordedIt() throws Exception {
+  Context c = org.robolectric.RuntimeEnvironment.getApplication();
+  assertTrue("the model has to load, or nothing below means anything", IntentLabel.ready(c));
+  JSONArray all = vectors();
+  assertEquals("every vector in the bundle", 100, all.length());
+  for (int i = 0; i < all.length(); i++) {
+   JSONObject v = all.getJSONObject(i);
+   String text = v.getString("text");
+   float[] got = IntentLabel.scores(c, text);
+   assertNotNull("scores for: " + text, got);
+   assertEquals(12, got.length);
+   assertEquals("label for: " + text, v.getString("expected"), IntentLabel.label(c, text));
+   JSONObject want = v.getJSONObject("scores");
+   JSONArray wantLabels = want.names();
+   TreeSet<String> wantSet = new TreeSet<>();
+   for (int k = 0; k < wantLabels.length(); k++) wantSet.add(wantLabels.getString(k));
+   assertEquals("the trainer's top three for: " + text, wantSet, new TreeSet<>(topThree(got)));
+   for (int k = 0; k < wantLabels.length(); k++) {
+    String label = wantLabels.getString(k);
+    int idx = Arrays.asList(IntentLabel.LABELS).indexOf(label);
+    assertTrue("a label the model has: " + label, idx >= 0);
+    assertEquals("score for " + label + " on: " + text, want.getDouble(label), got[idx], SCORE_TOL);
+   }
+  }
+ }
+
+ /** Six phrasings by name, so a failure reads as the kind of sentence that broke, not as a row number. */
+ @Test public void theLabelForSixKnownPhrasings() {
+  Context c = org.robolectric.RuntimeEnvironment.getApplication();
+  assertTrue(IntentLabel.ready(c));
+  String[][] cases = {
+   {"paid 88 for auto fare yesterday by gpay", "add_expense"},
+   {"Rahul ₹15300 ayachu thannu", "got_money"},
+   {"ഇന്ന് വരുമാനം ₹152, സ്കോളർഷിപ്പ് യുപിഐ വഴി", "add_income"},
+   {"Marunnu entry venda please", "delete_entry"},
+   {"onnu parayu, vaadaka entry thettanu, ₹3733 aakku ippo", "update_entry"},
+   {"tell me, how much does Sneha owe me please.", "query_person"},
+  };
+  for (String[] k : cases) assertEquals("label for: " + k[0], k[1], IntentLabel.label(c, k[0]));
  }
 
  static String vectorHash(float[] x) {

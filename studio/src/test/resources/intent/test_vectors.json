@@ -1,0 +1,1002 @@
+[
+ {
+  "text": "paid 88 for auto fare yesterday by gpay",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -908.3306,
+   "clarify": -1085.5916,
+   "got_money": -1137.2708
+  }
+ },
+ {
+  "text": "Rahul ₹15300 ayachu thannu",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -601.9624,
+   "gave_money": -673.7925,
+   "clarify": -815.5629
+  }
+ },
+ {
+  "text": "innale room vaadaka 2738 rs aayi",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -802.4902,
+   "clarify": -880.1932,
+   "update_entry": -910.2534
+  }
+ },
+ {
+  "text": "add 359 for diesel today via UPI",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -787.3813,
+   "clarify": -906.1631,
+   "add_income": -976.6327
+  }
+ },
+ {
+  "text": "yesterday biryani Rs 195 in cash",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -768.4769,
+   "clarify": -861.8152,
+   "gave_money": -869.2269
+  }
+ },
+ {
+  "text": "oraalkku ₹39200 koduthu",
+  "expected": "clarify",
+  "gold": "clarify",
+  "scores": {
+   "clarify": -523.7057,
+   "gave_money": -640.4218,
+   "add_expense": -654.4094
+  }
+ },
+ {
+  "text": "ഇന്ന് വരുമാനം ₹152, സ്കോളർഷിപ്പ് യുപിഐ വഴി",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -1076.9426,
+   "query_income": -1391.2662,
+   "add_expense": -1419.3032
+  }
+ },
+ {
+  "text": "lent Rs 3800 to Shameer yesterday by gpay",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -929.7383,
+   "got_money": -1067.5208,
+   "clarify": -1109.4556
+  }
+ },
+ {
+  "text": "refund 3800 rupees credited today by gpay",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -915.8446,
+   "clarify": -1185.6061,
+   "got_money": -1192.6931
+  }
+ },
+ {
+  "text": "₹2249 ചെലവ്, ഷർട്ട്",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -546.4796,
+   "clarify": -616.2177,
+   "update_entry": -657.0073
+  }
+ },
+ {
+  "text": "16500 rs Divyakku koduthu",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -578.725,
+   "clarify": -684.1312,
+   "add_expense": -709.0834
+  }
+ },
+ {
+  "text": "day before yesterday spent 1316 rupees on oil",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1044.1903,
+   "clarify": -1203.5201,
+   "gave_money": -1251.0525
+  }
+ },
+ {
+  "text": "28400 thirichu kitti gpay vazhi",
+  "expected": "clarify",
+  "gold": "clarify",
+  "scores": {
+   "clarify": -701.2612,
+   "got_money": -729.6237,
+   "add_income": -874.9224
+  }
+ },
+ {
+  "text": "₹2770 Meerakku koduthu",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -516.8154,
+   "clarify": -592.2376,
+   "add_expense": -603.8467
+  }
+ },
+ {
+  "text": "ഇന്നലെ വൈഫൈ ബിൽ 2897 രൂപ ആയി യുപിഐ വഴി",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1025.8792,
+   "clarify": -1183.9473,
+   "add_income": -1194.4338
+  }
+ },
+ {
+  "text": "ശരി, ഞാൻ അഞ്ജലിക്ക് എത്ര കൊടുക്കണം",
+  "expected": "query_person",
+  "gold": "query_person",
+  "scores": {
+   "query_person": -830.7421,
+   "unsupported": -1112.0111,
+   "query_income": -1124.3085
+  }
+ },
+ {
+  "text": "onnu parayu, ee aazhcha chikitsainu ethra aayi please?",
+  "expected": "query_spend",
+  "gold": "query_spend",
+  "scores": {
+   "query_spend": -1179.04,
+   "query_income": -1372.8691,
+   "unsupported": -1548.2926
+  }
+ },
+ {
+  "text": "day before yesterday Ashraf gave me ₹51",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -923.1749,
+   "gave_money": -979.8122,
+   "add_expense": -1106.2487
+  }
+ },
+ {
+  "text": "മീരയ്ക്ക് ഇന്നലെ ₹477 കടം കൊടുത്തു പണമായി",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -996.966,
+   "clarify": -1107.7603,
+   "add_expense": -1237.1353
+  }
+ },
+ {
+  "text": "lent 42600 to Rashid today",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -618.5316,
+   "clarify": -738.616,
+   "got_money": -748.7367
+  }
+ },
+ {
+  "text": "tell me, how much does Sneha owe me please.",
+  "expected": "query_person",
+  "gold": "query_person",
+  "scores": {
+   "query_person": -980.0491,
+   "query_income": -1184.4783,
+   "query_spend": -1216.1041
+  }
+ },
+ {
+  "text": "received 214 rupees as freelance in cash",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -928.7843,
+   "got_money": -1122.7961,
+   "clarify": -1196.4995
+  }
+ },
+ {
+  "text": "ചെരുപ്പ് വാങ്ങാൻ ₹1354 കൊടുത്തു യുപിഐ വഴി",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1059.8541,
+   "clarify": -1210.0616,
+   "gave_money": -1306.8613
+  }
+ },
+ {
+  "text": "tell me, how much did I spend on bills this year bro.",
+  "expected": "query_spend",
+  "gold": "query_spend",
+  "scores": {
+   "query_spend": -1207.637,
+   "query_income": -1426.4479,
+   "query_person": -1611.7913
+  }
+ },
+ {
+  "text": "Anu 4490 rs thirichu thannu gpay vazhi",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -828.451,
+   "clarify": -937.3157,
+   "gave_money": -1013.6919
+  }
+ },
+ {
+  "text": "Noufalinte kayyil ninnu ₹12500 kitti innu",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -959.9344,
+   "clarify": -1247.5112,
+   "gave_money": -1299.2488
+  }
+ },
+ {
+  "text": "മിനിഞ്ഞാന്ന് രവിക്ക് 178 കൊടുത്തു ജിപേ വഴി",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -1013.3062,
+   "add_expense": -1131.5392,
+   "clarify": -1143.4802
+  }
+ },
+ {
+  "text": "add Rs 6728 for hostel fee day before yesterday",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1098.8284,
+   "add_income": -1320.9646,
+   "clarify": -1334.6294
+  }
+ },
+ {
+  "text": "നൗഫലിന് ഇന്നലെ 27 കടം കൊടുത്തു പണമായി",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -908.9509,
+   "clarify": -1046.1191,
+   "add_expense": -1147.2349
+  }
+ },
+ {
+  "text": "books 4516 rs via UPI",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -546.8356,
+   "clarify": -586.4406,
+   "add_income": -636.3384
+  }
+ },
+ {
+  "text": "ഇന്ന് ₹896 ചെലവ്, മീൻ യുപിഐ വഴി",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -833.1533,
+   "clarify": -954.0451,
+   "gave_money": -1024.9802
+  }
+ },
+ {
+  "text": "scholarship ₹1280 credited",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -602.5435,
+   "update_entry": -889.1023,
+   "unsupported": -897.1137
+  }
+ },
+ {
+  "text": "മരുന്ന് വാങ്ങാൻ 571 കൊടുത്തു ജിപേ വഴി",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -954.248,
+   "clarify": -1080.9978,
+   "gave_money": -1135.8975
+  }
+ },
+ {
+  "text": "salary 46500 rupees credited yesterday",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -844.7033,
+   "got_money": -1102.5775,
+   "clarify": -1115.4668
+  }
+ },
+ {
+  "text": "day before yesterday got refund ₹34",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -793.0786,
+   "got_money": -929.8765,
+   "add_expense": -979.5671
+  }
+ },
+ {
+  "text": "innale Nisha enikku 397 roopa thannu upi vazhi",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -1066.0018,
+   "gave_money": -1196.9048,
+   "add_expense": -1269.7014
+  }
+ },
+ {
+  "text": "Rashidinte kayyil ninnu 2530 roopa kitti innu",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -1046.1714,
+   "clarify": -1321.1863,
+   "gave_money": -1373.1454
+  }
+ },
+ {
+  "text": "I lent Hari 445 via UPI",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -581.6314,
+   "clarify": -641.7299,
+   "got_money": -690.1504
+  }
+ },
+ {
+  "text": "today sent Sanju 4650 as a loan",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -727.6252,
+   "clarify": -917.8337,
+   "got_money": -989.5161
+  }
+ },
+ {
+  "text": "porotta ₹554 aayi",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -450.4966,
+   "update_entry": -493.8712,
+   "clarify": -508.711
+  }
+ },
+ {
+  "text": "exam fee ₹14316 ezhuthu minjaannu",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -814.194,
+   "clarify": -939.2518,
+   "add_income": -1032.2166
+  }
+ },
+ {
+  "text": "yesterday I lent Anjali 3010 rs via UPI",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -887.674,
+   "got_money": -1032.3718,
+   "clarify": -1041.6704
+  }
+ },
+ {
+  "text": "ok, ee maasam income kanikku machane",
+  "expected": "query_income",
+  "gold": "query_income",
+  "scores": {
+   "query_income": -778.5191,
+   "query_spend": -913.1818,
+   "query_person": -1015.8837
+  }
+ },
+ {
+  "text": "hisab, Anjali enikku ethra tharanam.",
+  "expected": "query_person",
+  "gold": "query_person",
+  "scores": {
+   "query_person": -782.7322,
+   "query_income": -989.6083,
+   "query_spend": -1029.4098
+  }
+ },
+ {
+  "text": "day before yesterday I lent Nisha 4500 rupees",
+  "expected": "gave_money",
+  "gold": "gave_money",
+  "scores": {
+   "gave_money": -998.8258,
+   "got_money": -1129.0841,
+   "clarify": -1197.6813
+  }
+ },
+ {
+  "text": "ഹിസാബ്, സലീമിന്റെ ബാലൻസ് എത്ര പ്ലീസ്.",
+  "expected": "query_person",
+  "gold": "query_person",
+  "scores": {
+   "query_person": -885.037,
+   "query_income": -1122.7938,
+   "unsupported": -1164.4987
+  }
+ },
+ {
+  "text": "today fish ₹780 in cash",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -601.6063,
+   "add_income": -630.4542,
+   "got_money": -633.1016
+  }
+ },
+ {
+  "text": "innu 75 roopa bonus kittiyathu cherkku",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -907.4332,
+   "clarify": -1078.9458,
+   "add_expense": -1153.1663
+  }
+ },
+ {
+  "text": "Anu paid me back 4920 rupees yesterday by card",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -1058.2719,
+   "add_expense": -1193.3059,
+   "clarify": -1210.5657
+  }
+ },
+ {
+  "text": "paid ₹2285 for gas cylinder yesterday by card",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1093.6821,
+   "clarify": -1268.6302,
+   "got_money": -1317.3734
+  }
+ },
+ {
+  "text": "ഇന്ന് വാടക അടച്ചു, 3148 രൂപ പണമായി",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -905.1368,
+   "clarify": -1065.5747,
+   "gave_money": -1119.2418
+  }
+ },
+ {
+  "text": "petrolkku minjaannu 1766 rs koduthu upi vazhi",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1069.0352,
+   "clarify": -1158.48,
+   "gave_money": -1184.884
+  }
+ },
+ {
+  "text": "add ₹1782 for mobile recharge day before yesterday",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -1176.5582,
+   "clarify": -1398.9329,
+   "add_income": -1469.0785
+  }
+ },
+ {
+  "text": "bought soap for 494 rs",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -579.3343,
+   "clarify": -719.2416,
+   "update_entry": -753.3859
+  }
+ },
+ {
+  "text": "Fahad ₹31600 ayachu thannu",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -602.3315,
+   "gave_money": -680.1686,
+   "add_expense": -804.6415
+  }
+ },
+ {
+  "text": "bag chelavu cherkku innu",
+  "expected": "add_expense",
+  "gold": "clarify",
+  "scores": {
+   "add_expense": -600.867,
+   "clarify": -635.1522,
+   "query_spend": -673.502
+  }
+ },
+ {
+  "text": "freelance cash 3910 rs credit aayi minjaannu gpay vazhi",
+  "expected": "add_income",
+  "gold": "add_income",
+  "scores": {
+   "add_income": -1219.6663,
+   "add_expense": -1507.4332,
+   "got_money": -1523.2758
+  }
+ },
+ {
+  "text": "hisab, what did health cost me this year please?",
+  "expected": "query_spend",
+  "gold": "query_spend",
+  "scores": {
+   "query_spend": -1057.2507,
+   "query_income": -1203.5164,
+   "unsupported": -1401.5215
+  }
+ },
+ {
+  "text": "മിനിഞ്ഞാന്ന് സുരേഷ് എനിക്ക് ₹12400 തന്നു പണമായി",
+  "expected": "got_money",
+  "gold": "got_money",
+  "scores": {
+   "got_money": -1148.3624,
+   "gave_money": -1353.1332,
+   "clarify": -1428.5044
+  }
+ },
+ {
+  "text": "പുസ്തകം വാങ്ങി 6675",
+  "expected": "add_expense",
+  "gold": "add_expense",
+  "scores": {
+   "add_expense": -543.7639,
+   "update_entry": -659.6879,
+   "unsupported": -668.5858
+  }
+ },
+ {
+  "text": "onnu parayu, vaadaka entry thettanu, ₹3733 aakku ippo",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1255.512,
+   "delete_entry": -1309.0582,
+   "clarify": -1416.3636
+  }
+ },
+ {
+  "text": "hisab, scrap the mask entry quickly",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -820.6236,
+   "update_entry": -922.071,
+   "unsupported": -978.4475
+  }
+ },
+ {
+  "text": "4160 rs aayirunnu, 8130 rs aakku?",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -812.618,
+   "clarify": -966.5941,
+   "delete_entry": -1024.3826
+  }
+ },
+ {
+  "text": "ഹിസാബ്, 1020 രൂപ എൻട്രി തെറ്റാണ്.",
+  "expected": "update_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "update_entry": -823.4654,
+   "delete_entry": -869.1382,
+   "clarify": -903.5197
+  }
+ },
+ {
+  "text": "please, the education entry should be 15940 rupees quickly",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1395.4614,
+   "delete_entry": -1477.0859,
+   "clarify": -1572.3712
+  }
+ },
+ {
+  "text": "Marunnu entry venda please",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -583.6695,
+   "update_entry": -663.8549,
+   "clarify": -698.5305
+  }
+ },
+ {
+  "text": "please, the entry of 98 rs should be ₹600 quickly",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1189.2639,
+   "delete_entry": -1256.0844,
+   "clarify": -1365.6039
+  }
+ },
+ {
+  "text": "മുൻപ് ചേർത്ത എൻട്രി ഒഴിവാക്കൂ ഇപ്പോൾ",
+  "expected": "delete_entry",
+  "gold": "clarify",
+  "scores": {
+   "delete_entry": -932.2243,
+   "clarify": -987.0404,
+   "update_entry": -1123.3293
+  }
+ },
+ {
+  "text": "listen, change rent from Rs 14815 to ₹6349 now",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1201.9368,
+   "clarify": -1352.9489,
+   "delete_entry": -1403.4692
+  }
+ },
+ {
+  "text": "ശരി, 819 രൂപ എൻട്രി മായ്ക്കൂ ഇപ്പോൾ",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -881.5088,
+   "update_entry": -923.458,
+   "clarify": -985.7802
+  }
+ },
+ {
+  "text": "hisab, the last entry amount is wrong, change it to 699 rupees",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1429.1952,
+   "clarify": -1662.724,
+   "delete_entry": -1697.9823
+  }
+ },
+ {
+  "text": "Avasanathethu 1889 roopa aakku?",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -774.6941,
+   "delete_entry": -864.0655,
+   "clarify": -924.6786
+  }
+ },
+ {
+  "text": "please, that older entry should go now",
+  "expected": "delete_entry",
+  "gold": "clarify",
+  "scores": {
+   "delete_entry": -946.1473,
+   "update_entry": -1011.397,
+   "clarify": -1035.0448
+  }
+ },
+ {
+  "text": "ഒന്ന് പറയൂ, ₹11506 എൻട്രി 16944 രൂപ ആക്കൂ.",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1083.4939,
+   "delete_entry": -1241.9614,
+   "clarify": -1281.2841
+  }
+ },
+ {
+  "text": "Oru entry thettanu, maaykku ippo",
+  "expected": "delete_entry",
+  "gold": "clarify",
+  "scores": {
+   "delete_entry": -760.1519,
+   "clarify": -802.0944,
+   "update_entry": -825.3087
+  }
+ },
+ {
+  "text": "ശരി, സിനിമ ടിക്കറ്റ് തെറ്റായിരുന്നു, 868 രൂപ ആണ്.",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1306.8201,
+   "delete_entry": -1406.291,
+   "clarify": -1531.209
+  }
+ },
+ {
+  "text": "listen, fix the umbrella entry now",
+  "expected": "update_entry",
+  "gold": "clarify",
+  "scores": {
+   "update_entry": -856.3448,
+   "delete_entry": -889.0699,
+   "clarify": -919.6396
+  }
+ },
+ {
+  "text": "ഒന്ന് പറയൂ, അവസാന എൻട്രി മാറ്റണം പ്ലീസ്",
+  "expected": "update_entry",
+  "gold": "clarify",
+  "scores": {
+   "update_entry": -996.6949,
+   "delete_entry": -1009.2723,
+   "clarify": -1068.7189
+  }
+ },
+ {
+  "text": "Athu 369 roopa alla, 930 roopa aanu vegam",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1018.8493,
+   "clarify": -1174.6942,
+   "add_expense": -1250.7231
+  }
+ },
+ {
+  "text": "Marunnu entry thettanu?",
+  "expected": "update_entry",
+  "gold": "clarify",
+  "scores": {
+   "update_entry": -524.3882,
+   "delete_entry": -527.0625,
+   "clarify": -567.7501
+  }
+ },
+ {
+  "text": "hisab, the internet bill expense should be removed now",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -1325.5575,
+   "update_entry": -1439.3813,
+   "clarify": -1514.4004
+  }
+ },
+ {
+  "text": "ശരി, സിനിമ ടിക്കറ്റ് എൻട്രി കളയൂ പ്ലീസ്",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -982.3776,
+   "update_entry": -1097.2267,
+   "unsupported": -1165.328
+  }
+ },
+ {
+  "text": "ഹിസാബ്, അവസാന എൻട്രി ഡിലീറ്റ് ചെയ്യൂ?",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -906.4499,
+   "update_entry": -1087.5884,
+   "unsupported": -1128.4237
+  }
+ },
+ {
+  "text": "hisab, ₹3931 thettanu, 1672 aanu?",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -842.8206,
+   "delete_entry": -967.6392,
+   "clarify": -985.502
+  }
+ },
+ {
+  "text": "hey, 2306 rupees is wrong, it is 2333 rupees now",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1216.3107,
+   "clarify": -1377.207,
+   "delete_entry": -1412.2712
+  }
+ },
+ {
+  "text": "listen, update my bills expense to Rs 2646 quickly",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1286.3093,
+   "clarify": -1407.3704,
+   "delete_entry": -1434.7502
+  }
+ },
+ {
+  "text": "hey, delete the entry from yesterday?",
+  "expected": "clarify",
+  "gold": "clarify",
+  "scores": {
+   "clarify": -935.1508,
+   "delete_entry": -945.6984,
+   "update_entry": -1085.594
+  }
+ },
+ {
+  "text": "പാർക്കിംഗ് ഫീസ് തെറ്റായിരുന്നു, ₹441 ആണ്",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1102.7595,
+   "delete_entry": -1176.3717,
+   "clarify": -1255.9014
+  }
+ },
+ {
+  "text": "eda, pena entry venda.",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -529.7537,
+   "update_entry": -624.9152,
+   "clarify": -650.0195
+  }
+ },
+ {
+  "text": "hisab, remove hostel fee from the ledger.",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -1020.2441,
+   "clarify": -1208.9397,
+   "update_entry": -1223.5065
+  }
+ },
+ {
+  "text": "ok, 944 roopa thettanu, delete cheyyu please",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -1031.5813,
+   "update_entry": -1142.5956,
+   "clarify": -1178.6736
+  }
+ },
+ {
+  "text": "Delete the entry with 10057 rs?",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -805.2578,
+   "update_entry": -899.2374,
+   "clarify": -913.4337
+  }
+ },
+ {
+  "text": "please, rent, delete that entry?",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -685.4969,
+   "clarify": -850.1467,
+   "update_entry": -876.6489
+  }
+ },
+ {
+  "text": "listen, the entertainment entry was wrong, delete it now",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -1254.9528,
+   "update_entry": -1406.4779,
+   "clarify": -1535.6528
+  }
+ },
+ {
+  "text": "hisab, scrap the previous entry please.",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -906.7151,
+   "update_entry": -1107.522,
+   "unsupported": -1124.3241
+  }
+ },
+ {
+  "text": "listen, correct the books entry to 8328 rupees please.",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1288.092,
+   "clarify": -1457.1104,
+   "delete_entry": -1489.7979
+  }
+ },
+ {
+  "text": "ഹിസാബ്, ഷോപ്പിംഗ് എൻട്രി നീക്കൂ?",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -823.1212,
+   "update_entry": -911.4381,
+   "clarify": -971.0421
+  }
+ },
+ {
+  "text": "hisab, athu 992 roopa aakku vegam",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -795.4647,
+   "delete_entry": -886.7761,
+   "clarify": -921.1454
+  }
+ },
+ {
+  "text": "hey, erase my food entry please.",
+  "expected": "delete_entry",
+  "gold": "delete_entry",
+  "scores": {
+   "delete_entry": -734.9424,
+   "update_entry": -832.3124,
+   "query_spend": -869.979
+  }
+ },
+ {
+  "text": "പരീക്ഷാ ഫീസ് തെറ്റായിരുന്നു, 2659 രൂപ ആണ് വേഗം?",
+  "expected": "update_entry",
+  "gold": "update_entry",
+  "scores": {
+   "update_entry": -1294.8396,
+   "delete_entry": -1391.8904,
+   "clarify": -1494.4292
+  }
+ }
+]

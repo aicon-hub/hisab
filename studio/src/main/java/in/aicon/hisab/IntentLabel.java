@@ -56,19 +56,28 @@ final class IntentLabel {
 
  /** The label with the highest score, or "" when the model is not there. Ties go to the lower index. */
  static synchronized String label(Context c, String text) {
-  if (!open(c)) return "";
+  float[] scores = scores(c, text);
+  if (scores == null) return "";
+  int best = 0;
+  for (int i = 1; i < scores.length; i++) if (scores[i] > scores[best]) best = i;
+  return best < LABELS.length ? LABELS[best] : "";
+ }
+
+ /** The twelve scores in LABELS order, or null when the model is not there. Only the tests read these: they are
+  *  how the shipped file is shown to still answer with the label and the numbers the trainer recorded. The app
+  *  itself only ever asks for the label. */
+ static synchronized float[] scores(Context c, String text) {
+  if (!open(c)) return null;
   try {
    float[] x = features(text);
    long[] shape = {1, DIM + 1};
    try (ai.onnxruntime.OnnxTensor t = ai.onnxruntime.OnnxTensor.createTensor(env, java.nio.FloatBuffer.wrap(x), shape);
         ai.onnxruntime.OrtSession.Result r = session.run(java.util.Collections.singletonMap("x", t))) {
-    float[][] scores = (float[][]) r.get(0).getValue();
-    int best = 0;
-    for (int i = 1; i < scores[0].length; i++) if (scores[0][i] > scores[0][best]) best = i;
-    return best < LABELS.length ? LABELS[best] : "";
+    float[][] s = (float[][]) r.get(0).getValue();
+    return s[0].clone();
    }
   } catch (Throwable t) {
-   return "";
+   return null;
   }
  }
 
